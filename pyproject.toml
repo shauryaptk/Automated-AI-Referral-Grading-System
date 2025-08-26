@@ -1,0 +1,17 @@
+[project]
+name = "referralgrader"
+version = "0.1.0"
+description = "Assist in the grading of referrals"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "aio-pika>=9.5.7",
+    "fastapi>=0.116.1",
+    "orjson>=3.11.2",
+    "pydantic-settings>=2.10.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.1",
+]

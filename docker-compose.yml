@@ -1,0 +1,101 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3
+    volumes:
+    - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
+    ports:
+      - "5672:5672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    command:
+      - "--log.level=warn"
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana.ini:/etc/grafana/grafana.ini
+    depends_on:
+      - prometheus
+
+  extraction:
+    build: .
+    command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.extraction.worker"]  
+    environment:
+      AMQP_URL: ${AMQP_URL}
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "src/app/common/healthcheck.py"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  grading:
+    build: .
+    command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.grading.worker"]
+    environment:
+      AMQP_URL: ${AMQP_URL}
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "src/app/common/healthcheck.py"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  reporting:
+    build: .
+    command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.reporting.worker"]
+    environment:
+      AMQP_URL: ${AMQP_URL}
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "src/app/common/healthcheck.py"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  notifier:
+    image: busybox
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      extraction:
+        condition: service_healthy
+      grading:
+        condition: service_healthy
+      reporting:
+        condition: service_healthy
+    command: sh -c 'echo Services are initialized!'
+volumes:
+  grafana-data:
