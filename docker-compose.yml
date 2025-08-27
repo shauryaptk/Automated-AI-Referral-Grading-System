@@ -37,15 +37,25 @@ services:
     depends_on:
       - prometheus
 
+  ollama:
+    image: ollama/ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+
   extraction:
     build: .
     command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.extraction.worker"]  
     environment:
       AMQP_URL: ${AMQP_URL}
       SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     depends_on:
       rabbitmq:
         condition: service_healthy
+      ollama:
+        condition: service_started
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "src/app/common/healthcheck.py"]
@@ -99,3 +109,4 @@ services:
     command: sh -c 'echo Services are initialized!'
 volumes:
   grafana-data:
+  ollama_models:
