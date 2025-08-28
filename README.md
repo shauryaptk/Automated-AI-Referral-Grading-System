@@ -36,7 +36,20 @@ To be added...
    ```sh
    docker compose up --build
    ```
-4. After all services have initialized, test functionality:
+
+4. Install local DeepSeek Model using the format "docker-compose exec ollama ollama pull deepseek-r1:{MODEL}b" e.g
+   ```sh
+   docker-compose exec ollama ollama pull deepseek-r1:1.5b
+   ```
+
+5. Change your DEEPSEEK_MODEL env variable to the model you chose e.g
+   ```text
+   DEEPSEEK_MODEL=deepseek-r1:1.5b
+   ```
+
+6. Close the docker project and rebuild it
+
+7. After all services have initialized, test functionality: (Bus Service - Local LLM)
    ```sh
    docker compose exec extraction uv run python scripts/basic_publish.py
    ```
