@@ -20,9 +20,3 @@ dependencies = [
 dev = [
     "pytest>=8.4.1",
 ]
-
-[tool.setuptools]
-package-dir = {"" = "src"}
-
-[tool.setuptools.packages.find]
-where = ["src"]

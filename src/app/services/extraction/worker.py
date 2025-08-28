@@ -122,7 +122,7 @@ Sanitized text:
         # Step 2: LLM-based sanitization placeholder (currently disabled)
         final_sanitized = await self.llm_sanitize(regex_sanitized)
         print(f"{tag} Sanitization pipeline complete (regex-only mode)", flush=True)
-        
+
         metadata = {
             "regex_removed_items": removed_items,
             "original_length": len(text),
