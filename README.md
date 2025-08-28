@@ -47,7 +47,9 @@ To be added...
    DEEPSEEK_MODEL=deepseek-r1:1.5b
    ```
 
-6. After all services have initialized, test functionality: (Bus Service - Local LLM)
+6. Close the docker project and rebuild it
+
+7. After all services have initialized, test functionality: (Bus Service - Local LLM)
    ```sh
    docker compose exec extraction uv run python scripts/basic_publish.py
    ```
