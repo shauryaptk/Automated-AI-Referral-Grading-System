@@ -14,7 +14,7 @@ services:
   prometheus:
     image: prom/prometheus
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus:/etc/prometheus
     ports:
       - "9090:9090"
     command:
@@ -33,9 +33,16 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=admin
     volumes:
       - grafana-data:/var/lib/grafana
-      - ./grafana.ini:/etc/grafana/grafana.ini
+      - ./grafana:/etc/grafana
     depends_on:
       - prometheus
+
+  ollama:
+    image: ollama/ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
 
   extraction:
     build: .
@@ -43,9 +50,12 @@ services:
     environment:
       AMQP_URL: ${AMQP_URL}
       SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     depends_on:
       rabbitmq:
         condition: service_healthy
+      ollama:
+        condition: service_started
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "src/app/common/healthcheck.py"]
@@ -59,6 +69,7 @@ services:
     environment:
       AMQP_URL: ${AMQP_URL}
       SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -99,3 +110,4 @@ services:
     command: sh -c 'echo Services are initialized!'
 volumes:
   grafana-data:
+  ollama_models:
