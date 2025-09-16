@@ -1,13 +1,12 @@
 import asyncio
 import json
 import os
-import asyncio
 import concurrent.futures
 import requests
 from app.common.bus import Bus, settings
 from app.common.schemas import ExtractedPayload
 from app.common.base_worker import BaseWorker
-from app.common.bariatric_rules import BARIATRIC_GRADING_RULESET
+from app.common.specialty_rules import SPECIALTY_GRADING_RULESET, SPECIALTY_NAME
 
 tag = "[Grading]"
 
@@ -32,19 +31,15 @@ def process_with_llm(data: ExtractedPayload):
     general_prompt = f"""You are an expert clinical assistant AI. Your task is to evaluate the provided clinical referral against the given grading criteria to determine both an eligibility grade and a priority grade.
 
     [CONTEXT]
-    The referral is for Bariatric Services. The grading criteria include two stages:
+    The referral is for {SPECIALTY_NAME}. The grading criteria include two stages:
     Eligibility: Determine if the patient meets the basic requirements ('Accept', 'Decline', 'Manual Review').
     Priority: If and only if the eligibility is 'Accept', determine the urgency ('P1 - Urgent', 'P2 - Semi-urgent', 'P3 - Routine').
 
-    [GRADING CRITERIA]
-    ---
-    {BARIATRIC_GRADING_RULESET}
-    ---
+    [GRADING CRITERIA]:
+    {SPECIALTY_GRADING_RULESET}
 
-    [REFERRAL TEXT]
-    ---
+    [REFERRAL TEXT]:
     {data.sanitized_content}
-    ---
 
     [TASK]
     Based on the referral text and the grading criteria, provide your evaluation. Your response must be a single, valid JSON object with three keys:
@@ -63,6 +58,8 @@ def process_with_llm(data: ExtractedPayload):
     }
 
     response = requests.post(OLLAMA_URL, json=payload, stream=True)
+    response.raise_for_status()
+    
     output = ""
     for line in response.iter_lines():
         if line:

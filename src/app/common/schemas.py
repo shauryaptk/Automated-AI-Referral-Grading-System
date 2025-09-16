@@ -14,6 +14,13 @@ class ReferralPayload(BaseModel):
 
     #add other required fields
 
+class ExtractedPayload(BaseModel):
+    ref_id: str
+    sanitized_content: str  # Content with sensitive data removed
+    extracted_metadata: dict  # Any metadata extracted during processing
+
+    validation_status: str = "complete"  # "complete" or "incomplete"
+
 class MissingFieldsPayload(BaseModel):
     ref_id: str
     referral_data: ReferralPayload
@@ -21,13 +28,6 @@ class MissingFieldsPayload(BaseModel):
     validation_status: str = "incomplete"
     flagged_at: str
     requires_manual_review: bool = True
-
-class ExtractedPayload(BaseModel):
-    ref_id: str
-    sanitized_content: str  # Content with sensitive data removed
-    extracted_metadata: dict  # Any metadata extracted during processing
-
-    validation_status: str = "complete"  # "complete" or "incomplete"
 
 class GradedPayload(BaseModel):
     ref_id: str
