@@ -2,9 +2,10 @@
 Bariatric Surgery Rules Configuration
 Contains required fields for validation and grading criteria for bariatric surgery referrals.
 """
+SPECIALTY_NAME = 'BARIATRIC SERVICES'
 
 # Required fields for bariatric surgery referral completeness
-BARIATRIC_REQUIRED_FIELDS = [
+SPECIALTY_REQUIRED_FIELDS = [
     # Core patient identification
     
     # Required for: Section A (Age Criteria)
@@ -35,7 +36,7 @@ BARIATRIC_REQUIRED_FIELDS = [
 ]
 
 # Bariatric Surgery Referral Grading Checklist
-BARIATRIC_GRADING_RULESET = """
+SPECIALTY_GRADING_RULESET = """
 Bariatric Surgery Referral Grading Checklist
 
 PATIENT DETAILS
