@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "referralgrader"
 version = "0.1.0"
@@ -11,6 +15,8 @@ dependencies = [
     "pydantic-settings>=2.10.1",
     "pdfplumber>=0.10.0",
     "requests",
+    "ollama>=0.3.0",
+    "python-dotenv>=1.0.1",
 ]
 
 [dependency-groups]
