@@ -5,6 +5,7 @@ import ollama
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
+from typing import Tuple, List
 
 tag = "[Extraction]"
 
@@ -91,6 +92,23 @@ class SensitiveDataExtractor:
         
         return sanitized_text, removed_items
     
+    def split_think(self, text: str) -> Tuple[str, List[str]]:
+        think_blocks = re.findall(
+            r"<\s*think\s*>(.*?)<\s*/\s*think\s*>",
+            text,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        no_think = re.sub(
+            r"<\s*think\s*>.*?<\s*/\s*think\s*>",
+            "",
+            text,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        # Remove any stray/self-closing tags
+        no_think = re.sub(r"<\s*/?\s*think\s*/?\s*>", "", no_think, flags=re.IGNORECASE)
+        return no_think.strip(), [b.strip() for b in think_blocks if b.strip()]
+    
+    # Deprecated - not used
     def strip_think_sections(self, text: str) -> str:
         """Remove <think>...</think> sections from reasoning llm outputs"""
         text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL | re.IGNORECASE)
@@ -135,8 +153,10 @@ Text to sanitize:
             )
             
             sanitized_text = response['message']['content'].strip()
-            sanitized_text = self.strip_think_sections(sanitized_text)
+            sanitized_text, thinkblocks = self.split_think(sanitized_text)
             print(f"{tag} LLM sanitization complete", flush=True)
+            # Uncomment to debug think blocks if needed
+            #print(f"{tag} LLM think blocks (if any): {thinkblocks}", flush=True)
             return sanitized_text
             
         except Exception as e:
