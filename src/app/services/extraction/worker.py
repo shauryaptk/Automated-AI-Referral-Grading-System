@@ -91,6 +91,11 @@ class SensitiveDataExtractor:
         
         return sanitized_text, removed_items
     
+    def strip_think_sections(self, text: str) -> str:
+        """Remove <think>...</think> sections from reasoning llm outputs"""
+        text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL | re.IGNORECASE)
+        return text.strip()
+    
     async def llm_sanitize(self, text: str) -> str:
         """Use LLM to further sanitize any remaining sensitive data"""
         
@@ -130,6 +135,7 @@ Text to sanitize:
             )
             
             sanitized_text = response['message']['content'].strip()
+            sanitized_text = self.strip_think_sections(sanitized_text)
             print(f"{tag} LLM sanitization complete", flush=True)
             return sanitized_text
             
