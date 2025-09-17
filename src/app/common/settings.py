@@ -6,5 +6,9 @@ class Settings(BaseSettings):
     q_data: str = "Refined_Data"
     q_structured: str = "Structured_Data"
     q_reports: str = "Report_Data"
+    
+    # Ollama LLM settings
+    ollama_url: str = "http://ollama:11434"
+    ollama_model: str = "deepseek-r1:1.5b"
 
 settings = Settings()

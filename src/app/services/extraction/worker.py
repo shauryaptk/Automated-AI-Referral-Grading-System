@@ -1,6 +1,7 @@
 import asyncio
 import re
 from typing import Dict, Any
+import ollama
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
@@ -11,9 +12,17 @@ class SensitiveDataExtractor:
     """Class to handle sensitive data extraction using regex and LLM"""
     
     def __init__(self):
-        # LLM client placeholder - will be replaced with local LLM later
-        self.llm_available = False
-        print(f"{tag} LLM functionality disabled - using regex-only sanitization", flush=True)
+        # Initialize Ollama client
+        try:
+            self.ollama_client = ollama.AsyncClient(host=settings.ollama_url)
+            self.model_name = settings.ollama_model
+            self.llm_available = True
+            print(f"{tag} Initialized with Ollama client - Model: {self.model_name}, Host: {settings.ollama_url}", flush=True)
+        except Exception as e:
+            print(f"{tag} Failed to initialize Ollama client: {e}. Falling back to regex-only mode.", flush=True)
+            self.ollama_client = None
+            self.model_name = None
+            self.llm_available = False
         
         # Regex patterns for sensitive data
         self.regex_patterns = {
@@ -28,7 +37,7 @@ class SensitiveDataExtractor:
             'email_addresses': r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
             
             # Dates with labels
-            'dates': r'\b(?:Date|DOB):\s*(\d{1,2}/\d{1,2}/\d{4})\b',
+            # 'dates': r'\b(?:Date|DOB):\s*(\d{1,2}/\d{1,2}/\d{4})\b',
             
             # Patient names - surname and first names
             'patient_names': r'\b(?:Surname|First Name\(?s?\)?):\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\b',
@@ -83,33 +92,50 @@ class SensitiveDataExtractor:
         return sanitized_text, removed_items
     
     async def llm_sanitize(self, text: str) -> str:
-        """Use LLM to further sanitize any remaining sensitive data - PLACEHOLDER"""
+        """Use LLM to further sanitize any remaining sensitive data"""
         
-        # Placeholder for future LLM integration
-        # This prompt will be used when local LLM is implemented
-        llm_prompt = """
-You are a medical document sanitization expert. Your task is to identify and remove any remaining sensitive or personally identifiable information (PII) from the following medical referral text.
+        if not self.llm_available:
+            print(f"{tag} LLM sanitization skipped - LLM not available", flush=True)
+            return text
+        
+        try:
+            llm_prompt = """You are a medical document sanitization expert. Your task is to identify and remove any remaining sensitive or personally identifiable information (PII) from the following medical referral text that may have been missed by initial regex patterns.
 
 Please remove or replace with appropriate placeholders:
-- Any remaining patient names, family member names, or doctor names that weren't caught by regex
+- Any remaining patient names, family member names, or doctor names
 - Specific location names (but keep general areas like "Wellington" if medically relevant)
-- Any remaining contact information
+- Any remaining contact information (phone numbers, emails, addresses)
 - Specific workplace or institution names (unless medically relevant)
 - Any other information that could identify a specific person
 
 Keep all medical information, symptoms, conditions, medications, and clinical details intact as these are necessary for medical assessment.
 
-Replace removed information with appropriate placeholders like [NAME_REDACTED], [LOCATION_REDACTED], etc.
+Replace removed information with appropriate placeholders like [NAME_REDACTED], [LOCATION_REDACTED], [CONTACT_REDACTED], etc.
+
+IMPORTANT: Return ONLY the sanitized text with no additional commentary or explanation.
 
 Text to sanitize:
-{text}
-
-Sanitized text:
-""".format(text=text)
-        
-        # For now, just return the original text since no LLM is connected
-        print(f"{tag} LLM sanitization skipped - no LLM connected. Using regex-only sanitization.", flush=True)
-        return text
+{text}""".format(text=text)
+            
+            print(f"{tag} Sending text to LLM for additional sanitization...", flush=True)
+            
+            response = await self.ollama_client.chat(
+                model=self.model_name,
+                messages=[
+                    {
+                        'role': 'user',
+                        'content': llm_prompt
+                    }
+                ]
+            )
+            
+            sanitized_text = response['message']['content'].strip()
+            print(f"{tag} LLM sanitization complete", flush=True)
+            return sanitized_text
+            
+        except Exception as e:
+            print(f"{tag} Error during LLM sanitization: {e}. Falling back to regex-only sanitization.", flush=True)
+            return text
     
     async def extract_and_sanitize(self, text: str) -> tuple[str, Dict[str, Any]]:
         """Complete extraction and sanitization pipeline"""
@@ -119,17 +145,18 @@ Sanitized text:
         regex_sanitized, removed_items = self.remove_sensitive_data_regex(text)
         print(f"{tag} Regex sanitization complete. Removed items: {list(removed_items.keys())}", flush=True)
         
-        # Step 2: LLM-based sanitization placeholder (currently disabled)
+        # Step 2: LLM-based sanitization
         final_sanitized = await self.llm_sanitize(regex_sanitized)
-        print(f"{tag} Sanitization pipeline complete (regex-only mode)", flush=True)
+        print(f"{tag} Sanitization pipeline complete (regex + LLM mode)", flush=True)
 
         metadata = {
             "regex_removed_items": removed_items,
             "original_length": len(text),
             "sanitized_length": len(final_sanitized),
             "reduction_percentage": round((1 - len(final_sanitized) / len(text)) * 100, 2) if len(text) > 0 else 0,
-            "llm_used": False,
-            "llm_status": "disabled - no LLM connected"
+            "llm_used": self.llm_available,
+            "llm_status": "enabled" if self.llm_available else "disabled",
+            "model_name": self.model_name if self.llm_available else None
         }
         
         return final_sanitized, metadata
