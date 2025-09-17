@@ -14,6 +14,8 @@ dependencies = [
     "orjson>=3.11.2",
     "pydantic-settings>=2.10.1",
     "requests",
+    "ollama>=0.3.0",
+    "python-dotenv>=1.0.1",
 ]
 
 [dependency-groups]

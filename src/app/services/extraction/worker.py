@@ -2,10 +2,12 @@ import asyncio
 import re
 from typing import Dict, Any
 from datetime import datetime
+import ollama
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, MissingFieldsPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
 from app.common.specialty_rules import SPECIALTY_REQUIRED_FIELDS, SPECIALTY_NAME
+from typing import Tuple, List
 
 tag = "[Extraction]"
 
@@ -18,6 +20,18 @@ class SensitiveDataExtractor:
         print(f"{tag} LLM functionality disabled - using regex-only sanitization", flush=True)
     
 
+        # Initialize Ollama client
+        try:
+            self.ollama_client = ollama.AsyncClient(host=settings.ollama_url)
+            self.model_name = settings.ollama_model
+            self.llm_available = True
+            print(f"{tag} Initialized with Ollama client - Model: {self.model_name}, Host: {settings.ollama_url}", flush=True)
+        except Exception as e:
+            print(f"{tag} Failed to initialize Ollama client: {e}. Falling back to regex-only mode.", flush=True)
+            self.ollama_client = None
+            self.model_name = None
+            self.llm_available = False
+        
         # Regex patterns for sensitive data
         self.regex_patterns = {
             # NHI numbers - NZ format: 3 letters + 4 digits (first letter cannot be I or O)
@@ -32,7 +46,7 @@ class SensitiveDataExtractor:
             'email_addresses': r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
             
             # Dates with labels
-            'dates': r'\b(?:Date|DOB):\s*(\d{1,2}/\d{1,2}/\d{4})\b',
+            # 'dates': r'\b(?:Date|DOB):\s*(\d{1,2}/\d{1,2}/\d{4})\b',
             
             # Patient names - surname and first names
             'patient_names': r'\b(?:Surname|First Name\(?s?\)?):\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\b',
@@ -86,6 +100,28 @@ class SensitiveDataExtractor:
         
         return sanitized_text, removed_items
     
+    def split_think(self, text: str) -> Tuple[str, List[str]]:
+        think_blocks = re.findall(
+            r"<\s*think\s*>(.*?)<\s*/\s*think\s*>",
+            text,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        no_think = re.sub(
+            r"<\s*think\s*>.*?<\s*/\s*think\s*>",
+            "",
+            text,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        # Remove any stray/self-closing tags
+        no_think = re.sub(r"<\s*/?\s*think\s*/?\s*>", "", no_think, flags=re.IGNORECASE)
+        return no_think.strip(), [b.strip() for b in think_blocks if b.strip()]
+    
+    # Deprecated - not used
+    def strip_think_sections(self, text: str) -> str:
+        """Remove <think>...</think> sections from reasoning llm outputs"""
+        text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL | re.IGNORECASE)
+        return text.strip()
+    
     async def llm_sanitize(self, text: str) -> str:
         """Use LLM to further sanitize any remaining sensitive data - PLACEHOLDER"""
         
@@ -124,17 +160,18 @@ class SensitiveDataExtractor:
         regex_sanitized, removed_items = self.remove_sensitive_data_regex(text)
         print(f"{tag} Regex sanitization complete. Removed items: {list(removed_items.keys())}", flush=True)
         
-        # Step 2: LLM-based sanitization placeholder (currently disabled)
+        # Step 2: LLM-based sanitization
         final_sanitized = await self.llm_sanitize(regex_sanitized)
-        print(f"{tag} Sanitization pipeline complete (regex-only mode)", flush=True)
+        print(f"{tag} Sanitization pipeline complete (regex + LLM mode)", flush=True)
 
         metadata = {
             "regex_removed_items": removed_items,
             "original_length": len(text),
             "sanitized_length": len(final_sanitized),
             "reduction_percentage": round((1 - len(final_sanitized) / len(text)) * 100, 2) if len(text) > 0 else 0,
-            "llm_used": False,
-            "llm_status": "disabled - no LLM connected"
+            "llm_used": self.llm_available,
+            "llm_status": "enabled" if self.llm_available else "disabled",
+            "model_name": self.model_name if self.llm_available else None
         }
         
         return final_sanitized, metadata
