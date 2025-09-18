@@ -1,4 +1,5 @@
 import asyncio
+import os
 import re
 from typing import Dict, Any
 from datetime import datetime
@@ -10,6 +11,7 @@ from app.common.base_worker import BaseWorker
 from app.common.specialty_rules import SPECIALTY_REQUIRED_FIELDS, SPECIALTY_NAME
 from app.prompts.manager import render_prompt
 from typing import Tuple, List
+from app.logger.db import SupabaseDB
 
 tag = "[Extraction]"
 
@@ -220,6 +222,7 @@ class SensitiveDataExtractor:
 
 # Global extractor instance
 extractor = SensitiveDataExtractor()
+db = SupabaseDB()
 
 
 def validate_referral_completeness(referral_data: dict) -> tuple[bool, list[str]]:
@@ -246,6 +249,11 @@ def validate_referral_completeness(referral_data: dict) -> tuple[bool, list[str]
 
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
+    # Log entry and emit received event
+    try:
+        db.enter_service(tag, data.ref_id)
+    except Exception:
+        pass
     try:
         await worker.bus.publish(
             settings.q_events,
@@ -253,7 +261,6 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
         )
     except Exception:
         pass
-
     # Initialize variables
     sanitized_content = ""
     metadata = {}
@@ -323,6 +330,9 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             ruleset_id=data.ruleset_id,
             validation_status="complete" if is_complete else "incomplete",
         )
+
+        db.record_extraction(data.ref_id, extracted_payload.sanitized_content)
+
         await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
         try:
             await worker.bus.publish(
@@ -331,7 +341,10 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             )
         except Exception:
             pass
-
+        try:
+            db.leaving_service(tag, data.ref_id)
+        except Exception:
+            pass
     else:
         print(
             f"{tag} Referral {data.ref_id} is missing {len(missing_fields)} fields for {SPECIALTY_NAME} evaluation: {missing_fields}",
@@ -351,6 +364,11 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
 
         # Send to reporting service for clinician review
         await worker.bus.publish(settings.q_reports, missing_fields_report.model_dump())
+        try:
+            db.record_extraction(data.ref_id, missing_fields_report.missing_fields)
+            db.leaving_service(tag, data.ref_id)
+        except Exception:
+            pass
 
 
 def main():
