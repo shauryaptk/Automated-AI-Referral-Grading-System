@@ -199,7 +199,8 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
         extracted_payload = ExtractedPayload(
             ref_id=data.ref_id,
             sanitized_content="",
-            extracted_metadata={"error": "No content provided"}
+            extracted_metadata={"error": "No content provided"},
+            ruleset_id=data.ruleset_id
         )
     else:
         try:
@@ -209,7 +210,8 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             extracted_payload = ExtractedPayload(
                 ref_id=data.ref_id,
                 sanitized_content=sanitized_content,
-                extracted_metadata=metadata
+                extracted_metadata=metadata,
+                ruleset_id=data.ruleset_id
             )
             
             print(f"{tag} Successfully processed referral {data.ref_id}. Sanitized content length: {len(sanitized_content)}", flush=True)
@@ -219,7 +221,8 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             extracted_payload = ExtractedPayload(
                 ref_id=data.ref_id,
                 sanitized_content=data.content,  # Return original if sanitization fails
-                extracted_metadata={"error": str(e)}
+                extracted_metadata={"error": str(e)},
+                ruleset_id=data.ruleset_id
             )
     
     print(f"{tag} Sending processed referral to {settings.q_data}", flush=True)
