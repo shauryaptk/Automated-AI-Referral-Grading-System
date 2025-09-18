@@ -1,134 +1,179 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Referral PDF Processor</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
     <div class="app-container">
-        <!-- Header -->
-        <header class="app-header">
-            <h1>📄 Referral PDF Processor</h1>
-            <p>Upload PDF referral documents to extract and process medical information</p>
-        </header>
+      <!-- Header -->
+      <header class="app-header">
+        <h1>📄 Referral PDF Processor</h1>
+        <p>
+          Upload PDF referral documents to extract and process medical
+          information
+        </p>
+      </header>
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Upload Section -->
-            <section class="upload-section">
-                <div class="upload-methods">
-                    <!-- File Upload Area -->
-                    <div class="upload-area" id="upload-area">
-                        <div class="upload-icon">📁</div>
-                        <h3>Drag & Drop PDF Here</h3>
-                        <p>or</p>
-                        <button class="btn btn-primary" id="select-file-btn">Choose PDF File</button>
-                    </div>
-
-                    <!-- Demo Files Section -->
-                    <div class="demo-section">
-                        <h3>🧪 Try Demo Files</h3>
-                        <div class="demo-files" id="demo-files">
-                            <p class="loading">Loading demo files...</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Processing Options -->
-                <div class="options-panel" id="options-panel" style="display: none;">
-                    <h3>⚙️ Processing Options</h3>
-                    
-                    <div class="option-group">
-                        <label>
-                            <input type="checkbox" id="extract-only-option">
-                            Extract text only (no processing)
-                        </label>
-                    </div>
-
-                    <div class="option-group">
-                        <label for="ruleset-select">Ruleset:</label>
-                        <select id="ruleset-select">
-                            <option value="">Standard LLM Processing</option>
-                            <option value="bariatric_surgery_v1">Bariatric Surgery v1</option>
-                        </select>
-                    </div>
-
-                    <div class="selected-file-info" id="selected-file-info">
-                        <!-- File info will be populated here -->
-                    </div>
-
-                    <button class="btn btn-success" id="process-btn">
-                        🚀 Process PDF
-                    </button>
-                </div>
-            </section>
-
-            <!-- Results Section -->
-            <section class="results-section" id="results-section" style="display: none;">
-                <h2>📊 Processing Results</h2>
-                
-                <!-- Processing Status -->
-                <div class="status-panel" id="status-panel">
-                    <!-- Status will be populated here -->
-                </div>
-
-                <!-- Results Tabs -->
-                <div class="tabs">
-                    <button class="tab-btn active" data-tab="raw">Raw LLM Output</button>
-                    <button class="tab-btn" data-tab="sanitized">Sanitized Data</button>
-                </div>
-
-                <!-- Tab Content -->
-                <div class="tab-content">
-                    <div class="tab-pane active" id="raw-tab">
-                        <div class="json-viewer">
-                            <pre id="raw-json"></pre>
-                        </div>
-                    </div>
-
-                    <div class="tab-pane" id="sanitized-tab">
-                        <div class="json-viewer">
-                            <pre id="sanitized-json"></pre>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="action-buttons">
-                    <button class="btn btn-secondary" id="process-another-btn">
-                        📄 Process Another PDF
-                    </button>
-                    <button class="btn btn-info" id="export-results-btn">
-                        💾 Export Results
-                    </button>
-                </div>
-            </section>
-
-            <!-- Loading Overlay -->
-            <div class="loading-overlay" id="loading-overlay" style="display: none;">
-                <div class="loading-spinner">
-                    <div class="spinner"></div>
-                    <p>Processing PDF...</p>
-                    <p class="loading-details" id="loading-details">Preparing to process document</p>
-                                        <div class="progress-steps" id="progress-steps">
-                        <div class="step" id="step-init">📋 Initializing</div>
-                        <div class="step" id="step-extract">📄 Extracting Text</div>
-                        <div class="step" id="step-queue">📤 Queuing for Processing</div>
-                        <div class="step" id="step-wait">⏳ Waiting for LLM</div>
-                        <div class="step" id="step-complete">✅ Complete</div>
-                    </div>
-                </div>
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Upload Section -->
+        <section class="upload-section">
+          <div class="upload-methods">
+            <!-- File Upload Area -->
+            <div class="upload-area" id="upload-area">
+              <div class="upload-icon">📁</div>
+              <h3>Drag & Drop PDF Here</h3>
+              <p>or</p>
+              <button class="btn btn-primary" id="select-file-btn">
+                Choose PDF File
+              </button>
             </div>
-        </main>
 
-        <!-- Footer -->
-        <footer class="app-footer">
-            <p>Referral Grader System v1.0</p>
-        </footer>
+            <!-- Demo Files Section -->
+            <div class="demo-section">
+              <h3>🧪 Try Demo Files</h3>
+              <div class="demo-files" id="demo-files">
+                <p class="loading">Loading demo files...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Processing Options -->
+          <div class="options-panel" id="options-panel" style="display: none">
+            <h3>⚙️ Processing Options</h3>
+
+            <div class="option-group">
+              <label>
+                <input type="checkbox" id="extract-only-option" />
+                Extract text only (no processing)
+              </label>
+            </div>
+
+            <div class="option-group">
+              <label for="ruleset-select">Ruleset:</label>
+              <select id="ruleset-select">
+                <option value="">Standard LLM Processing</option>
+                <option value="bariatric_surgery_v1">
+                  Bariatric Surgery v1
+                </option>
+              </select>
+            </div>
+
+            <div class="selected-file-info" id="selected-file-info">
+              <!-- File info will be populated here -->
+            </div>
+
+            <button class="btn btn-success" id="process-btn">
+              🚀 Process PDF
+            </button>
+          </div>
+        </section>
+
+        <!-- Results Section -->
+        <section
+          class="results-section"
+          id="results-section"
+          style="display: none"
+        >
+          <h2>📊 Processing Results</h2>
+
+          <!-- Processing Status -->
+          <div class="status-panel" id="status-panel"></div>
+
+          <!-- Live Step Timeline -->
+          <div class="summary-card" id="timeline-card">
+            <h4>Pipeline Steps</h4>
+            <div id="timeline-steps">
+              <div class="summary-item">
+                <span class="summary-label">Queued</span
+                ><span class="summary-value" id="t-queued">-</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Received</span
+                ><span class="summary-value" id="t-received">-</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Sanitizing</span
+                ><span class="summary-value" id="t-sanitizing">-</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Sanitized</span
+                ><span class="summary-value" id="t-sanitized">-</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Grading</span
+                ><span class="summary-value" id="t-grading_started">-</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Graded</span
+                ><span class="summary-value" id="t-grading_completed">-</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Reporting</span
+                ><span class="summary-value" id="t-reporting_started">-</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Reported</span
+                ><span class="summary-value" id="t-reporting_completed">-</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Completed</span
+                ><span class="summary-value" id="t-completed">-</span>
+              </div>
+            </div>
+            <div style="margin-top: 0.75rem; text-align: right">
+              <small
+                >Total elapsed: <strong id="total-elapsed">0.0s</strong></small
+              >
+            </div>
+          </div>
+
+          <!-- Results Tabs -->
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="raw">
+              Raw LLM Output
+            </button>
+            <button class="tab-btn" data-tab="sanitized">Sanitized Data</button>
+          </div>
+
+          <!-- Tab Content -->
+          <div class="tab-content">
+            <div class="tab-pane active" id="raw-tab">
+              <div class="json-viewer">
+                <pre id="raw-json"></pre>
+              </div>
+            </div>
+
+            <div class="tab-pane" id="sanitized-tab">
+              <div class="json-viewer">
+                <pre id="sanitized-json"></pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons">
+            <button class="btn btn-secondary" id="process-another-btn">
+              📄 Process Another PDF
+            </button>
+            <button class="btn btn-info" id="export-results-btn">
+              💾 Export Results
+            </button>
+          </div>
+        </section>
+
+        <!-- Loading Overlay removed for inline timeline UX -->
+      </main>
+
+      <!-- Footer -->
+      <footer class="app-footer">
+        <p>Referral Grader System v1.0</p>
+      </footer>
     </div>
 
     <script src="renderer.js"></script>
-</body>
+  </body>
 </html>
