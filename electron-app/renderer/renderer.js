@@ -404,7 +404,10 @@ class PDFProcessorApp {
     const rawJson = document.getElementById("raw-json");
     const sanitizedJson = document.getElementById("sanitized-json");
     if (this.stepOutputs.grading) {
-      rawJson.textContent = this.stepOutputs.grading.llm_output || "";
+      const raw = this.stepOutputs.grading.llm_output || "";
+      rawJson.textContent = raw;
+      // Also render pretty grading card
+      this.renderGradingCard(raw);
     }
     if (this.stepOutputs.sanitized) {
       sanitizedJson.textContent = JSON.stringify(
@@ -413,6 +416,99 @@ class PDFProcessorApp {
         2
       );
     }
+  }
+
+  // Parse llm_output that may include <think>…</think> and a ```json block
+  parseLlmOutput(raw) {
+    if (!raw || typeof raw !== "string") return { reasoning: "", json: null };
+    let reasoning = "";
+    let jsonObj = null;
+
+    // Extract reasoning between <think> tags
+    const thinkMatch = raw.match(/<think>([\s\S]*?)<\/think>/i);
+    if (thinkMatch) {
+      reasoning = thinkMatch[1].trim();
+    }
+
+    // Extract JSON from fenced block or fallback to first JSON-like braces
+    let jsonText = null;
+    const fenceMatch = raw.match(/```json\s*([\s\S]*?)```/i);
+    if (fenceMatch) {
+      jsonText = fenceMatch[1].trim();
+    } else {
+      const braceMatch = raw.match(/\{[\s\S]*\}/);
+      if (braceMatch) jsonText = braceMatch[0];
+    }
+    if (jsonText) {
+      try {
+        jsonObj = JSON.parse(jsonText);
+      } catch (_) {
+        // keep null on parse failure
+      }
+    }
+    return { reasoning, json: jsonObj };
+  }
+
+  renderGradingCard(raw) {
+    const container = document.getElementById("grading-card-container");
+    if (!container) return;
+    const { reasoning, json } = this.parseLlmOutput(raw);
+    if (!reasoning && !json) {
+      container.style.display = "none";
+      container.innerHTML = "";
+      return;
+    }
+
+    const eligibility = json?.eligibility_grade ?? "Unknown";
+    const priority = json?.priority_grade ?? "Unknown";
+
+    const badge = (text, cls) => `<span class="chip ${cls}">${text}</span>`;
+
+    container.innerHTML = `
+      <h4>Grading Result</h4>
+      <div class="grading-row">
+        <div class="grading-meta">
+          <div>${badge("Eligibility", "chip-muted")} ${badge(
+      eligibility,
+      eligibility.toLowerCase().includes("accept")
+        ? "chip-success"
+        : "chip-warning"
+    )}</div>
+          <div style="margin-top:0.5rem">${badge(
+            "Priority",
+            "chip-muted"
+          )} ${badge(
+      priority,
+      priority.toLowerCase().includes("p1") ? "chip-danger" : "chip-info"
+    )}</div>
+        </div>
+        <div class="grading-reasoning">
+          <details open>
+            <summary>Reasoning</summary>
+            <div class="reasoning-text">${(
+              reasoning || "No reasoning provided."
+            )
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/\n/g, "<br>")}</div>
+          </details>
+        </div>
+      </div>
+      ${
+        json
+          ? `<div class="json-viewer" style="margin-top:1rem"><pre>${JSON.stringify(
+              json,
+              null,
+              2
+            )
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")}</pre></div>`
+          : ""
+      }
+    `;
+    container.style.display = "block";
   }
 
   renderTimelineDurations() {

@@ -148,7 +148,9 @@ class SensitiveDataExtractor:
 
         try:
             # Use template for sanitization prompt
-            llm_prompt = render_prompt("data_sanitization", text=text)
+            # Trim input to reduce latency on CPU-only inference
+            trimmed = text[:6000] if text and len(text) > 6000 else text
+            llm_prompt = render_prompt("data_sanitization", text=trimmed)
 
             print(
                 f"{tag} Sending text to LLM for additional sanitization...", flush=True
@@ -157,6 +159,10 @@ class SensitiveDataExtractor:
             response = await self.ollama_client.chat(
                 model=self.model_name,
                 messages=[{"role": "user", "content": llm_prompt}],
+                options={
+                    "num_predict": 384,
+                    "temperature": 0.2,
+                },
             )
 
             sanitized_text = response["message"]["content"].strip()

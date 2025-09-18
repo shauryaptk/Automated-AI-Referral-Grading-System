@@ -77,15 +77,25 @@ def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):
     base_prompt = load_prompt_template("medical_evaluation_base")
 
     # Get enhanced prompt with optional ruleset
+    # Trim very long inputs to reduce latency on CPU-only inference
+    trimmed_text = data.sanitized_content or ""
+    if trimmed_text and len(trimmed_text) > 6000:
+        trimmed_text = trimmed_text[:6000]
+
     enhanced_prompt = get_enhanced_prompt(
         base_prompt=base_prompt,
-        referral_text=data.sanitized_content,
+        referral_text=trimmed_text,
         ruleset_id=ruleset_id,
     )
 
     payload = {
         "model": model,
         "prompt": enhanced_prompt,
+        # Constrain generation for speed and concise JSON output
+        "options": {
+            "num_predict": 384,
+            "temperature": 0.2,
+        },
     }
 
     try:
