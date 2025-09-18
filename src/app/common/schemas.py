@@ -25,14 +25,24 @@ class ExtractedPayload(BaseModel):
 
 class MissingFieldsPayload(BaseModel):
     ref_id: str
-    referral_data: ReferralPayload
-    missing_fields: List[str]
+    missing_information: str
     validation_status: str = "incomplete"
     flagged_at: str
     requires_manual_review: bool = True
+    decline_reason: Optional[str] = None  # Full LLM reasoning for decline
+    
+    # Optional: Include sanitized content if needed by reporting
+    sanitized_content: Optional[str] = None
 
 class GradedPayload(BaseModel):
     ref_id: str
+    llm_response: str  # Raw LLM JSON response
+    eligibility_grade: str  # Accept/Decline/Manual Review
+    priority_grade: Optional[str] = None  # P1-P3 or N/A
+    total_score: Optional[int] = None
+    reasoning: Optional[str] = None
+    criteria_analysis: Optional[str] = None
+    missing_information: Optional[str] = None  # Present if declined due to missing info
 
 class ReportPayload(BaseModel):
     ref_id: str

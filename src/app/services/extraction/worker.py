@@ -1,14 +1,12 @@
 import asyncio
 import os
 import re
-from typing import Dict, Any
-from datetime import datetime
+from typing import Dict, Any, Tuple, List
 import ollama
 import app.services.extraction.encryption as encryption
 from app.common.bus import Bus, settings
-from app.common.schemas import ReferralPayload, MissingFieldsPayload, ExtractedPayload
+from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
-from app.common.specialty_rules import SPECIALTY_REQUIRED_FIELDS, SPECIALTY_NAME
 from app.prompts.manager import render_prompt
 from typing import Tuple, List
 from app.logger.db import SupabaseDB
@@ -192,6 +190,7 @@ class SensitiveDataExtractor:
         }
         
         return final_sanitized, metadata
+    
 
 # Global extractor instance
 extractor = SensitiveDataExtractor()
@@ -199,24 +198,6 @@ extractor = SensitiveDataExtractor()
 
 db = SupabaseDB()
 
-def validate_referral_completeness(referral_data: dict) -> tuple[bool, list[str]]:
-    """
-    Validate if a bariatric referral has all required fields using the centralized config.
-    """
-    missing_fields = []
-    
-    for field in SPECIALTY_REQUIRED_FIELDS:
-        if (field not in referral_data or 
-            referral_data[field] is None or 
-            referral_data[field] == ""):
-            missing_fields.append(field)
-
-    if len(missing_fields) > 0:
-        is_complete = False
-    else: 
-        is_complete = True
-
-    return is_complete, missing_fields
 
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
@@ -240,62 +221,26 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     else:
         print(f"{tag} No raw content to process for referral {data.ref_id}", flush=True)
     
-    # Step 2 Parse sanitized content to populate structured fields
-
-    # TODO - Parse sanitized_text to populate structured fields
-    extracted_fields = {}
-
-    #Update referral with extracted data
-    for field, value in extracted_fields.items():
-        if hasattr(data, field) and value:
-            setattr(data, field, value)
-            print(f"{tag} Updated {field}: {value}")
+    # Step 2: Create extracted payload for LLM processing
+    extracted_payload = ExtractedPayload(
+        ref_id=data.ref_id,
+        sanitized_content=sanitized_content,
+        extracted_metadata=metadata,
+        ruleset_id=data.ruleset_id,
+        validation_status="ready_for_grading"
+    )
     
-    # Validate referral completeness using bariatric rules
-    is_complete, missing_fields = validate_referral_completeness(data.model_dump())
+    # Step 3: Send to grading service - LLM will handle missing field detection intelligently
+    print(f"{tag} Sending referral {data.ref_id} to grading service", flush=True)
     
-    bypass_to_llm = True  # Set to False to test missing fields detection
+    # Record extraction in database
+    db.record_extraction(data.ref_id, extracted_payload.sanitized_content)
     
-    #Route based on completeness
-    if is_complete or bypass_to_llm:
-        print(f"{tag} Referral {data.ref_id} is complete for {SPECIALTY_NAME}, sending to grading", flush=True)
-
-        # Create extracted payload with sanitized content and validation results
-        extracted_payload = ExtractedPayload(
-            ref_id=data.ref_id,
-            sanitized_content=sanitized_content,
-            extracted_metadata=metadata,
-            ruleset_id=data.ruleset_id,
-            validation_status="complete" if is_complete else "incomplete"
-        )
-
-        db.record_extraction(data.ref_id, extracted_payload.sanitized_content)
-
-        await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
-
-        db.leaving_service(tag, data.ref_id)
- 
-    else:
-        print(f"{tag} Referral {data.ref_id} is missing {len(missing_fields)} fields for {SPECIALTY_NAME} evaluation: {missing_fields}", flush=True)
-        print(f"{tag} Flagging referral {data.ref_id} for manual review", flush=True)
-        
-        # Create missing fields report
-        missing_fields_report = MissingFieldsPayload(
-            ref_id=data.ref_id,
-            referral_data=data,
-            missing_fields=missing_fields,
-            validation_status="incomplete",
-            flagged_at=datetime.now().isoformat(),
-            requires_manual_review=True
-        )
-
-        db.record_extraction(data.ref_id, missing_fields_report.missing_fields)
-        
-        # Send to reporting service for clinician review
-        await worker.bus.publish(settings.q_reports, missing_fields_report.model_dump())
-
-        db.leaving_service(tag, data.ref_id)
-
+    # Send to grading service where intelligent missing field detection occurs
+    await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
+    
+    db.leaving_service(tag, data.ref_id)
+    
 def main():
     worker = BaseWorker(
         bus_class=Bus,
