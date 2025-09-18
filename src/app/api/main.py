@@ -19,6 +19,7 @@ from starlette.responses import StreamingResponse
 
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload
+from app.logger.db import SupabaseDB
 from app.services.extraction.pdf_processing import extract_pdf_text
 
 app = FastAPI(title="Referral Processing API")
@@ -81,7 +82,8 @@ async def create_referral(
         except Exception:
             pass
 
-    ref_id = str(uuid.uuid4())
+    db = SupabaseDB()
+    ref_id = db.new_request()
     payload = ReferralPayload(ref_id=ref_id, content=text, ruleset_id=ruleset_id)
 
     accept_header = request.headers.get("accept", "")
