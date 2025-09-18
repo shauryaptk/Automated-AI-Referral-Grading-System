@@ -49,7 +49,8 @@ services:
     command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.extraction.worker"]  
     environment:
       AMQP_URL: ${AMQP_URL}
-      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     depends_on:
       rabbitmq:
@@ -68,7 +69,8 @@ services:
     command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.grading.worker"]
     environment:
       AMQP_URL: ${AMQP_URL}
-      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     depends_on:
       rabbitmq:
@@ -85,7 +87,8 @@ services:
     command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.reporting.worker"]
     environment:
       AMQP_URL: ${AMQP_URL}
-      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     depends_on:
       rabbitmq:

@@ -1,4 +1,5 @@
 import asyncio
+import os
 import re
 from typing import Dict, Any, Tuple, List
 import ollama
@@ -7,6 +8,8 @@ from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
 from app.prompts.manager import render_prompt
+from typing import Tuple, List
+from app.logger.db import SupabaseDB
 
 tag = "[Extraction]"
 
@@ -193,8 +196,13 @@ class SensitiveDataExtractor:
 extractor = SensitiveDataExtractor()
 
 
+db = SupabaseDB()
+
+
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
+
+    db.enter_service(tag,data.ref_id)
     
     # Initialize variables
     sanitized_content = ""
@@ -235,6 +243,7 @@ def main():
         tag=tag,
     )
     asyncio.run(worker.run())
+
 
 if __name__ == "__main__":
     main()
