@@ -2,6 +2,7 @@ import asyncio
 import re
 from typing import Dict, Any
 import ollama
+import app.services.extraction.encryption as encryption
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
@@ -148,8 +149,15 @@ class SensitiveDataExtractor:
         final_sanitized = await self.llm_sanitize(regex_sanitized)
         print(f"{tag} Sanitization pipeline complete (regex + LLM mode)", flush=True)
 
+        # Step 3: Encrypt the removed items for secure storage
+        # TODO: Store encryption key securely in a manner that allows for later decryption
+        encryption_key, encrypted_content = encryption.encrypt_data(removed_items)
+        print(f"{tag} Data encrypted successfully", flush=True)
+        print(f"{tag} Encryption Content: {encrypted_content}", flush=True)
+
         metadata = {
             "regex_removed_items": removed_items,
+            "encrypted_removed_items": encrypted_content,
             "original_length": len(text),
             "sanitized_length": len(final_sanitized),
             "reduction_percentage": round((1 - len(final_sanitized) / len(text)) * 100, 2) if len(text) > 0 else 0,
