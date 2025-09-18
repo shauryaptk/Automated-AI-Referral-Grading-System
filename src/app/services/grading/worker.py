@@ -115,7 +115,9 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         graded_payload = parse_llm_response(data.ref_id, llm_output)
         
         # Route based on eligibility decision
-        if graded_payload.eligibility_grade == "Decline" and graded_payload.missing_information:
+        if (graded_payload.eligibility_grade == "Decline" and
+            graded_payload.missing_information and 
+            graded_payload.missing_information.strip()):
             # Create missing fields report for declined referrals with missing info
             await send_missing_fields_report(worker, data, graded_payload)
         else:
@@ -154,6 +156,9 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
             eligibility_grade="Manual Review",
             reasoning="Error occurred during LLM processing"
         )
+        print(f"{tag} Sending referral to {settings.q_structured}", flush=True)
+
+        db.record_grading(data.ref_id, os.getenv("DEEPSEEK_MODEL"), ruleset_id or "", f"Error: {str(e)}")
         await worker.bus.publish(settings.q_structured, error_payload.model_dump())
 
     db.leaving_service(tag, data.ref_id)
@@ -240,8 +245,9 @@ def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = ""):
         "prompt": enhanced_prompt,
         # Constrain generation for speed and concise JSON output
         "options": {
-            "num_predict": 384,
+            "num_predict": 1024,
             "temperature": 0.2,
+            "repeat_penalty": 1.1
         },
     }
 
