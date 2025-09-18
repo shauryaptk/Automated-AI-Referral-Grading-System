@@ -9,11 +9,16 @@ from app.common.base_worker import BaseWorker
 from app.common.specialty_rules import SPECIALTY_GRADING_RULESET, SPECIALTY_NAME
 from app.rulesets.prompt_enhancer import get_enhanced_prompt
 from app.prompts.manager import load_prompt_template
+from app.logger.db import SupabaseDB
 
 tag = "[Grading]"
 
+db = SupabaseDB()
+
 async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
+
+    db.enter_service(tag,data.ref_id)
 
     try:
         # Get ruleset ID from payload
@@ -41,7 +46,12 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         print(f"{tag} Error during processing: {e}", flush=True)
 
     print(f"{tag} Sending referral to {settings.q_structured}", flush=True)
+
+    db.record_grading(data.ref_id, os.getenv("DEEPSEEK_MODEL"), ruleset_id, output)
+
     await worker.bus.publish(settings.q_structured, data.model_dump())
+
+    db.leaving_service(tag, data.ref_id)
 
 
 def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):

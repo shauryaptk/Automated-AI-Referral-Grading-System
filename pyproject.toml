@@ -17,6 +17,7 @@ dependencies = [
     "requests",
     "ollama>=0.3.0",
     "python-dotenv>=1.0.1",
+    "supabase"
 ]
 
 [dependency-groups]
