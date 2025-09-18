@@ -10,6 +10,52 @@ from typing import Tuple, List
 
 tag = "[Extraction]"
 
+regex_patterns = {
+    'nhi_number': { # NHI numbers - NZ format: 3 letters + 4 digits
+        'Pattern': r'(\bNHI:\s*)([A-Z]{3}\d{4})\b',
+        'Replacement': r'\1[NHI_REDACTED]'
+    },
+    'labeled_phones': { # Phone numbers with labels - capture label and number separately
+        'Pattern': r'(\b(?:Home Phone|Work Phone|Mobile|Phone):\s*)(\d{2}\s?\d{3}\s?\d{4}|\d{3}\s?\d{3}\s?\d{3}|027\s?\d{3}\s?\d{3}|\+64\s?\d{1,2}\s?\d{3}\s?\d{4})\b',
+        'Replacement': r'\1[PHONE_REDACTED]'
+    },
+    'email_addresses': { # Email addresses - just the email itself
+        'Pattern': r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
+        'Replacement': r'[EMAIL_REDACTED]'
+    },
+    'surname': { # Patient names - capture label and name separately (separate patterns for each)
+        'Pattern': r'(\bSurname\s*:\s*)([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*?)(?=\s+First Name|\s+DOB|\s*$)',
+        'Replacement': r'\1[PATIENT_NAME_REDACTED]'
+    },
+    'first_names': { # Patient names - capture label and name separately (separate patterns for each)
+        'Pattern': r'(\bFirst Name\(?s?\)?\s*:\s*)([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*?)(?=\s+DOB|\s+NHI|\s*$)',
+        'Replacement': r'\1[PATIENT_NAME_REDACTED]'
+    },
+    'doctor_names': {  # Doctor names - just the name part after Dr/Doctor (but not including NZMC)
+        'Pattern': r'\b(?:Dr|Doctor)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)(?=\s+NZMC|\s*,|\s*$)',
+        'Replacement': r'[DOCTOR_NAME_REDACTED]'
+    },
+    'nzmc_numbers': { # NZMC numbers - capture label and number separately
+        'Pattern': r'(\bNZMC#?:\s*)(\d{4,6})\b',
+        'Replacement': r'\1[NZMC_REDACTED]'
+    },
+    # Medical centres - capture label and name separately
+    'medical_centres': {
+        'Pattern': r'(\bMedical Centre:\s*)([^,\n]+?)(?=\s+Phone|\s*$)',
+        'Replacement': r'\1[MEDICAL_CENTRE_REDACTED]'
+    },
+    # Full postal addresses - capture label and address separately
+    'addresses': {
+        'Pattern': r'(\bPostal Address:\s*)([^,\n]+(?:,\s*[^,\n]+)*)\b',
+        'Replacement': r'\1[ADDRESS_REDACTED]'
+    },
+    # Standalone names that might be missed (more conservative)
+    'standalone_names': {
+        'Pattern': r'\b([A-Z][a-z]+\s+[A-Z][a-z]+)\b(?=\s+(?:Document|DOB|\s*$))',
+        'Replacement': r'[NAME_REDACTED]'
+    },
+}
+
 class SensitiveDataExtractor:
     """Class to handle sensitive data extraction using regex and LLM"""
     
@@ -26,105 +72,17 @@ class SensitiveDataExtractor:
             self.model_name = None
             self.llm_available = False
         
-        # Regex patterns for sensitive data
-        self.regex_patterns = {
-            # NHI numbers - NZ format: 3 letters + 4 digits
-            'nhi_number': r'(\bNHI:\s*)([A-Z]{3}\d{4})\b',
-            
-            # Phone numbers with labels - capture label and number separately
-            'labeled_phones': r'(\b(?:Home Phone|Work Phone|Mobile|Phone):\s*)(\d{2}\s?\d{3}\s?\d{4}|\d{3}\s?\d{3}\s?\d{3}|027\s?\d{3}\s?\d{3}|\+64\s?\d{1,2}\s?\d{3}\s?\d{4})\b',
-            
-            # Email addresses - just the email itself
-            'email_addresses': r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
-            
-            # Patient names - capture label and name separately (separate patterns for each)
-            'surname': r'(\bSurname\s*:\s*)([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*?)(?=\s+First Name|\s+DOB|\s*$)',
-            'first_names': r'(\bFirst Name\(?s?\)?\s*:\s*)([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*?)(?=\s+DOB|\s+NHI|\s*$)',
-            
-            # Doctor names - just the name part after Dr/Doctor (but not including NZMC)
-            'doctor_names': r'\b(?:Dr|Doctor)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)(?=\s+NZMC|\s*,|\s*$)',
-            
-            # NZMC numbers - capture label and number separately
-            'nzmc_numbers': r'(\bNZMC#?:\s*)(\d{4,6})\b',
-            
-            # Medical centres - capture label and name separately
-            'medical_centres': r'(\bMedical Centre:\s*)([^,\n]+?)(?=\s+Phone|\s*$)',
-            
-            # Full postal addresses - capture label and address separately
-            'addresses': r'(\bPostal Address:\s*)([^,\n]+(?:,\s*[^,\n]+)*)\b',
-            
-            # Standalone names that might be missed (more conservative)
-            'standalone_names': r'\b([A-Z][a-z]+\s+[A-Z][a-z]+)\b(?=\s+(?:Document|DOB|\s*$))',
-        }
     
     def remove_sensitive_data_regex(self, text: str) -> tuple[str, Dict[str, Any]]:
         """Remove sensitive data using regex patterns"""
         sanitized_text = text
         removed_items = {}
         
-        for pattern_name, pattern in self.regex_patterns.items():
-            if pattern_name == 'nhi_number':
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = [match[1] for match in matches]  # Just the NHI value
-                    sanitized_text = re.sub(pattern, r'\1[NHI_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'labeled_phones':
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = [match[1] for match in matches]  # Just the phone number
-                    sanitized_text = re.sub(pattern, r'\1[PHONE_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'surname':
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = [match[1] for match in matches]  # Just the surname
-                    sanitized_text = re.sub(pattern, r'\1[PATIENT_NAME_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'first_names':
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = [match[1] for match in matches]  # Just the first names
-                    sanitized_text = re.sub(pattern, r'\1[PATIENT_NAME_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'nzmc_numbers':
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = [match[1] for match in matches]  # Just the number
-                    sanitized_text = re.sub(pattern, r'\1[NZMC_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'medical_centres':
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = [match[1] for match in matches]  # Just the centre name
-                    sanitized_text = re.sub(pattern, r'\1[MEDICAL_CENTRE_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'addresses':
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = [match[1] for match in matches]  # Just the address
-                    sanitized_text = re.sub(pattern, r'\1[ADDRESS_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'email_addresses':
-                # This one doesn't have a label, so handle it as before
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = matches
-                    sanitized_text = re.sub(pattern, '[EMAIL_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'doctor_names':
-                # This one captures just the name after Dr/Doctor
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = matches
-                    sanitized_text = re.sub(pattern, 'Dr [DOCTOR_NAME_REDACTED]', sanitized_text, flags=re.IGNORECASE)
-                    
-            elif pattern_name == 'standalone_names':
-                # This one captures just the name
-                matches = re.findall(pattern, sanitized_text, re.IGNORECASE)
-                if matches:
-                    removed_items[pattern_name] = matches
-                    sanitized_text = re.sub(pattern, '[NAME_REDACTED]', sanitized_text, flags=re.IGNORECASE)
+        for pattern_name, pattern_data in regex_patterns.items():
+            matches = re.findall(pattern_data["Pattern"], sanitized_text, re.IGNORECASE)
+            if matches:
+                removed_items[pattern_name] = [match[1] for match in matches]
+                sanitized_text = re.sub(pattern_data["Pattern"], pattern_data["Replacement"], sanitized_text, flags=re.IGNORECASE)
         
         return sanitized_text, removed_items
     
@@ -143,12 +101,6 @@ class SensitiveDataExtractor:
         # Remove any stray/self-closing tags
         no_think = re.sub(r"<\s*/?\s*think\s*/?\s*>", "", no_think, flags=re.IGNORECASE)
         return no_think.strip(), [b.strip() for b in think_blocks if b.strip()]
-    
-    # Deprecated - not used
-    def strip_think_sections(self, text: str) -> str:
-        """Remove <think>...</think> sections from reasoning llm outputs"""
-        text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL | re.IGNORECASE)
-        return text.strip()
     
     async def llm_sanitize(self, text: str) -> str:
         """Use LLM to further sanitize any remaining sensitive data"""
