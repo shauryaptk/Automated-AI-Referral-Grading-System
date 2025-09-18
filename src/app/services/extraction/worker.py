@@ -221,7 +221,7 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     else:
         print(f"{tag} No raw content to process for referral {data.ref_id}", flush=True)
     
-    # Step 2 Create extracted payload for LLM processing
+    # Step 2: Create extracted payload for LLM processing
     extracted_payload = ExtractedPayload(
         ref_id=data.ref_id,
         sanitized_content=sanitized_content,
@@ -230,10 +230,17 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
         validation_status="ready_for_grading"
     )
     
-    # Step 3 Send to grading service - LLM will handle missing field detection intelligently
+    # Step 3: Send to grading service - LLM will handle missing field detection intelligently
     print(f"{tag} Sending referral {data.ref_id} to grading service", flush=True)
+    
+    # Record extraction in database
+    db.record_extraction(data.ref_id, extracted_payload.sanitized_content)
+    
+    # Send to grading service where intelligent missing field detection occurs
     await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
-
+    
+    db.leaving_service(tag, data.ref_id)
+    
 def main():
     worker = BaseWorker(
         bus_class=Bus,
