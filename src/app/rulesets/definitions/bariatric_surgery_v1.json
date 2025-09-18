@@ -1,0 +1,119 @@
+{
+  "id": "bariatric_surgery_v1",
+  "name": "Bariatric Surgery Referral Grading",
+  "specialty": "bariatric_surgery",
+  "description": "Comprehensive grading criteria for bariatric surgery referrals including eligibility and priority assessment",
+  "sections": [
+    {
+      "id": "exclusion_criteria",
+      "name": "Initial Eligibility (Exclusion Criteria)",
+      "description": "Automatic exclusion criteria - if any are met, referral is declined",
+      "section_type": "exclusion",
+      "criteria": [
+        {
+          "id": "age_criteria",
+          "description": "Patient age must be between 18-65 years",
+          "required": true,
+          "data_fields": ["age", "date_of_birth"]
+        },
+        {
+          "id": "smoking_status",
+          "description": "Patient must be a non-smoker or have quit smoking",
+          "required": true,
+          "data_fields": ["smoking_status", "tobacco_use"]
+        }
+      ],
+      "scoring_method": "all_required"
+    },
+    {
+      "id": "inclusion_criteria", 
+      "name": "Clinical Candidacy (Inclusion Criteria)",
+      "description": "Patient must meet at least one inclusion criteria to be accepted",
+      "section_type": "inclusion",
+      "criteria": [
+        {
+          "id": "severe_obesity",
+          "description": "BMI >= 40.0 (severe obesity)",
+          "points": 10,
+          "data_fields": ["bmi", "weight", "height"]
+        },
+        {
+          "id": "obesity_with_comorbidities",
+          "description": "BMI >= 35.0 AND presence of significant comorbidities (Diabetes/Hypertension/Sleep Apnea)",
+          "points": 8,
+          "data_fields": ["bmi", "diabetes", "hypertension", "sleep_apnea", "comorbidities"]
+        }
+      ],
+      "scoring_method": "max",
+      "pass_threshold": 8
+    },
+    {
+      "id": "priority_assessment",
+      "name": "Priority Assessment",
+      "description": "Assess severity and urgency factors for accepted referrals",
+      "section_type": "scoring", 
+      "criteria": [
+        {
+          "id": "very_high_bmi",
+          "description": "BMI is very high (>= 50)",
+          "points": 10,
+          "data_fields": ["bmi"]
+        },
+        {
+          "id": "uncontrolled_diabetes",
+          "description": "Presence of uncontrolled or severe Type 2 Diabetes",
+          "points": 10,
+          "data_fields": ["diabetes", "hba1c", "diabetes_control", "insulin_dependent"]
+        },
+        {
+          "id": "multiple_comorbidities",
+          "description": "Presence of multiple (2 or more) significant comorbidities",
+          "points": 5,
+          "data_fields": ["comorbidities", "hypertension", "sleep_apnea", "joint_pain", "gord"]
+        },
+        {
+          "id": "rapidly_worsening",
+          "description": "Rapidly worsening symptoms mentioned in referral text",
+          "points": 5,
+          "data_fields": ["symptoms", "symptom_progression", "clinical_notes"]
+        },
+        {
+          "id": "psychological_readiness",
+          "description": "Good psychological insight and readiness for surgery",
+          "points": 3,
+          "data_fields": ["psychological_assessment", "patient_insight", "support_system"]
+        }
+      ],
+      "scoring_method": "sum"
+    }
+  ],
+  "priority_ranges": [
+    {
+      "level": "P1 - Urgent",
+      "min_score": 15,
+      "description": "High priority - multiple severe risk factors present"
+    },
+    {
+      "level": "P2 - Semi-urgent", 
+      "min_score": 5,
+      "max_score": 14,
+      "description": "Moderate priority - some risk factors present"
+    },
+    {
+      "level": "P3 - Routine",
+      "min_score": 0,
+      "max_score": 4,
+      "description": "Standard priority - meets basic criteria"
+    }
+  ],
+  "created_by": "Clinical Guidelines Committee",
+  "created_date": "2025-09-17",
+  "last_modified": "2025-09-17", 
+  "clinical_guidelines": [
+    "ASMBS Clinical Guidelines 2022",
+    "NZMBS Bariatric Surgery Standards",
+    "ACC Treatment Guidelines for Obesity"
+  ],
+  "default_outcome": "Manual Review",
+  "strict_mode": true
+}

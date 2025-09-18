@@ -12,6 +12,8 @@ COPY ./src /app/src
 
 COPY ./scripts /app/scripts
 
+COPY "./referral-data" "/app/referral-data"
+
 ENV PYTHONPATH=/app/src
 
 CMD ["uv", "run", "--", "python", "-c", "-u"]

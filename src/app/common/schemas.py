@@ -6,6 +6,7 @@ class ReferralPayload(BaseModel):
 
     #Unstructured data
     content: Optional[str] = None  # Raw text content from PDF
+    ruleset_id: Optional[str] = None  # Optional ruleset for enhanced processing
 
     #Structured
     patient_names: Optional[str] = None
@@ -18,6 +19,7 @@ class ExtractedPayload(BaseModel):
     ref_id: str
     sanitized_content: str  # Content with sensitive data removed
     extracted_metadata: dict  # Any metadata extracted during processing
+    ruleset_id: Optional[str] = None  # Optional ruleset for enhanced processing
 
     validation_status: str = "complete"  # "complete" or "incomplete"
 
