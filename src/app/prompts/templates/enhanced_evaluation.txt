@@ -16,5 +16,6 @@ Please provide your assessment as a JSON object with:
 - "total_score": numerical score based on criteria met
 - "reasoning": detailed explanation of your decision
 - "criteria_analysis": brief notes on key criteria you evaluated
+- "missing_information": if eligibility_grade is "Decline" due to insufficient information, provide a clear description of what specific clinical information is missing or unclear that prevented proper evaluation
 
 JSON Response:
