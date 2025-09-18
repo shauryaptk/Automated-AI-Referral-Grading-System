@@ -7,6 +7,7 @@ import uuid
 
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload
+from app.logger.db import SupabaseDB
 
 SAMPLE_REFERRAL_TEXT = """
 BARIATRIC SURGERY REFERRAL 
@@ -36,7 +37,11 @@ AGA Specialist to be referred to: Dr Michael Roberts, Upper GI Surgeon  Referrin
 async def main():
     bus = Bus()
     await bus.start()
-    payload = ReferralPayload(ref_id=str(uuid.uuid4()), content=SAMPLE_REFERRAL_TEXT)
+
+    db = SupabaseDB()
+    id = db.new_request()
+
+    payload = ReferralPayload(ref_id=str(id['id']), content=SAMPLE_REFERRAL_TEXT)
 
     await bus.publish(settings.q_referral, payload.model_dump())
 

@@ -8,11 +8,16 @@ from app.common.schemas import ExtractedPayload
 from app.common.base_worker import BaseWorker
 from app.rulesets.prompt_enhancer import get_enhanced_prompt
 from app.prompts.manager import load_prompt_template
+from app.logger.db import SupabaseDB
 
 tag = "[Grading]"
 
+db = SupabaseDB()
+
 async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
+
+    db.enter_service(tag,data.ref_id)
 
     try:
         # Get ruleset ID from payload
