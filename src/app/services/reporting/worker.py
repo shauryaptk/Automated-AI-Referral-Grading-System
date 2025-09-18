@@ -8,6 +8,8 @@ tag = "[Reporting]"
 
 db = SupabaseDB()
 
+tag = "[Reporting]"
+
 
 async def handle_referral(worker: BaseWorker, data: GradedPayload):
     print(f"{tag} Got referral: {data}", flush=True)

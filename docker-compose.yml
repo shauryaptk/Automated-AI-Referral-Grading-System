@@ -92,6 +92,8 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
+    volumes:
+      - ./output:/app/output
     depends_on:
       rabbitmq:
         condition: service_healthy
