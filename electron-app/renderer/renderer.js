@@ -446,6 +446,10 @@ class PDFProcessorApp {
         // keep null on parse failure
       }
     }
+    // Fallback: if no <think> reasoning, use JSON.reasoning if present
+    if (!reasoning && jsonObj && typeof jsonObj.reasoning === "string") {
+      reasoning = jsonObj.reasoning;
+    }
     return { reasoning, json: jsonObj };
   }
 
@@ -595,7 +599,11 @@ class PDFProcessorApp {
       sanitizedData = { message: "No sanitized data available" };
     }
 
-    jsonViewer.textContent = JSON.stringify(sanitizedData, null, 2);
+    if (typeof sanitizedData === "string") {
+      jsonViewer.textContent = sanitizedData;
+    } else {
+      jsonViewer.textContent = JSON.stringify(sanitizedData, null, 2);
+    }
   }
 
   populateRawTab() {
