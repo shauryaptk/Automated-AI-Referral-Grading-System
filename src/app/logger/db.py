@@ -26,6 +26,15 @@ class SupabaseDB:
         else:
             raise Exception(f"Bulk insert failed: {response}")
 
+    def enter_service(self, microservice:str, request_id:str):
+        self.insert("microservices", {"request_id": request_id,"microserivce": microservice, "status": "Entering"})
+    
+    def leaving_service(self, microservice:str, request_id:str):
+        self.insert("microservices", {"request_id": request_id,"microserivce": microservice, "status": "Leaving"})
+    
+    def new_request(self, request_id):
+        self.insert("request", {"id":request_id})
+        
     
 
 
