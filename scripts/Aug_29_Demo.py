@@ -41,7 +41,7 @@ async def main():
     db = SupabaseDB()
     id = db.new_request()
 
-    payload = ReferralPayload(ref_id=str(id['id']), content=SAMPLE_REFERRAL_TEXT)
+    payload = ReferralPayload(ref_id=str(id), content=SAMPLE_REFERRAL_TEXT)
 
     await bus.publish(settings.q_referral, payload.model_dump())
 

@@ -46,7 +46,12 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         print(f"{tag} Error during processing: {e}", flush=True)
 
     print(f"{tag} Sending referral to {settings.q_structured}", flush=True)
+
+    db.record_grading(data.ref_id, os.getenv("DEEPSEEK_MODEL"), ruleset_id, output)
+
     await worker.bus.publish(settings.q_structured, data.model_dump())
+
+    db.leaving_service(tag, data.ref_id)
 
 
 def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):

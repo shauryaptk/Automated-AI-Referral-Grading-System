@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload
 from app.services.extraction.pdf_processing import extract_pdf_text
+from app.logger.db import SupabaseDB
 
 
 def setup_logging(verbose: bool = False) -> None:
@@ -102,7 +103,9 @@ async def process_pdf_referral(
     
     # Generate referral ID if not provided
     if ref_id is None:
-        ref_id = str(uuid.uuid4())
+        db = SupabaseDB()
+
+        ref_id = db.new_request()
     
     logger.info(f"Processing PDF: {pdf_path.name}")
     logger.info(f"Referral ID: {ref_id}")

@@ -4,7 +4,7 @@ from app.common.schemas import GradedPayload
 from app.common.base_worker import BaseWorker
 from app.logger.db import SupabaseDB
 
-tag = "[Grading]"
+tag = "[Reporting]"
 
 db = SupabaseDB()
 

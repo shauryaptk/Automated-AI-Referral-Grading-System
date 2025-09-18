@@ -268,7 +268,12 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             ruleset_id=data.ruleset_id,
             validation_status="complete" if is_complete else "incomplete"
         )
+
+        db.record_extraction(data.ref_id, extracted_payload.sanitized_content)
+
         await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
+
+        db.leaving_service(tag, data.ref_id)
  
     else:
         print(f"{tag} Referral {data.ref_id} is missing {len(missing_fields)} fields for {SPECIALTY_NAME} evaluation: {missing_fields}", flush=True)
@@ -283,9 +288,13 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             flagged_at=datetime.now().isoformat(),
             requires_manual_review=True
         )
+
+        db.record_extraction(data.ref_id, missing_fields_report.missing_fields)
         
         # Send to reporting service for clinician review
         await worker.bus.publish(settings.q_reports, missing_fields_report.model_dump())
+
+        db.leaving_service(tag, data.ref_id)
 
 def main():
     worker = BaseWorker(
