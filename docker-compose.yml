@@ -2,7 +2,7 @@ services:
   rabbitmq:
     image: rabbitmq:3
     volumes:
-    - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
     ports:
       - "5672:5672"
     healthcheck:
@@ -14,7 +14,7 @@ services:
   prometheus:
     image: prom/prometheus
     volumes:
-      - ./prometheus:/etc/prometheus
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "9090:9090"
     command:
@@ -33,7 +33,7 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=admin
     volumes:
       - grafana-data:/var/lib/grafana
-      - ./grafana:/etc/grafana
+      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
     depends_on:
       - prometheus
 
@@ -46,10 +46,21 @@ services:
 
   extraction:
     build: .
-    command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.extraction.worker"]  
+    command:
+      [
+        "uv",
+        "run",
+        "--quiet",
+        "--",
+        "python",
+        "-u",
+        "-m",
+        "app.services.extraction.worker",
+      ]
     environment:
       AMQP_URL: ${AMQP_URL}
-      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     depends_on:
       rabbitmq:
@@ -65,10 +76,21 @@ services:
 
   grading:
     build: .
-    command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.grading.worker"]
+    command:
+      [
+        "uv",
+        "run",
+        "--quiet",
+        "--",
+        "python",
+        "-u",
+        "-m",
+        "app.services.grading.worker",
+      ]
     environment:
       AMQP_URL: ${AMQP_URL}
-      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     volumes:
       - ./output:/app/output
@@ -84,10 +106,21 @@ services:
 
   reporting:
     build: .
-    command: ["uv", "run", "--quiet", "--", "python", "-u", "-m", "app.services.reporting.worker"]
+    command:
+      [
+        "uv",
+        "run",
+        "--quiet",
+        "--",
+        "python",
+        "-u",
+        "-m",
+        "app.services.reporting.worker",
+      ]
     environment:
       AMQP_URL: ${AMQP_URL}
-      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     depends_on:
       rabbitmq:
@@ -98,6 +131,38 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  api:
+    build: .
+    command:
+      [
+        "uv",
+        "run",
+        "--quiet",
+        "--",
+        "uvicorn",
+        "app.api.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
+      AMQP_URL: ${AMQP_URL}
+    ports:
+      - "8000:8000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      extraction:
+        condition: service_started
+      grading:
+        condition: service_started
+      reporting:
+        condition: service_started
+    restart: unless-stopped
 
   notifier:
     image: busybox

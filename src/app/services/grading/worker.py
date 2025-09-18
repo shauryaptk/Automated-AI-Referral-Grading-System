@@ -9,8 +9,10 @@ from typing import Any, Dict
 from app.common.bus import Bus, settings
 from app.common.schemas import ExtractedPayload
 from app.common.base_worker import BaseWorker
+from app.common.specialty_rules import SPECIALTY_GRADING_RULESET, SPECIALTY_NAME
 from app.rulesets.prompt_enhancer import get_enhanced_prompt
 from app.prompts.manager import load_prompt_template
+from app.logger.db import SupabaseDB
 
 tag = "[Grading]"
 
@@ -61,14 +63,27 @@ class CsvSink:
 
 sink = CsvSink(settings.output_dir)
 
+db = SupabaseDB()
+
+
 async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
+    print(f"{tag} Got referral: {data.ref_id}", flush=True)
+    try:
+        await worker.bus.publish(
+            settings.q_events,
+            {"ref_id": data.ref_id, "step": "grading_started", "service": "grading"},
+        )
+    except Exception:
+        pass
+
+    db.enter_service(tag, data.ref_id)
 
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
     
     try:
         # Get ruleset ID from payload
         ruleset_id = data.ruleset_id
-        
+
         if ruleset_id:
             print(f"{tag} Using enhanced prompt with ruleset: {ruleset_id}", flush=True)
         else:
@@ -78,22 +93,42 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         loop = asyncio.get_event_loop()
         with concurrent.futures.ThreadPoolExecutor() as executor:
             output = await loop.run_in_executor(
-                executor, 
-                process_with_enhanced_llm, 
-                data, 
-                ruleset_id
+                executor, process_with_enhanced_llm, data, ruleset_id
             )
 
         print(f"{tag} LLM processing complete:", flush=True)
         print(output, flush=True)
         sink.write({"ref_id": data.ref_id, "graded_content": output})
         print(f"{tag} Appended grading result to CSV: {settings.output_dir}", flush=True)
-
+        try:
+            await worker.bus.publish(
+                settings.q_events,
+                {
+                    "ref_id": data.ref_id,
+                    "step": "grading_completed",
+                    "service": "grading",
+                    "llm_output": output,
+                },
+            )
+        except Exception:
+            pass
     except Exception as e:
         print(f"{tag} Error during processing: {e}", flush=True)
 
     print(f"{tag} Sending referral to {settings.q_structured}", flush=True)
+
+    db.record_grading(data.ref_id, os.getenv("DEEPSEEK_MODEL"), ruleset_id, output)
+
     await worker.bus.publish(settings.q_structured, data.model_dump())
+    try:
+        await worker.bus.publish(
+            settings.q_events,
+            {"ref_id": data.ref_id, "step": "to_reporting", "service": "grading"},
+        )
+    except Exception:
+        pass
+
+    db.leaving_service(tag, data.ref_id)
 
 
 def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):
@@ -105,15 +140,25 @@ def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):
     base_prompt = load_prompt_template("medical_evaluation_base")
 
     # Get enhanced prompt with optional ruleset
+    # Trim very long inputs to reduce latency on CPU-only inference
+    trimmed_text = data.sanitized_content or ""
+    if trimmed_text and len(trimmed_text) > 6000:
+        trimmed_text = trimmed_text[:6000]
+
     enhanced_prompt = get_enhanced_prompt(
         base_prompt=base_prompt,
-        referral_text=data.sanitized_content,
-        ruleset_id=ruleset_id
+        referral_text=trimmed_text,
+        ruleset_id=ruleset_id,
     )
 
     payload = {
         "model": model,
         "prompt": enhanced_prompt,
+        # Constrain generation for speed and concise JSON output
+        "options": {
+            "num_predict": 384,
+            "temperature": 0.2,
+        },
     }
 
     try:
@@ -130,6 +175,7 @@ def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):
     except Exception as e:
         return f"Error during LLM processing: {e}"
 
+
 def main():
     worker = BaseWorker(
         bus_class=Bus,
@@ -139,6 +185,7 @@ def main():
         tag=tag,
     )
     asyncio.run(worker.run())
+
 
 if __name__ == "__main__":
     main()
