@@ -5,6 +5,7 @@ import ollama
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
+from app.prompts.manager import render_prompt
 from typing import Tuple, List
 
 tag = "[Extraction]"
@@ -157,32 +158,8 @@ class SensitiveDataExtractor:
             return text
         
         try:
-            llm_prompt = """You are a medical document sanitization expert. Your task is to identify and remove any remaining sensitive or personally identifiable information (PII) from the following medical referral text that may have been missed by initial regex patterns.
-
-IMPORTANT RULES:
-1. PRESERVE ALL FIELD LABELS - Never remove labels like "Surname:", "First Name(s):", "Phone:", etc.
-2. Only replace the VALUES after the labels with appropriate placeholders
-3. Keep the structure and formatting of the document intact
-
-Please remove or replace VALUES ONLY for:
-- Any remaining patient names, family member names, or doctor names
-- Specific location names (but keep general areas like "Wellington" if medically relevant)  
-- Any remaining contact information (phone numbers, emails, addresses)
-- Specific workplace or institution names (unless medically relevant)
-- Any other information that could identify a specific person
-
-Keep all medical information, dates/DOBs, symptoms, conditions, medications, and clinical details intact as these are necessary for medical assessment.
-
-Replace removed VALUES with appropriate placeholders like [NAME_REDACTED], [LOCATION_REDACTED], [CONTACT_REDACTED], etc.
-
-EXAMPLE:
-Input: "Surname: Smith  First Name(s): John"
-Output: "Surname: [NAME_REDACTED]  First Name(s): [NAME_REDACTED]"
-
-IMPORTANT: Return ONLY the sanitized text with no additional commentary or explanation.
-
-Text to sanitize:
-{text}""".format(text=text)
+            # Use template for sanitization prompt
+            llm_prompt = render_prompt("data_sanitization", text=text)
             
             print(f"{tag} Sending text to LLM for additional sanitization...", flush=True)
             
@@ -243,7 +220,8 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
         extracted_payload = ExtractedPayload(
             ref_id=data.ref_id,
             sanitized_content="",
-            extracted_metadata={"error": "No content provided"}
+            extracted_metadata={"error": "No content provided"},
+            ruleset_id=data.ruleset_id
         )
     else:
         try:
@@ -253,7 +231,8 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             extracted_payload = ExtractedPayload(
                 ref_id=data.ref_id,
                 sanitized_content=sanitized_content,
-                extracted_metadata=metadata
+                extracted_metadata=metadata,
+                ruleset_id=data.ruleset_id
             )
             
             print(f"{tag} Successfully processed referral {data.ref_id}. Sanitized content length: {len(sanitized_content)}", flush=True)
@@ -263,7 +242,8 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             extracted_payload = ExtractedPayload(
                 ref_id=data.ref_id,
                 sanitized_content=data.content,  # Return original if sanitization fails
-                extracted_metadata={"error": str(e)}
+                extracted_metadata={"error": str(e)},
+                ruleset_id=data.ruleset_id
             )
     
     print(f"{tag} Sending processed referral to {settings.q_data}", flush=True)
