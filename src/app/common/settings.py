@@ -14,6 +14,6 @@ class Settings(BaseSettings):
     
     # Ollama LLM settings
     ollama_url: str = "http://ollama:11434"
-    ollama_model: str = Field(default="deepseek-r1:1.5b",env="DEEPSEEK_MODEL")
+    ollama_model: str = os.getenv("DEEPSEEK_MODEL", "qwen2.5:3b")
 
 settings = Settings()
