@@ -1,0 +1,13 @@
+{{base_prompt}}
+
+REFERRAL TO EVALUATE:
+---
+{{referral_text}}
+---
+
+Please provide your assessment as a JSON object with:
+- "eligibility_grade": "Accept", "Decline", or "Manual Review"
+- "priority_grade": "P1 - Urgent", "P2 - Semi-urgent", "P3 - Routine", or "N/A"  
+- "reasoning": your justification for the decision
+
+JSON Response:

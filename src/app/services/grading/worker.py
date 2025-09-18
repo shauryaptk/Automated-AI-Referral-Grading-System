@@ -7,6 +7,7 @@ from app.common.bus import Bus, settings
 from app.common.schemas import ExtractedPayload
 from app.common.base_worker import BaseWorker
 from app.rulesets.prompt_enhancer import get_enhanced_prompt
+from app.prompts.manager import load_prompt_template
 
 tag = "[Grading]"
 
@@ -47,20 +48,8 @@ def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):
     model = os.getenv("DEEPSEEK_MODEL")
     OLLAMA_URL = "http://ollama:11434/api/generate"
 
-    # Base prompt for clinical evaluation
-    base_prompt = """You are an expert clinical assistant AI specializing in medical referral evaluation.
-
-Your task is to assess the provided medical referral and determine:
-1. Eligibility for the requested service (Accept/Decline/Manual Review)
-2. Priority level if accepted (P1-Urgent, P2-Semi-urgent, P3-Routine)
-3. Clear reasoning for your decision
-
-Consider factors such as:
-- Patient age and medical history
-- Severity of condition and symptoms  
-- Presence of comorbidities
-- Urgency indicators
-- Clinical appropriateness"""
+    # Load base prompt from template
+    base_prompt = load_prompt_template("medical_evaluation_base")
 
     # Get enhanced prompt with optional ruleset
     enhanced_prompt = get_enhanced_prompt(

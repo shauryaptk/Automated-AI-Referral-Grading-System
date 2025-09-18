@@ -5,6 +5,7 @@ Flexible ruleset system that enhances LLM prompts rather than replacing them.
 from typing import Optional, Dict, Any
 from app.rulesets.models import MedicalRuleset
 from app.rulesets.loader import get_ruleset
+from app.prompts.manager import render_prompt
 import logging
 
 logger = logging.getLogger(__name__)
@@ -24,27 +25,15 @@ class RulesetPromptEnhancer:
         # Build the ruleset guidance section
         ruleset_guidance = self._build_ruleset_guidance(ruleset)
         
-        enhanced_prompt = f"""You are an expert clinical assistant AI for {ruleset.specialty.replace('_', ' ').title()} referrals.
-
-{base_prompt}
-
-STRUCTURED GRADING GUIDANCE:
-{ruleset_guidance}
-
-REFERRAL TO EVALUATE:
----
-{referral_text}
----
-
-Please provide your assessment as a JSON object with:
-- "eligibility_grade": "Accept", "Decline", or "Manual Review"  
-- "priority_grade": "P1 - Urgent", "P2 - Semi-urgent", "P3 - Routine", or "N/A"
-- "total_score": numerical score based on criteria met
-- "reasoning": detailed explanation of your decision
-- "criteria_analysis": brief notes on key criteria you evaluated
-
-JSON Response:"""
-
+        # Use template for enhanced evaluation
+        enhanced_prompt = render_prompt(
+            "enhanced_evaluation",
+            specialty=ruleset.specialty.replace('_', ' ').title(),
+            base_prompt=base_prompt,
+            ruleset_guidance=ruleset_guidance,
+            referral_text=referral_text
+        )
+        
         return enhanced_prompt
     
     def _build_ruleset_guidance(self, ruleset: MedicalRuleset) -> str:
@@ -116,20 +105,12 @@ def get_enhanced_prompt(
         Enhanced prompt string (or base prompt if no ruleset)
     """
     if not ruleset_id:
-        # No ruleset - return base prompt with referral
-        return f"""{base_prompt}
-
-REFERRAL TO EVALUATE:
----
-{referral_text}
----
-
-Please provide your assessment as a JSON object with:
-- "eligibility_grade": "Accept", "Decline", or "Manual Review"
-- "priority_grade": "P1 - Urgent", "P2 - Semi-urgent", "P3 - Routine", or "N/A"  
-- "reasoning": your justification for the decision
-
-JSON Response:"""
+        # No ruleset - use standard evaluation template
+        return render_prompt(
+            "standard_evaluation",
+            base_prompt=base_prompt,
+            referral_text=referral_text
+        )
     
     try:
         ruleset = get_ruleset(ruleset_id)

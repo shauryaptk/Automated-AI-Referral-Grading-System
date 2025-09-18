@@ -5,6 +5,7 @@ import ollama
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
+from app.prompts.manager import render_prompt
 from typing import Tuple, List
 
 tag = "[Extraction]"
@@ -122,23 +123,8 @@ class SensitiveDataExtractor:
             return text
         
         try:
-            llm_prompt = """You are a medical document sanitization expert. Your task is to identify and remove any remaining sensitive or personally identifiable information (PII) from the following medical referral text that may have been missed by initial regex patterns.
-
-Please remove or replace with appropriate placeholders:
-- Any remaining patient names, family member names, or doctor names
-- Specific location names (but keep general areas like "Wellington" if medically relevant)
-- Any remaining contact information (phone numbers, emails, addresses)
-- Specific workplace or institution names (unless medically relevant)
-- Any other information that could identify a specific person
-
-Keep all medical information, symptoms, conditions, medications, and clinical details intact as these are necessary for medical assessment.
-
-Replace removed information with appropriate placeholders like [NAME_REDACTED], [LOCATION_REDACTED], [CONTACT_REDACTED], etc.
-
-IMPORTANT: Return ONLY the sanitized text with no additional commentary or explanation.
-
-Text to sanitize:
-{text}""".format(text=text)
+            # Use template for sanitization prompt
+            llm_prompt = render_prompt("data_sanitization", text=text)
             
             print(f"{tag} Sending text to LLM for additional sanitization...", flush=True)
             
