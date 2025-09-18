@@ -10,9 +10,19 @@ from app.services.extraction.worker import SensitiveDataExtractor
 # Sample referral text based on the example provided
 SAMPLE_REFERRAL_TEXT = """
 BARIATRIC SURGERY REFERRAL 
+
 Date: 26/08/2025 
+
 Patient Details 
-Surname: Stewart  First Name(s): Amanda Rose  DOB: 24/04/1995  NHI: AMA2442  Home Phone: 04 678 9012  Work Phone: Not provided  Mobile: 027 234 567  Email: amanda.stewart@student.ac.nz 
+Surname: Stewart  
+First Name(s): Amanda Rose  
+DOB: 24/04/1995  
+NHI: AMA2442  
+Home Phone: 04 678 9012  
+Work Phone: Not provided  
+Mobile: 027 234 567  
+Email: amanda.stewart@student.ac.nz 
+
 Clinical Details 
 30-year-old female with morbid obesity (BMI 40.7 kg/m²). Weight 108kg, height 163cm. 
 Currently completing postgraduate studies. No diabetes but strong family history - both 
@@ -28,9 +38,16 @@ limited success. Patient demonstrates good insight into eating patterns and psyc
 triggers. Seeking surgical intervention with strong family support. 
 Recent investigations including FBC, biochemistry, and HbA1c all within normal limits. 
 Thyroid function normal. 
+
 Referral Details 
-AGA Specialist to be referred to: Dr Michael Roberts, Upper GI Surgeon  Referring Practitioner: Dr Susan Taylor  NZMC#: 78901  Medical Centre: Wellington Student Health Service  Phone: 04 456 7890  Email: referrals@wshs.ac.nz 
- EDI report to: Wellington Student Health Service  Postal Address: Kelburn Campus, Victoria University, Wellington 6012 
+AGA Specialist to be referred to: Dr Michael Roberts, Upper GI Surgeon 
+Referring Practitioner: Dr Susan Taylor  
+NZMC#: 78901  
+Medical Centre: Wellington Student Health Service  
+Phone: 04 456 7890  
+Email: referrals@wshs.ac.nz 
+EDI report to: Wellington Student Health Service  
+Postal Address: Kelburn Campus, Victoria University, Wellington 6012 
 """
 
 async def test_extraction():
