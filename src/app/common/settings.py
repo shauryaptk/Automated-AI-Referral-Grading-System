@@ -16,4 +16,7 @@ class Settings(BaseSettings):
     ollama_url: str = "http://ollama:11434"
     ollama_model: str = os.getenv("DEEPSEEK_MODEL", "qwen2.5:3b")
 
+    # Output settings
+    output_dir: str = "output/grading-results.csv"
+
 settings = Settings()

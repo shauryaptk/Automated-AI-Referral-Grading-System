@@ -87,6 +87,8 @@ services:
       AMQP_URL: ${AMQP_URL}
       SUPABASE_DB_URL: ${SUPABASE_DB_URL}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
+    volumes:
+      - ./output:/app/output
     depends_on:
       rabbitmq:
         condition: service_healthy

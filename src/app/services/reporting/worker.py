@@ -3,7 +3,7 @@ from app.common.bus import Bus, settings
 from app.common.schemas import GradedPayload
 from app.common.base_worker import BaseWorker
 
-tag = "[Grading]"
+tag = "[Reporting]"
 
 async def handle_referral(worker: BaseWorker, data: GradedPayload):
     print(f"{tag} Got referral: {data}", flush=True)
