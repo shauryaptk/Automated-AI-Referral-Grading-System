@@ -12,13 +12,21 @@ from app.prompts.manager import load_prompt_template
 
 tag = "[Grading]"
 
+
 async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
+    try:
+        await worker.bus.publish(
+            settings.q_events,
+            {"ref_id": data.ref_id, "step": "grading_started", "service": "grading"},
+        )
+    except Exception:
+        pass
 
     try:
         # Get ruleset ID from payload
         ruleset_id = data.ruleset_id
-        
+
         if ruleset_id:
             print(f"{tag} Using enhanced prompt with ruleset: {ruleset_id}", flush=True)
         else:
@@ -28,20 +36,36 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         loop = asyncio.get_event_loop()
         with concurrent.futures.ThreadPoolExecutor() as executor:
             output = await loop.run_in_executor(
-                executor, 
-                process_with_enhanced_llm, 
-                data, 
-                ruleset_id
+                executor, process_with_enhanced_llm, data, ruleset_id
             )
 
         print(f"{tag} LLM processing complete:", flush=True)
         print(output, flush=True)
+        try:
+            await worker.bus.publish(
+                settings.q_events,
+                {
+                    "ref_id": data.ref_id,
+                    "step": "grading_completed",
+                    "service": "grading",
+                    "llm_output": output,
+                },
+            )
+        except Exception:
+            pass
 
     except Exception as e:
         print(f"{tag} Error during processing: {e}", flush=True)
 
     print(f"{tag} Sending referral to {settings.q_structured}", flush=True)
     await worker.bus.publish(settings.q_structured, data.model_dump())
+    try:
+        await worker.bus.publish(
+            settings.q_events,
+            {"ref_id": data.ref_id, "step": "to_reporting", "service": "grading"},
+        )
+    except Exception:
+        pass
 
 
 def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):
@@ -56,7 +80,7 @@ def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):
     enhanced_prompt = get_enhanced_prompt(
         base_prompt=base_prompt,
         referral_text=data.sanitized_content,
-        ruleset_id=ruleset_id
+        ruleset_id=ruleset_id,
     )
 
     payload = {
@@ -78,6 +102,7 @@ def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = None):
     except Exception as e:
         return f"Error during LLM processing: {e}"
 
+
 def main():
     worker = BaseWorker(
         bus_class=Bus,
@@ -87,6 +112,7 @@ def main():
         tag=tag,
     )
     asyncio.run(worker.run())
+
 
 if __name__ == "__main__":
     main()
