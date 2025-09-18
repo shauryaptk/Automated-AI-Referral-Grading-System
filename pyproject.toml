@@ -17,7 +17,9 @@ dependencies = [
     "requests",
     "ollama>=0.3.0",
     "python-dotenv>=1.0.1",
-    "supabase"
+    "uvicorn>=0.30.6",
+    "python-multipart>=0.0.9",
+    "supabase",
 ]
 
 [dependency-groups]

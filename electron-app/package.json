@@ -1,0 +1,54 @@
+{
+  "name": "referral-pdf-processor",
+  "version": "1.0.0",
+  "description": "Electron app for processing referral PDFs",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "nodemon --exec electron .",
+    "build-win": "electron-builder --win",
+    "build-mac": "electron-builder --mac",
+    "build-linux": "electron-builder --linux",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.6.4",
+    "nodemon": "^3.0.1"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "form-data": "^4.0.0"
+  },
+  "build": {
+    "appId": "com.referralgrader.pdfprocessor",
+    "productName": "Referral PDF Processor",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "renderer/**/*",
+      "server.js",
+      "node_modules/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
+  "keywords": [
+    "electron",
+    "pdf",
+    "processing",
+    "medical",
+    "referrals"
+  ],
+  "author": "Referral Grader Team",
+  "license": "MIT"
+}

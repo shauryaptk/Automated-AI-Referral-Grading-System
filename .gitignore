@@ -47,5 +47,8 @@ htmlcov/
 .coverage
 coverage.xml
 
+# Output files
+output/
+
 # Others
 *.egg-info/

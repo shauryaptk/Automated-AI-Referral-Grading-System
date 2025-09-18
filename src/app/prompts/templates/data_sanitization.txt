@@ -11,7 +11,13 @@ Keep all medical information, symptoms, conditions, medications, and clinical de
 
 Replace removed information with appropriate placeholders like [NAME_REDACTED], [LOCATION_REDACTED], [CONTACT_REDACTED], etc.
 
-IMPORTANT: Return ONLY the sanitized text with no additional commentary or explanation.
+IMPORTANT:
+- Return ONLY the sanitized text with no additional commentary or explanation.
+- The output MUST be wrapped exactly between the markers below, with nothing before or after them:
+
+<<<SANITIZED>>>
+{your sanitized text here}
+<<<END>>>
 
 Text to sanitize:
 {{text}}
