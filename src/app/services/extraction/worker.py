@@ -281,28 +281,6 @@ extractor = SensitiveDataExtractor()
 db = SupabaseDB()
 
 
-def validate_referral_completeness(referral_data: dict) -> tuple[bool, list[str]]:
-    """
-    Validate if a bariatric referral has all required fields using the centralized config.
-    """
-    missing_fields = []
-
-    for field in SPECIALTY_REQUIRED_FIELDS:
-        if (
-            field not in referral_data
-            or referral_data[field] is None
-            or referral_data[field] == ""
-        ):
-            missing_fields.append(field)
-
-    if len(missing_fields) > 0:
-        is_complete = False
-    else:
-        is_complete = True
-
-    return is_complete, missing_fields
-
-
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
     # Log entry and emit received event
