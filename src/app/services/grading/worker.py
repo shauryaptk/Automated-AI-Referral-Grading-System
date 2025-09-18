@@ -28,6 +28,9 @@ class CsvSink:
     def __init__(self, path: str):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.touch(exist_ok=True)
+        self.path.resolve()
+        print(f"{tag} CSV output path: {self.path}", flush=True)
 
     def _read_header(self) -> list[str] | None:
         if not self.path.exists() or self.path.stat().st_size == 0:
