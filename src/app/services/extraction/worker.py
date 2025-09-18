@@ -18,8 +18,6 @@ class SensitiveDataExtractor:
     def __init__(self):
         # LLM client placeholder - will be replaced with local LLM later
         self.llm_available = False
-        print(f"{tag} LLM functionality disabled - using regex-only sanitization", flush=True)
-    
 
         # Initialize Ollama client
         try:
@@ -258,43 +256,60 @@ def validate_referral_completeness(referral_data: dict) -> tuple[bool, list[str]
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
     
-    # Extract raw text if it exists
+    # Initialize variables
+    sanitized_content = ""
+    metadata = {}
+    
+    # Step 1 Extract and sanitize sensitive data if content exists
     if data.content and data.content.strip():
+        try:
+            print(f"{tag} Processing raw text for referral {data.ref_id}", flush=True)
+            sanitized_content, metadata = await extractor.extract_and_sanitize(data.content)
+            print(f"{tag} Successfully sanitized referral {data.ref_id}. Sanitized content length: {len(sanitized_content)}", flush=True)
+        except Exception as e:
+            print(f"{tag} Error sanitizing referral {data.ref_id}: {e}", flush=True)
+            sanitized_content = data.content  # Use original content if sanitization fails
+            metadata = {"sanitization_error": str(e)}
+    else:
+        print(f"{tag} No raw content to process for referral {data.ref_id}", flush=True)
+    
+    # Step 2 Parse sanitized content to populate structured fields
 
-        #Step 1: Sanitize data
-        sanitized_content, metadata = await extractor.extract_and_sanitize(data.content)
-        
-        # TODO - Parse sanitized_text to populate structured fields
-        # TODO - Call extractor here
-        extracted_fields = {}
+    # TODO - Parse sanitized_text to populate structured fields
+    extracted_fields = {}
 
-        #Update referral with extracted data
-        for field, value in extracted_fields.items():
-            if hasattr(data, field):
-                setattr(data, field, value)
+    #Update referral with extracted data
+    for field, value in extracted_fields.items():
+        if hasattr(data, field) and value:
+            setattr(data, field, value)
+            print(f"{tag} Updated {field}: {value}")
     
     # Validate referral completeness using bariatric rules
     is_complete, missing_fields = validate_referral_completeness(data.model_dump())
     
-    bypass_to_llm = True       #TODO Remove later. Manual Bypass. 
-
-    # Route based on completeness
+    bypass_to_llm = True  # Set to False to test missing fields detection
+    
+    #Route based on completeness
     if is_complete or bypass_to_llm:
         print(f"{tag} Referral {data.ref_id} is complete for {SPECIALTY_NAME}, sending to grading", flush=True)
+
+        # Create extracted payload with sanitized content and validation results
         extracted_payload = ExtractedPayload(
             ref_id=data.ref_id,
-            sanitized_content="",
-            extracted_metadata={"error": "No content provided"},
-            ruleset_id=data.ruleset_id
+            sanitized_content=sanitized_content,
+            extracted_metadata=metadata,
+            ruleset_id=data.ruleset_id,
+            validation_status="complete" if is_complete else "incomplete"
         )
         await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
  
     else:
-        print(f"{tag} Referral {data.ref_id} is missing {len(missing_fields)} fields for bariatric evaluation: {missing_fields}", flush=True)
+        print(f"{tag} Referral {data.ref_id} is missing {len(missing_fields)} fields for {SPECIALTY_NAME} evaluation: {missing_fields}", flush=True)
         print(f"{tag} Flagging referral {data.ref_id} for manual review", flush=True)
         
         # Create missing fields report
         missing_fields_report = MissingFieldsPayload(
+            ref_id=data.ref_id,
             referral_data=data,
             missing_fields=missing_fields,
             validation_status="incomplete",
@@ -302,34 +317,13 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             requires_manual_review=True
         )
         
+        # Send to reporting service for clinician review
         await worker.bus.publish(settings.q_reports, missing_fields_report.model_dump())
-        try:
-            # Extract and sanitize sensitive data
-            sanitized_content, metadata = await extractor.extract_and_sanitize(data.content)
-            
-            extracted_payload = ExtractedPayload(
-                sanitized_content=sanitized_content,
-                extracted_metadata=metadata,
-                ruleset_id=data.ruleset_id
-            )
-            
-            print(f"{tag} Successfully processed referral {data.ref_id}. Sanitized content length: {len(sanitized_content)}", flush=True)
-            
-        except Exception as e:
-            print(f"{tag} Error processing referral {data.ref_id}: {e}", flush=True)
-            extracted_payload = ExtractedPayload(
-                ref_id=data.ref_id,
-                sanitized_content=data.content,  # Return original if sanitization fails
-                extracted_metadata={"error": str(e)},
-                ruleset_id=data.ruleset_id
-            )
-    
-    print(f"{tag} Sending processed referral to {settings.q_data}", flush=True)
-    await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
 
 def main():
     worker = BaseWorker(
         bus_class=Bus,
+        queue_name=settings.q_referral,
         input_schema=ReferralPayload,
         handler=handle_referral,
         tag=tag,
