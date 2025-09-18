@@ -6,6 +6,7 @@ import requests
 from app.common.bus import Bus, settings
 from app.common.schemas import ExtractedPayload
 from app.common.base_worker import BaseWorker
+from app.common.specialty_rules import SPECIALTY_GRADING_RULESET, SPECIALTY_NAME
 from app.rulesets.prompt_enhancer import get_enhanced_prompt
 from app.prompts.manager import load_prompt_template
 

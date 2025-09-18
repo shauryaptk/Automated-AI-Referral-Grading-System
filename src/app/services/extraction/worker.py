@@ -1,10 +1,12 @@
 import asyncio
 import re
 from typing import Dict, Any
+from datetime import datetime
 import ollama
 from app.common.bus import Bus, settings
-from app.common.schemas import ReferralPayload, ExtractedPayload
+from app.common.schemas import ReferralPayload, MissingFieldsPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
+from app.common.specialty_rules import SPECIALTY_REQUIRED_FIELDS, SPECIALTY_NAME
 from app.prompts.manager import render_prompt
 from typing import Tuple, List
 
@@ -14,6 +16,9 @@ class SensitiveDataExtractor:
     """Class to handle sensitive data extraction using regex and LLM"""
     
     def __init__(self):
+        # LLM client placeholder - will be replaced with local LLM later
+        self.llm_available = False
+
         # Initialize Ollama client
         try:
             self.ollama_client = ollama.AsyncClient(host=settings.ollama_url)
@@ -151,11 +156,29 @@ class SensitiveDataExtractor:
         return text.strip()
     
     async def llm_sanitize(self, text: str) -> str:
-        """Use LLM to further sanitize any remaining sensitive data"""
+        """Use LLM to further sanitize any remaining sensitive data - PLACEHOLDER"""
         
-        if not self.llm_available:
-            print(f"{tag} LLM sanitization skipped - LLM not available", flush=True)
-            return text
+        # Placeholder for future LLM integration
+        # This prompt will be used when local LLM is implemented
+        llm_prompt = """
+        You are a medical document sanitization expert. Your task is to identify and remove any remaining sensitive or personally identifiable information (PII) from the following medical referral text.
+
+        Please remove or replace with appropriate placeholders:
+        - Any remaining patient names, family member names, or doctor names that weren't caught by regex
+        - Specific location names (but keep general areas like "Wellington" if medically relevant)
+        - Any remaining contact information
+        - Specific workplace or institution names (unless medically relevant)
+        - Any other information that could identify a specific person
+
+        Keep all medical information, symptoms, conditions, medications, and clinical details intact as these are necessary for medical assessment.
+
+        Replace removed information with appropriate placeholders like [NAME_REDACTED], [LOCATION_REDACTED], etc.
+
+        Text to sanitize:
+        {text}
+
+        Sanitized text:
+        """.format(text=text)
         
         try:
             # Use template for sanitization prompt
@@ -208,52 +231,100 @@ class SensitiveDataExtractor:
         
         return final_sanitized, metadata
 
-# Global instance
+# Global extractor instance
 extractor = SensitiveDataExtractor()
+
+def validate_referral_completeness(referral_data: dict) -> tuple[bool, list[str]]:
+    """
+    Validate if a bariatric referral has all required fields using the centralized config.
+    """
+    missing_fields = []
+    
+    for field in SPECIALTY_REQUIRED_FIELDS:
+        if (field not in referral_data or 
+            referral_data[field] is None or 
+            referral_data[field] == ""):
+            missing_fields.append(field)
+
+    if len(missing_fields) > 0:
+        is_complete = False
+    else: 
+        is_complete = True
+
+    return is_complete, missing_fields
 
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
     
-    if not data.content:
-        print(f"{tag} No content provided for referral {data.ref_id}", flush=True)
-        # Still send to next queue but with empty content
+    # Initialize variables
+    sanitized_content = ""
+    metadata = {}
+    
+    # Step 1 Extract and sanitize sensitive data if content exists
+    if data.content and data.content.strip():
+        try:
+            print(f"{tag} Processing raw text for referral {data.ref_id}", flush=True)
+            sanitized_content, metadata = await extractor.extract_and_sanitize(data.content)
+            print(f"{tag} Successfully sanitized referral {data.ref_id}. Sanitized content length: {len(sanitized_content)}", flush=True)
+        except Exception as e:
+            print(f"{tag} Error sanitizing referral {data.ref_id}: {e}", flush=True)
+            sanitized_content = data.content  # Use original content if sanitization fails
+            metadata = {"sanitization_error": str(e)}
+    else:
+        print(f"{tag} No raw content to process for referral {data.ref_id}", flush=True)
+    
+    # Step 2 Parse sanitized content to populate structured fields
+
+    # TODO - Parse sanitized_text to populate structured fields
+    extracted_fields = {}
+
+    #Update referral with extracted data
+    for field, value in extracted_fields.items():
+        if hasattr(data, field) and value:
+            setattr(data, field, value)
+            print(f"{tag} Updated {field}: {value}")
+    
+    # Validate referral completeness using bariatric rules
+    is_complete, missing_fields = validate_referral_completeness(data.model_dump())
+    
+    bypass_to_llm = True  # Set to False to test missing fields detection
+    
+    #Route based on completeness
+    if is_complete or bypass_to_llm:
+        print(f"{tag} Referral {data.ref_id} is complete for {SPECIALTY_NAME}, sending to grading", flush=True)
+
+        # Create extracted payload with sanitized content and validation results
         extracted_payload = ExtractedPayload(
             ref_id=data.ref_id,
-            sanitized_content="",
-            extracted_metadata={"error": "No content provided"},
-            ruleset_id=data.ruleset_id
+            sanitized_content=sanitized_content,
+            extracted_metadata=metadata,
+            ruleset_id=data.ruleset_id,
+            validation_status="complete" if is_complete else "incomplete"
         )
+        await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
+ 
     else:
-        try:
-            # Extract and sanitize sensitive data
-            sanitized_content, metadata = await extractor.extract_and_sanitize(data.content)
-            
-            extracted_payload = ExtractedPayload(
-                ref_id=data.ref_id,
-                sanitized_content=sanitized_content,
-                extracted_metadata=metadata,
-                ruleset_id=data.ruleset_id
-            )
-            
-            print(f"{tag} Successfully processed referral {data.ref_id}. Sanitized content length: {len(sanitized_content)}", flush=True)
-            
-        except Exception as e:
-            print(f"{tag} Error processing referral {data.ref_id}: {e}", flush=True)
-            extracted_payload = ExtractedPayload(
-                ref_id=data.ref_id,
-                sanitized_content=data.content,  # Return original if sanitization fails
-                extracted_metadata={"error": str(e)},
-                ruleset_id=data.ruleset_id
-            )
-    
-    print(f"{tag} Sending processed referral to {settings.q_data}", flush=True)
-    await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
+        print(f"{tag} Referral {data.ref_id} is missing {len(missing_fields)} fields for {SPECIALTY_NAME} evaluation: {missing_fields}", flush=True)
+        print(f"{tag} Flagging referral {data.ref_id} for manual review", flush=True)
+        
+        # Create missing fields report
+        missing_fields_report = MissingFieldsPayload(
+            ref_id=data.ref_id,
+            referral_data=data,
+            missing_fields=missing_fields,
+            validation_status="incomplete",
+            flagged_at=datetime.now().isoformat(),
+            requires_manual_review=True
+        )
+        
+        # Send to reporting service for clinician review
+        await worker.bus.publish(settings.q_reports, missing_fields_report.model_dump())
 
 def main():
     worker = BaseWorker(
         bus_class=Bus,
-        input_schema=ReferralPayload,
         queue_name=settings.q_referral,
+        input_schema=ReferralPayload,
         handler=handle_referral,
         tag=tag,
     )
