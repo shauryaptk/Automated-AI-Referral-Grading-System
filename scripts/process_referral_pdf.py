@@ -6,10 +6,12 @@ CLI script for processing referral PDF documents.
 import argparse
 import asyncio
 import logging
+import os
 import sys
 import uuid
 from pathlib import Path
 from typing import Optional
+import orjson
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -78,7 +80,8 @@ def get_available_pdfs(dummy_data_path: Path) -> list[Path]:
 async def process_pdf_referral(
     pdf_path: Path, 
     ref_id: Optional[str] = None,
-    dry_run: bool = False
+    dry_run: bool = False,
+    ruleset_id: Optional[str] = None
 ) -> tuple[str, str]:
     """
     Process a PDF referral document and send it through the pipeline.
@@ -87,6 +90,7 @@ async def process_pdf_referral(
         pdf_path: Path to the PDF file
         ref_id: Optional custom referral ID, generates UUID if not provided
         dry_run: If True, only extract text without sending to queue
+        ruleset_id: Optional ruleset ID for enhanced processing
         
     Returns:
         Tuple of (referral_id, extracted_text)
@@ -116,9 +120,15 @@ async def process_pdf_referral(
         if dry_run:
             logger.info("Dry run mode - skipping message queue publication")
             return ref_id, extracted_text
+
+        # Create referral payload with optional ruleset
+        referral_payload = {
+            "ref_id": ref_id,
+            "content": extracted_text,
+            "ruleset_id": ruleset_id
+        }
         
-        # Create referral payload
-        payload = ReferralPayload(ref_id=ref_id, content=extracted_text)
+        payload = ReferralPayload(**referral_payload)
         
         # Send to message queue
         logger.debug("Connecting to message bus...")
@@ -146,11 +156,17 @@ def create_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Process a specific PDF file
-  %(prog)s /path/to/referral.pdf
+  # Process a PDF with standard LLM (default)
+  %(prog)s --dummy "David Kumar Document.pdf"
 
-  # Process with custom referral ID
-  %(prog)s /path/to/referral.pdf --ref-id CUSTOM-001
+  # Process with enhanced structured ruleset
+  %(prog)s --dummy "David Kumar Document.pdf" --ruleset bariatric_surgery_v1
+
+  # Process with custom referral ID and ruleset
+  %(prog)s /path/to/referral.pdf --ref-id CUSTOM-001 --ruleset bariatric_surgery_v1
+
+  # Process but don't wait for pipeline results
+  %(prog)s --dummy "David Kumar Document.pdf" --no-wait
 
   # Dry run - extract text only, don't send to queue
   %(prog)s /path/to/referral.pdf --dry-run
@@ -158,11 +174,11 @@ Examples:
   # List available dummy data PDFs
   %(prog)s --list-pdfs
 
-  # Process a dummy data PDF by name
-  %(prog)s --dummy "David Kumar Document.pdf"
+  # Only extract and display text content
+  %(prog)s --dummy "David Kumar Document.pdf" --extract-only
 
-  # Verbose logging
-  %(prog)s /path/to/referral.pdf --verbose
+  # Process with verbose output and custom timeout
+  %(prog)s --dummy "David Kumar Document.pdf" --verbose --timeout 60
         """
     )
     
@@ -217,6 +233,13 @@ Examples:
         '--extract-only',
         action='store_true',
         help='Only extract and print text content, do not process through pipeline'
+    )
+    
+    parser.add_argument(
+        '--ruleset',
+        type=str,
+        metavar='RULESET_ID',
+        help='Use structured ruleset for grading (e.g., bariatric_surgery_v1). If not provided, uses standard LLM processing'
     )
     
     return parser
@@ -280,6 +303,12 @@ async def main() -> int:
             print(f"Error: {e}")
             return 1
         
+        # Display ruleset information
+        if args.ruleset:
+            print(f"📋 Using ruleset: {args.ruleset}")
+        else:
+            print("🤖 Using standard LLM processing (no ruleset)")
+        
         # Handle extract-only mode
         if args.extract_only:
             logger.info("Extract-only mode - displaying text content")
@@ -300,7 +329,8 @@ async def main() -> int:
         ref_id, extracted_text = await process_pdf_referral(
             pdf_path=pdf_path,
             ref_id=args.ref_id,
-            dry_run=args.dry_run
+            dry_run=args.dry_run,
+            ruleset_id=args.ruleset
         )
         
         # Output results
