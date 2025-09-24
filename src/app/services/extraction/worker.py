@@ -168,36 +168,13 @@ class SensitiveDataExtractor:
         return cleaned or text.strip()
 
     async def llm_sanitize(self, text: str) -> str:
-        """Use LLM to further sanitize any remaining sensitive data - PLACEHOLDER"""
-
-        # Placeholder for future LLM integration
-        # This prompt will be used when local LLM is implemented
-        llm_prompt = """
-        You are a medical document sanitization expert. Your task is to identify and remove any remaining sensitive or personally identifiable information (PII) from the following medical referral text.
-
-        Please remove or replace with appropriate placeholders:
-        - Any remaining patient names, family member names, or doctor names that weren't caught by regex
-        - Specific location names (but keep general areas like "Wellington" if medically relevant)
-        - Any remaining contact information
-        - Specific workplace or institution names (unless medically relevant)
-        - Any other information that could identify a specific person
-
-        Keep all medical information, symptoms, conditions, medications, and clinical details intact as these are necessary for medical assessment.
-
-        Replace removed information with appropriate placeholders like [NAME_REDACTED], [LOCATION_REDACTED], etc.
-
-        Text to sanitize:
-        {text}
-
-        Sanitized text:
-        """.format(
-            text=text
-        )
+        """Use LLM to further sanitize any remaining sensitive data using template-based prompts."""
 
         try:
-            # Use template for sanitization prompt
             # Trim input to reduce latency on CPU-only inference
             trimmed = text[:6000] if text and len(text) > 6000 else text
+            
+            # Use template for sanitization prompt (similar to grading service)
             llm_prompt = render_prompt("data_sanitization", text=trimmed)
 
             print(
