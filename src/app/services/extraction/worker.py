@@ -233,6 +233,11 @@ class SensitiveDataExtractor:
         print(f"{tag} Data encrypted successfully", flush=True)
         print(f"{tag} Encryption Content: {encrypted_content}", flush=True)
 
+        # Get model name from the LLM service
+        model_name = None
+        if self.llm_available and self.llm_service:
+            model_name = await self.llm_service.get_model_name(self.preferred_provider)
+
         metadata = {
             "regex_removed_items": removed_items,
             "encrypted_removed_items": encrypted_content,
@@ -245,7 +250,8 @@ class SensitiveDataExtractor:
             ),
             "llm_used": self.llm_available,
             "llm_status": "enabled" if self.llm_available else "disabled",
-            "model_name": self.model_name if self.llm_available else None,
+            "model_name": model_name,
+            "provider": self.preferred_provider.value if self.preferred_provider else None,
         }
 
         return final_sanitized, metadata

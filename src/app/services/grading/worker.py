@@ -103,11 +103,11 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
             f"{tag} Appended grading result to CSV: {settings.output_dir}", flush=True
         )
 
-        # Determine model name based on provider
+        # Get model name from LLM service
+        llm_service = await get_llm_service()
         provider_str = settings.grading_llm_provider.lower()
-        model_name = (
-            settings.gemini_model if provider_str == "cloud" else settings.ollama_model
-        )
+        provider = LLMProvider.CLOUD if provider_str == "cloud" else LLMProvider.LOCAL
+        model_name = await llm_service.get_model_name(provider) or "unknown"
 
         # Record in database
         db.record_grading(
@@ -169,11 +169,14 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         )
         print(f"{tag} Sending referral to {settings.q_structured}", flush=True)
 
-        # Determine model name based on provider (even in error case)
-        provider_str = settings.grading_llm_provider.lower()
-        model_name = (
-            settings.gemini_model if provider_str == "cloud" else settings.ollama_model
-        )
+        # Get model name from LLM service (even in error case)
+        try:
+            llm_service = await get_llm_service()
+            provider_str = settings.grading_llm_provider.lower()
+            provider = LLMProvider.CLOUD if provider_str == "cloud" else LLMProvider.LOCAL
+            model_name = await llm_service.get_model_name(provider) or "unknown"
+        except:
+            model_name = "unknown"
 
         db.record_grading(
             data.ref_id,
