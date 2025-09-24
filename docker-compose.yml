@@ -55,6 +55,7 @@ services:
       - OLLAMA_CPU_FALLBACK=true           # Enable automatic CPU fallback
       - OLLAMA_LOW_VRAM=true               # Optimize for lower VRAM usage
     deploy:
+      resources:
         reservations:
           devices:
             - driver: nvidia
