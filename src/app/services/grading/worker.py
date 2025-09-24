@@ -104,9 +104,7 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         )
 
         # Determine model name based on provider
-        provider_str = os.getenv(
-            "GRADING_LLM_PROVIDER", settings.grading_llm_provider
-        ).lower()
+        provider_str = settings.grading_llm_provider.lower()
         model_name = (
             settings.gemini_model if provider_str == "cloud" else settings.ollama_model
         )
@@ -172,9 +170,7 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         print(f"{tag} Sending referral to {settings.q_structured}", flush=True)
 
         # Determine model name based on provider (even in error case)
-        provider_str = os.getenv(
-            "GRADING_LLM_PROVIDER", settings.grading_llm_provider
-        ).lower()
+        provider_str = settings.grading_llm_provider.lower()
         model_name = (
             settings.gemini_model if provider_str == "cloud" else settings.ollama_model
         )
@@ -258,9 +254,7 @@ async def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = ""
         llm_service = await get_llm_service()
 
         # Determine which provider to use based on settings
-        provider_str = os.getenv(
-            "GRADING_LLM_PROVIDER", settings.grading_llm_provider
-        ).lower()
+        provider_str = settings.grading_llm_provider.lower()
         provider = LLMProvider.CLOUD if provider_str == "cloud" else LLMProvider.LOCAL
 
         # Load base prompt from template

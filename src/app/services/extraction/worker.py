@@ -71,7 +71,11 @@ class SensitiveDataExtractor:
     def __init__(self):
         self.llm_service = None
         self.llm_available = False
-        self.preferred_provider = LLMProvider.LOCAL  # Use local LLM for sanitization
+        # Use the configured provider from settings
+        provider_str = settings.sanitization_llm_provider.lower()
+        self.preferred_provider = (
+            LLMProvider.CLOUD if provider_str == "cloud" else LLMProvider.LOCAL
+        )
 
     async def initialize(self):
         """Initialize the LLM service."""
