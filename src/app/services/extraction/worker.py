@@ -1,14 +1,14 @@
 import asyncio
+import json
 import os
 import re
+import requests
 from typing import Dict, Any, Tuple, List
-import ollama
 import app.services.extraction.encryption as encryption
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
 from app.prompts.manager import render_prompt
-from typing import Tuple, List
 from app.logger.db import SupabaseDB
 
 tag = "[Extraction]"
@@ -64,26 +64,15 @@ class SensitiveDataExtractor:
     """Class to handle sensitive data extraction using regex and LLM"""
 
     def __init__(self):
-        # LLM client placeholder - will be replaced with local LLM later
-        self.llm_available = False
-
-        # Initialize Ollama client
-        try:
-            self.ollama_client = ollama.AsyncClient(host=settings.ollama_url)
-            self.model_name = settings.ollama_model
-            self.llm_available = True
-            print(
-                f"{tag} Initialized with Ollama client - Model: {self.model_name}, Host: {settings.ollama_url}",
-                flush=True,
-            )
-        except Exception as e:
-            print(
-                f"{tag} Failed to initialize Ollama client: {e}. Falling back to regex-only mode.",
-                flush=True,
-            )
-            self.ollama_client = None
-            self.model_name = None
-            self.llm_available = False
+        # LLM settings - using HTTP requests for consistency with grading service
+        self.model_name = settings.ollama_model
+        self.ollama_url = settings.ollama_url
+        self.llm_available = True  # Assume available
+        
+        print(
+            f"{tag} Initialized SensitiveDataExtractor - Model: {self.model_name}, Host: {self.ollama_url}",
+            flush=True,
+        )
 
     def remove_sensitive_data_regex(self, text: str) -> tuple[str, Dict[str, Any]]:
         """Remove sensitive data using regex patterns"""
@@ -167,7 +156,7 @@ class SensitiveDataExtractor:
         cleaned = "\n".join(lines[idx:]).strip()
         return cleaned or text.strip()
 
-    async def llm_sanitize(self, text: str) -> str:
+    def llm_sanitize(self, text: str) -> str:
         """Use LLM to further sanitize any remaining sensitive data using template-based prompts."""
 
         try:
@@ -181,16 +170,34 @@ class SensitiveDataExtractor:
                 f"{tag} Sending text to LLM for additional sanitization...", flush=True
             )
 
-            response = await self.ollama_client.chat(
-                model=self.model_name,
-                messages=[{"role": "user", "content": llm_prompt}],
-                options={
-                    "num_predict": 384,
+            # Using HTTP requests consistent with grading service
+            model = self.model_name
+            OLLAMA_URL = f"{self.ollama_url}/api/generate"
+            
+            payload = {
+                "model": model,
+                "prompt": llm_prompt,
+                "options": {
+                    "num_predict": 1024,
                     "temperature": 0.2,
+                    "repeat_penalty": 1.1
                 },
-            )
+            }
 
-            sanitized_text = response["message"]["content"].strip()
+            response = requests.post(OLLAMA_URL, json=payload, stream=True, timeout=30)
+            response.raise_for_status()
+            
+            output = ""
+            for line in response.iter_lines():
+                if line:
+                    json_data = json.loads(line.decode("utf-8"))
+                    if json_data.get("done", False):
+                        break
+                    if "response" in json_data:
+                        output += json_data["response"]
+            
+            sanitized_text = output.strip()
+
             # Debug: print raw output (truncated) for diagnosis
             try:
                 preview = sanitized_text[:800].replace("\n", "\\n")
@@ -200,6 +207,7 @@ class SensitiveDataExtractor:
                 )
             except Exception:
                 pass
+            
             # Prefer explicit markers if present
             marker_match = re.search(
                 r"<<<SANITIZED>>>\s*(.*?)\s*<<<END>>>",
@@ -216,16 +224,18 @@ class SensitiveDataExtractor:
                 )
                 sanitized_text, thinkblocks = self.split_think(sanitized_text)
                 sanitized_text = self.strip_leading_commentary(sanitized_text)
+            
             print(f"{tag} LLM sanitization complete", flush=True)
-            # Uncomment to debug think blocks if needed
-            # print(f"{tag} LLM think blocks (if any): {thinkblocks}", flush=True)
             return sanitized_text
 
+        except requests.RequestException as e:
+            print(f"{tag} HTTP request error during LLM sanitization: {e}", flush=True)
+            return text
+        except json.JSONDecodeError as e:
+            print(f"{tag} JSON decode error during LLM sanitization: {e}", flush=True)
+            return text
         except Exception as e:
-            print(
-                f"{tag} Error during LLM sanitization: {e}. Falling back to regex-only sanitization.",
-                flush=True,
-            )
+            print(f"{tag} Unexpected error during LLM sanitization: {e}", flush=True)
             return text
 
     async def extract_and_sanitize(self, text: str) -> tuple[str, Dict[str, Any]]:
@@ -239,8 +249,8 @@ class SensitiveDataExtractor:
             flush=True,
         )
 
-        # Step 2: LLM-based sanitization
-        final_sanitized = await self.llm_sanitize(regex_sanitized)
+        # Step 2: LLM-based sanitization (now synchronous for consistency)
+        final_sanitized = self.llm_sanitize(regex_sanitized)
         print(f"{tag} Sanitization pipeline complete (regex + LLM mode)", flush=True)
 
         # Step 3: Encrypt the removed items for secure storage
