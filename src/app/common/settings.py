@@ -14,9 +14,19 @@ class Settings(BaseSettings):
     q_reports: str = "Report_Data"
     q_events: str = "Ref_Process_Events"
 
-    # Ollama LLM settings
+    # Ollama LLM settings (Local)
     ollama_url: str = "http://ollama:11434"
     ollama_model: str = os.getenv("DEEPSEEK_MODEL", "qwen2.5:3b")
+
+    # Gemini LLM settings (Cloud)
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+
+    # LLM Provider settings
+    # Default provider for sanitization (extraction)
+    sanitization_llm_provider: str = "local"  # "local" or "cloud"
+    # Default provider for grading
+    grading_llm_provider: str = "cloud"  # "local" or "cloud"
 
     # Output settings
     output_dir: str = "output/grading-results.csv"
