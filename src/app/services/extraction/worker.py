@@ -14,8 +14,8 @@ from app.logger.db import SupabaseDB
 tag = "[Extraction]"
 
 regex_patterns = {
-    "nhi_number": {  # NHI numbers - NZ format: 3 letters + 4 digits
-        "Pattern": r"(\bNHI:\s*)([A-Z]{3}\d{4})\b",
+    "nhi_number": {  # NHI numbers - NZ format: 3 letters + 4 digits OR dummy format: 3 letters + 3 digits + 1 letter
+        "Pattern": r"(\bNHI:\s*)([A-Z]{3}(?:\d{4}|\d{3}[A-Z]))\b",
         "Replacement": r"\1[NHI_REDACTED]",
     },
     "labeled_phones": {  # Phone numbers with labels - capture label and number separately
