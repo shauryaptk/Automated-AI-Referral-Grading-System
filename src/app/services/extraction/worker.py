@@ -2,7 +2,6 @@ import asyncio
 import os
 import re
 from typing import Dict, Any, Tuple, List
-import ollama
 import app.services.extraction.encryption as encryption
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
@@ -10,6 +9,12 @@ from app.common.base_worker import BaseWorker
 from app.prompts.manager import render_prompt
 from typing import Tuple, List
 from app.logger.db import SupabaseDB
+from app.services.extraction.llm_service import (
+    get_llm_service,
+    LLMProvider,
+    split_think,
+    strip_leading_commentary,
+)
 
 tag = "[Extraction]"
 
@@ -64,25 +69,34 @@ class SensitiveDataExtractor:
     """Class to handle sensitive data extraction using regex and LLM"""
 
     def __init__(self):
-        # LLM client placeholder - will be replaced with local LLM later
+        self.llm_service = None
         self.llm_available = False
+        self.preferred_provider = LLMProvider.LOCAL  # Use local LLM for sanitization
 
-        # Initialize Ollama client
+    async def initialize(self):
+        """Initialize the LLM service."""
         try:
-            self.ollama_client = ollama.AsyncClient(host=settings.ollama_url)
-            self.model_name = settings.ollama_model
-            self.llm_available = True
-            print(
-                f"{tag} Initialized with Ollama client - Model: {self.model_name}, Host: {settings.ollama_url}",
-                flush=True,
+            self.llm_service = await get_llm_service()
+            self.llm_available = await self.llm_service.is_provider_available(
+                self.preferred_provider
             )
+
+            if self.llm_available:
+                print(
+                    f"{tag} Initialized with {self.preferred_provider.value} LLM for sanitization",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"{tag} Preferred {self.preferred_provider.value} LLM not available for sanitization. Falling back to regex-only mode.",
+                    flush=True,
+                )
         except Exception as e:
             print(
-                f"{tag} Failed to initialize Ollama client: {e}. Falling back to regex-only mode.",
+                f"{tag} Failed to initialize LLM service: {e}. Falling back to regex-only mode.",
                 flush=True,
             )
-            self.ollama_client = None
-            self.model_name = None
+            self.llm_service = None
             self.llm_available = False
 
     def remove_sensitive_data_regex(self, text: str) -> tuple[str, Dict[str, Any]]:
@@ -96,17 +110,21 @@ class SensitiveDataExtractor:
                 # Handle different pattern structures
                 if pattern_name == "email_addresses":
                     # Email pattern captures the whole email as a single group
-                    removed_items[pattern_name] = matches if isinstance(matches[0], str) else [m for m in matches]
+                    removed_items[pattern_name] = (
+                        matches if isinstance(matches[0], str) else [m for m in matches]
+                    )
                 elif pattern_name in ["standalone_names"]:
                     # Single capture group patterns
-                    removed_items[pattern_name] = matches if isinstance(matches[0], str) else [m for m in matches]
+                    removed_items[pattern_name] = (
+                        matches if isinstance(matches[0], str) else [m for m in matches]
+                    )
                 else:
                     # Two capture group patterns - take the second group (the actual data)
                     if isinstance(matches[0], tuple):
                         removed_items[pattern_name] = [match[1] for match in matches]
                     else:
                         removed_items[pattern_name] = matches
-                
+
                 sanitized_text = re.sub(
                     pattern_data["Pattern"],
                     pattern_data["Replacement"],
@@ -116,104 +134,38 @@ class SensitiveDataExtractor:
 
         return sanitized_text, removed_items
 
-    def split_think(self, text: str) -> Tuple[str, List[str]]:
-        think_blocks = re.findall(
-            r"<\s*think\s*>(.*?)<\s*/\s*think\s*>",
-            text,
-            flags=re.DOTALL | re.IGNORECASE,
-        )
-        no_think = re.sub(
-            r"<\s*think\s*>.*?<\s*/\s*think\s*>",
-            "",
-            text,
-            flags=re.DOTALL | re.IGNORECASE,
-        )
-        # Remove any stray/self-closing tags
-        no_think = re.sub(r"<\s*/?\s*think\s*/?\s*>", "", no_think, flags=re.IGNORECASE)
-        return no_think.strip(), [b.strip() for b in think_blocks if b.strip()]
-
-    def strip_leading_commentary(self, text: str) -> str:
-        """Remove common LLM commentary that precedes the actual sanitized text."""
-        if not text:
-            return text
-        # Drop code fences
-        text = re.sub(r"```[a-zA-Z]*\n?|```", "", text).strip()
-        # Remove leading paragraphs that look like instructions/analysis
-        commentary_patterns = [
-            r"\bPII\b",
-            r"\bsensitive (information|data)\b",
-            r"\bplaceholder(s)?\b",
-            r"\bsanitize|sanitiz(e|ation)\b",
-            r"\bremove or replace\b",
-            r"\bI (will|need to|should)\b",
-            r"\bLet me\b",
-            r"\bFirst,\b",
-            r"\bNext,\b",
-        ]
-        lines = text.splitlines()
-        idx = 0
-        while idx < len(lines) and lines[idx].strip():
-            line = lines[idx].strip()
-            if any(
-                re.search(p, line, flags=re.IGNORECASE) for p in commentary_patterns
-            ):
-                idx += 1
-                continue
-            break
-        # If we skipped some commentary lines, also skip following blank line
-        if idx > 0:
-            while idx < len(lines) and not lines[idx].strip():
-                idx += 1
-        cleaned = "\n".join(lines[idx:]).strip()
-        return cleaned or text.strip()
-
     async def llm_sanitize(self, text: str) -> str:
-        """Use LLM to further sanitize any remaining sensitive data - PLACEHOLDER"""
+        """Use LLM to further sanitize any remaining sensitive data using unified service."""
 
-        # Placeholder for future LLM integration
-        # This prompt will be used when local LLM is implemented
-        llm_prompt = """
-        You are a medical document sanitization expert. Your task is to identify and remove any remaining sensitive or personally identifiable information (PII) from the following medical referral text.
+        if not self.llm_available or not self.llm_service:
+            print(
+                f"{tag} LLM not available for sanitization, skipping LLM step",
+                flush=True,
+            )
+            return text
 
-        Please remove or replace with appropriate placeholders:
-        - Any remaining patient names, family member names, or doctor names that weren't caught by regex
-        - Specific location names (but keep general areas like "Wellington" if medically relevant)
-        - Any remaining contact information
-        - Specific workplace or institution names (unless medically relevant)
-        - Any other information that could identify a specific person
-
-        Keep all medical information, symptoms, conditions, medications, and clinical details intact as these are necessary for medical assessment.
-
-        Replace removed information with appropriate placeholders like [NAME_REDACTED], [LOCATION_REDACTED], etc.
-
-        Text to sanitize:
-        {text}
-
-        Sanitized text:
-        """.format(
-            text=text
-        )
+        # Use template for sanitization prompt
+        # Trim input to reduce latency on CPU-only inference
+        trimmed = text[:6000] if text and len(text) > 6000 else text
+        llm_prompt = render_prompt("data_sanitization", text=trimmed)
 
         try:
-            # Use template for sanitization prompt
-            # Trim input to reduce latency on CPU-only inference
-            trimmed = text[:6000] if text and len(text) > 6000 else text
-            llm_prompt = render_prompt("data_sanitization", text=trimmed)
-
             print(
-                f"{tag} Sending text to LLM for additional sanitization...", flush=True
+                f"{tag} Sending text to {self.preferred_provider.value} LLM for additional sanitization...",
+                flush=True,
             )
 
-            response = await self.ollama_client.chat(
-                model=self.model_name,
+            response = await self.llm_service.generate_response(
                 messages=[{"role": "user", "content": llm_prompt}],
+                provider=self.preferred_provider,
                 options={
                     "num_predict": 384,
                     "temperature": 0.2,
                 },
             )
 
-            sanitized_text = response["message"]["content"].strip()
+            sanitized_text = response.strip()
+
             # Debug: print raw output (truncated) for diagnosis
             try:
                 preview = sanitized_text[:800].replace("\n", "\\n")
@@ -223,6 +175,7 @@ class SensitiveDataExtractor:
                 )
             except Exception:
                 pass
+
             # Prefer explicit markers if present
             marker_match = re.search(
                 r"<<<SANITIZED>>>\s*(.*?)\s*<<<END>>>",
@@ -237,16 +190,20 @@ class SensitiveDataExtractor:
                     f"{tag} No marker block detected, applying think/commentary stripping",
                     flush=True,
                 )
-                sanitized_text, thinkblocks = self.split_think(sanitized_text)
-                sanitized_text = self.strip_leading_commentary(sanitized_text)
-            print(f"{tag} LLM sanitization complete", flush=True)
+                sanitized_text, thinkblocks = split_think(sanitized_text)
+                sanitized_text = strip_leading_commentary(sanitized_text)
+
+            print(
+                f"{tag} LLM sanitization complete using {self.preferred_provider.value} LLM",
+                flush=True,
+            )
             # Uncomment to debug think blocks if needed
             # print(f"{tag} LLM think blocks (if any): {thinkblocks}", flush=True)
             return sanitized_text
 
         except Exception as e:
             print(
-                f"{tag} Error during LLM sanitization: {e}. Falling back to regex-only sanitization.",
+                f"{tag} Error during LLM sanitization with {self.preferred_provider.value} LLM: {e}. Falling back to regex-only sanitization.",
                 flush=True,
             )
             return text
@@ -289,13 +246,24 @@ class SensitiveDataExtractor:
 
         return final_sanitized, metadata
 
+
 # Global extractor instance
 extractor = SensitiveDataExtractor()
 db = SupabaseDB()
 
 
+async def initialize_extractor():
+    """Initialize the global extractor instance."""
+    await extractor.initialize()
+
+
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
+
+    # Ensure extractor is initialized
+    if not extractor.llm_available:
+        await initialize_extractor()
+
     # Log entry and emit received event
     try:
         db.enter_service(tag, data.ref_id)
@@ -345,28 +313,32 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             metadata = {"sanitization_error": str(e)}
     else:
         print(f"{tag} No raw content to process for referral {data.ref_id}", flush=True)
-    
+
     # Step 2: Create extracted payload for LLM processing
     extracted_payload = ExtractedPayload(
         ref_id=data.ref_id,
         sanitized_content=sanitized_content,
         extracted_metadata=metadata,
         ruleset_id=data.ruleset_id,
-        validation_status="ready_for_grading"
+        validation_status="ready_for_grading",
     )
-    
+
     # Step 3: Send to grading service - LLM will handle missing field detection intelligently
     print(f"{tag} Sending referral {data.ref_id} to grading service", flush=True)
-    
+
     # Record extraction in database
     db.record_extraction(data.ref_id, extracted_payload.sanitized_content)
-    
+
     # Send to grading service where intelligent missing field detection occurs
     await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
-    
+
     db.leaving_service(tag, data.ref_id)
-    
-def main():
+
+
+async def main():
+    # Initialize the extractor
+    await initialize_extractor()
+
     worker = BaseWorker(
         bus_class=Bus,
         queue_name=settings.q_referral,
@@ -374,8 +346,8 @@ def main():
         handler=handle_referral,
         tag=tag,
     )
-    asyncio.run(worker.run())
+    await worker.run()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
