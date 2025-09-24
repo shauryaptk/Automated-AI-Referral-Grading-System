@@ -107,6 +107,31 @@ class PDFProcessorApp {
     document
       .getElementById("export-results-btn")
       .addEventListener("click", () => this.exportResults());
+    
+    // Email functionality
+    document
+      .getElementById("email-results-btn")
+      .addEventListener("click", () => this.showEmailModal());
+    
+    // Email modal event listeners
+    document
+      .getElementById("email-modal-close")
+      .addEventListener("click", () => this.hideEmailModal());
+    document
+      .getElementById("email-cancel-btn")
+      .addEventListener("click", () => this.hideEmailModal());
+    document
+      .getElementById("email-send-btn")
+      .addEventListener("click", () => this.sendEmail());
+    
+    // Close modal when clicking outside
+    document
+      .getElementById("email-modal")
+      .addEventListener("click", (e) => {
+        if (e.target.id === "email-modal") {
+          this.hideEmailModal();
+        }
+      });
   }
 
   setupDragAndDrop() {
@@ -752,6 +777,91 @@ class PDFProcessorApp {
         successDiv.parentNode.removeChild(successDiv);
       }
     }, 3000);
+  }
+
+  showEmailModal() {
+    if (!this.currentResults) {
+      this.showError("No results to email. Please process a PDF first.");
+      return;
+    }
+
+    const modal = document.getElementById("email-modal");
+    const subjectInput = document.getElementById("email-subject");
+    
+    // Set default subject
+    const referralId = this.currentResults.referralId || "Unknown";
+    subjectInput.value = `Referral Grading Results - ${referralId}`;
+    
+    modal.style.display = "flex";
+    
+    // Focus on email input
+    document.getElementById("email-address").focus();
+  }
+
+  hideEmailModal() {
+    const modal = document.getElementById("email-modal");
+    modal.style.display = "none";
+    
+    // Clear form
+    document.getElementById("email-address").value = "";
+    document.getElementById("email-subject").value = "";
+    document.getElementById("email-message").value = "";
+  }
+
+  async sendEmail() {
+    const emailAddress = document.getElementById("email-address").value.trim();
+    const subject = document.getElementById("email-subject").value.trim();
+    const message = document.getElementById("email-message").value.trim();
+
+    if (!emailAddress) {
+      this.showError("Please enter an email address.");
+      return;
+    }
+
+    if (!this.isValidEmail(emailAddress)) {
+      this.showError("Please enter a valid email address.");
+      return;
+    }
+
+    try {
+      // Show loading state
+      const sendBtn = document.getElementById("email-send-btn");
+      const originalText = sendBtn.textContent;
+      sendBtn.textContent = "Sending...";
+      sendBtn.disabled = true;
+
+      // Prepare email data
+      const emailData = {
+        to: emailAddress,
+        subject: subject || `Referral Grading Results - ${this.currentResults.referralId}`,
+        message: message,
+        results: this.currentResults
+      };
+
+      // Send email via main process
+      const result = await window.electronAPI.sendEmail(emailData);
+      
+      if (result.success) {
+        this.showSuccessMessage("Email sent successfully!");
+        this.hideEmailModal();
+      } else {
+        this.showError(`Failed to send email: ${result.error}`);
+      }
+
+    } catch (error) {
+      console.error("Error sending email:", error);
+      this.showError("Error sending email: " + error.message);
+    } finally {
+      // Reset button state
+      const sendBtn = document.getElementById("email-send-btn");
+      sendBtn.textContent = originalText;
+      sendBtn.disabled = false;
+    }
+  }
+
+  isValidEmail(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
   }
 
   cleanup() {

@@ -14,6 +14,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Demo data
   getDemoPdfs: () => ipcRenderer.invoke("get-demo-pdfs"),
 
+  // Email functionality
+  sendEmail: (emailData) => ipcRenderer.invoke("send-email", emailData),
+
   // Utility functions
   platform: process.platform,
 

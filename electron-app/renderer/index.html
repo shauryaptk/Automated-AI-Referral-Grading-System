@@ -170,6 +170,9 @@
             <button class="btn btn-info" id="export-results-btn">
               💾 Export Results
             </button>
+            <button class="btn btn-success" id="email-results-btn">
+              📨 Email Results
+            </button>
           </div>
         </section>
 
@@ -180,6 +183,47 @@
       <footer class="app-footer">
         <p>Referral Grader System v1.0</p>
       </footer>
+    </div>
+
+    <!-- Email Modal -->
+    <div id="email-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📧 Email Grading Results</h3>
+          <span class="close" id="email-modal-close">&times;</span>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="email-address">Recipient Email Address:</label>
+            <input 
+              type="email" 
+              id="email-address" 
+              placeholder="Enter email address"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label for="email-subject">Subject (optional):</label>
+            <input 
+              type="text" 
+              id="email-subject" 
+              placeholder="Referral Grading Results"
+            />
+          </div>
+          <div class="form-group">
+            <label for="email-message">Additional Message (optional):</label>
+            <textarea 
+              id="email-message" 
+              rows="3" 
+              placeholder="Add any additional context or notes..."
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="email-cancel-btn">Cancel</button>
+          <button class="btn btn-success" id="email-send-btn">Send Email</button>
+        </div>
+      </div>
     </div>
 
     <script src="renderer.js"></script>
