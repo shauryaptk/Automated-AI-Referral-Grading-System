@@ -358,7 +358,6 @@ class ElectronApp {
       const from = process.env.EMAIL_FROM || "Acme <onboarding@resend.dev>";
 
       try {
-        const { Resend } = require("resend");
         const resend = new Resend(apiKey);
 
         console.log("Sending email via Resend →", { to, from, subject });
