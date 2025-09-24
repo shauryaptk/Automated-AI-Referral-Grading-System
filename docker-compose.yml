@@ -62,6 +62,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -92,6 +93,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
     volumes:
       - ./output:/app/output
     depends_on:
@@ -122,6 +124,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
     depends_on:
       rabbitmq:
         condition: service_healthy
