@@ -44,6 +44,24 @@ services:
     volumes:
       - ollama_models:/root/.ollama
 
+  tests:
+    image: python:3.12-slim
+    working_dir: /workspace
+    volumes:
+      - .:/workspace:cached
+    environment:
+      PYTHONPATH: /workspace/src
+      AMQP_URL: amqp://guest:guest@rabbitmq:5672/%2f
+      OLLAMA_URL: http://ollama:11434
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-qwen2.5:3b}
+    command: >
+      bash -c "pip install --no-cache-dir uv &&
+               uv pip install --system -e '.[dev]' &&
+               pytest -q"
+    depends_on:
+      - rabbitmq
+      - ollama
+
   extraction:
     build: .
     command:
