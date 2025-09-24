@@ -1,10 +1,14 @@
 const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
+try {
+  require("dotenv").config({ path: path.resolve(__dirname, "..", ".env") });
+} catch (_) {}
 const fs = require("fs");
 const { spawn } = require("child_process");
 const express = require("express");
 const FormData = require("form-data");
 const http = require("http");
+const { Resend } = require("resend");
 
 class ElectronApp {
   constructor() {
@@ -329,28 +333,56 @@ class ElectronApp {
 
     // Handle email sending
     ipcMain.handle("send-email", async (event, emailData) => {
+      const { to, subject, message, results } = emailData || {};
+
+      // Basic validation
+      if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+        return { success: false, error: "Invalid recipient email address" };
+      }
+
+      // Build content
+      const text = this.formatEmailContent(results, message);
+      const html = text
+        .split("\n")
+        .map((line) => `<p>${line.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`)
+        .join("");
+
+      // Require API key
+      const apiKey = process.env.RESEND_API_KEY;
+      if (!apiKey) {
+        console.error("Resend: Missing RESEND_API_KEY env var");
+        return { success: false, error: "Server missing RESEND_API_KEY" };
+      }
+
+      // Sender
+      const from = process.env.EMAIL_FROM || "Acme <onboarding@resend.dev>";
+
       try {
-        const { to, subject, message, results } = emailData;
-        
-        // Format the email content
-        const emailContent = this.formatEmailContent(results, message);
-        
-        // Here you would integrate with your email service (Resend, SendGrid, etc.)
-        // For now, we'll simulate sending and log the content
-        console.log("=== EMAIL TO SEND ===");
-        console.log("To:", to);
-        console.log("Subject:", subject);
-        console.log("Content:", emailContent);
-        console.log("====================");
-        
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        return { success: true, messageId: "simulated-" + Date.now() };
-        
-      } catch (error) {
-        console.error("Error sending email:", error);
-        return { success: false, error: error.message };
+        const { Resend } = require("resend");
+        const resend = new Resend(apiKey);
+
+        console.log("Sending email via Resend →", { to, from, subject });
+        const response = await resend.emails.send({
+          from,
+          to: [to],
+          subject,
+          text,
+          html,
+        });
+
+        console.log("Resend response:", response);
+
+        if (response?.id) {
+          return { success: true, messageId: response.id };
+        }
+        const errMsg = response?.error?.message || "Unknown error from Resend";
+        return { success: false, error: errMsg };
+      } catch (err) {
+        console.error("Resend send error:", err);
+        if (String(err?.message || "").includes("Cannot find module 'resend'")) {
+          return { success: false, error: "Resend SDK not installed. Run: npm i resend" };
+        }
+        return { success: false, error: err.message || String(err) };
       }
     });
   }
