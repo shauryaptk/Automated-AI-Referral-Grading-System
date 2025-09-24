@@ -14,8 +14,8 @@ from app.logger.db import SupabaseDB
 tag = "[Extraction]"
 
 regex_patterns = {
-    "nhi_number": {  # NHI numbers - NZ format: 3 letters + 4 digits
-        "Pattern": r"(\bNHI:\s*)([A-Z]{3}\d{4})\b",
+    "nhi_number": {  # NHI numbers - NZ format: 3 letters + 4 digits OR dummy format: 3 letters + 3 digits + 1 letter
+        "Pattern": r"(\bNHI:\s*)([A-Z]{3}(?:\d{4}|\d{3}[A-Z]))\b",
         "Replacement": r"\1[NHI_REDACTED]",
     },
     "labeled_phones": {  # Phone numbers with labels - capture label and number separately
@@ -34,9 +34,9 @@ regex_patterns = {
         "Pattern": r"(\bFirst Name\(?s?\)?\s*:\s*)([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*?)(?=\s+DOB|\s+NHI|\s*$)",
         "Replacement": r"\1[PATIENT_NAME_REDACTED]",
     },
-    "doctor_names": {  # Doctor names - just the name part after Dr/Doctor (but not including NZMC)
-        "Pattern": r"\b(?:Dr|Doctor)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)(?=\s+NZMC|\s*,|\s*$)",
-        "Replacement": r"[DOCTOR_NAME_REDACTED]",
+    "doctor_names": {  # Doctor names - capture label and name separately
+        "Pattern": r"(\b(?:Dr|Doctor)\s+)([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)(?=\s+NZMC|\s*,|\s*$)",
+        "Replacement": r"\1[DOCTOR_NAME_REDACTED]",
     },
     "nzmc_numbers": {  # NZMC numbers - capture label and number separately
         "Pattern": r"(\bNZMC#?:\s*)(\d{4,6})\b",
@@ -93,7 +93,20 @@ class SensitiveDataExtractor:
         for pattern_name, pattern_data in regex_patterns.items():
             matches = re.findall(pattern_data["Pattern"], sanitized_text, re.IGNORECASE)
             if matches:
-                removed_items[pattern_name] = [match[1] for match in matches]
+                # Handle different pattern structures
+                if pattern_name == "email_addresses":
+                    # Email pattern captures the whole email as a single group
+                    removed_items[pattern_name] = matches if isinstance(matches[0], str) else [m for m in matches]
+                elif pattern_name in ["standalone_names"]:
+                    # Single capture group patterns
+                    removed_items[pattern_name] = matches if isinstance(matches[0], str) else [m for m in matches]
+                else:
+                    # Two capture group patterns - take the second group (the actual data)
+                    if isinstance(matches[0], tuple):
+                        removed_items[pattern_name] = [match[1] for match in matches]
+                    else:
+                        removed_items[pattern_name] = matches
+                
                 sanitized_text = re.sub(
                     pattern_data["Pattern"],
                     pattern_data["Replacement"],
