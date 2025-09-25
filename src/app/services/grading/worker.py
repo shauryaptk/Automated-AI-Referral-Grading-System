@@ -173,7 +173,9 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         try:
             llm_service = await get_llm_service()
             provider_str = settings.grading_llm_provider.lower()
-            provider = LLMProvider.CLOUD if provider_str == "cloud" else LLMProvider.LOCAL
+            provider = (
+                LLMProvider.CLOUD if provider_str == "cloud" else LLMProvider.LOCAL
+            )
             model_name = await llm_service.get_model_name(provider) or "unknown"
         except:
             model_name = "unknown"

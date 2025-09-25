@@ -221,7 +221,9 @@ class UnifiedLLMService:
         else:
             return self.local_client and await self.local_client.is_available()
 
-    async def get_model_name(self, provider: Optional[LLMProvider] = None) -> Optional[str]:
+    async def get_model_name(
+        self, provider: Optional[LLMProvider] = None
+    ) -> Optional[str]:
         """Get the model name for the specified provider or current provider."""
         client = self.get_current_client()
         if provider:
@@ -233,7 +235,7 @@ class UnifiedLLMService:
         if not client:
             return None
 
-        return getattr(client, 'model', None)
+        return getattr(client, "model", None)
 
 
 # Global service instance

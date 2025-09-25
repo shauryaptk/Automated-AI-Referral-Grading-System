@@ -251,7 +251,9 @@ class SensitiveDataExtractor:
             "llm_used": self.llm_available,
             "llm_status": "enabled" if self.llm_available else "disabled",
             "model_name": model_name,
-            "provider": self.preferred_provider.value if self.preferred_provider else None,
+            "provider": (
+                self.preferred_provider.value if self.preferred_provider else None
+            ),
         }
 
         return final_sanitized, metadata
