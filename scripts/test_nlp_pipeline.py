@@ -1,7 +1,7 @@
-from src.app.services.extraction.extraction_pipeline import ExtractionPipeline
-from src.app.services.extraction.extractors.regex_extractor import RegexExtractor
-from src.app.services.extraction.sanitizers.nlp_sanitizer import NLPSanitizer
-from src.app.services.extraction.sanitizers.llm_sanitizer import OllamaSanitizer
+from app.services.extraction.extraction_pipeline import ExtractionPipeline
+from app.services.extraction.extractors.regex_extractor import RegexExtractor
+from app.services.extraction.sanitizers.nlp_sanitizer import NLPSanitizer
+from app.services.extraction.sanitizers.llm_sanitizer import OllamaSanitizer
 
 import asyncio
 

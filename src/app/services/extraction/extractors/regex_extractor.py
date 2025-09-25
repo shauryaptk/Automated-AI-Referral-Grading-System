@@ -3,7 +3,7 @@ from app.services.extraction.data import rules, placeholders
 from app.services.extraction.interfaces.IExtractor import IExtractor
 
 class RegexExtractor(IExtractor):
-    def extract(self, text: str) -> Tuple[str, Dict[str, List[str]]]:
+    async def extract(self, text: str) -> Tuple[str, Dict[str, List[str]]]:
         """Remove sensitive data using regex patterns"""
         # sanitized_text = text
         # removed_items = {}

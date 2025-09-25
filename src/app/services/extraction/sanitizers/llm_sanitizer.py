@@ -1,7 +1,7 @@
 import ollama
 import re
 from typing import List, Tuple
-from app.common import settings
+from app.common.settings import settings
 from app.services.extraction.interfaces.ISanitizer import ISanitizer
 from app.prompts.manager import render_prompt
 
