@@ -1,5 +1,5 @@
 from typing import List
-
+from app.common.settings import settings
 from app.services.extraction.interfaces.ISanitizer import ISanitizer
 from app.services.extraction.interfaces.IExtractor import IExtractor
 import app.services.extraction.util.encryption as encryption
@@ -21,6 +21,10 @@ class ExtractionPipeline:
 
         encryption_key, encrypted_data = encryption.encrypt_data(removed)
 
+        llm_sanitizers = [s for s in self.sanitizers if getattr(s, "llm_available", False)]
+        llm_available = bool(llm_sanitizers)
+        model_name = getattr(llm_sanitizers[0], "model_name", None) if llm_sanitizers else None
+
         metadata = {
             "regex_removed_items": removed,
             "encrypted_removed_items": encrypted_data,
@@ -31,9 +35,9 @@ class ExtractionPipeline:
                 if len(text) > 0
                 else 0
             ),
-            "llm_used": self.llm_available,
-            "llm_status": "enabled" if self.llm_available else "disabled",
-            "model_name": self.model_name if self.llm_available else None,
+            "llm_used": llm_available,
+            "llm_status": "enabled" if llm_available else "disabled",
+            "model_name": model_name,
         }
 
         return redacted, metadata

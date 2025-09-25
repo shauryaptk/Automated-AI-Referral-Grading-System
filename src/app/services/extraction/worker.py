@@ -21,6 +21,7 @@ extractor_pipeline = ExtractionPipeline(
         OllamaSanitizer(),
     ],
 )
+
 db = SupabaseDB()
 
 

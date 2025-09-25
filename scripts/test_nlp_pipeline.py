@@ -59,14 +59,14 @@ async def test_extraction():
 
     nlp = ExtractionPipeline(
         extractors=[
-            RegexExtractor(),
+            #RegexExtractor(),
         ],
         sanitizers=[
             NLPSanitizer(),
-            OllamaSanitizer(),
+            #OllamaSanitizer(),
         ],
     )
-    output, output_2 = nlp.run(SAMPLE_REFERRAL_TEXT)
+    output, output_2 = await nlp.run(SAMPLE_REFERRAL_TEXT)
 
     print(output)
     print(output_2)
