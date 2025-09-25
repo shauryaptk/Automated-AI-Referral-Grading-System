@@ -276,8 +276,8 @@ class SensitiveDataExtractor:
             flush=True,
         )
 
-        # Step 2: LLM-based sanitization (now synchronous for consistency)
-        final_sanitized = self.llm_sanitize(regex_sanitized)
+        # Step 2: LLM-based sanitization (now asynchronous for consistency)
+        final_sanitized = await self.llm_sanitize(regex_sanitized)
         print(f"{tag} Sanitization pipeline complete (regex + LLM mode)", flush=True)
 
         # Step 3: Encrypt the removed items for secure storage
