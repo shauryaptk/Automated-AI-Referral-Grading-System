@@ -22,29 +22,29 @@ The service uses comprehensive regex patterns to identify and remove:
 - **NZMC Numbers**: Medical Council registration numbers
 - **Medical Centre Names**: Healthcare facility names
 
-### LLM-based Secondary Sanitization (Placeholder)
+### LLM-based Secondary Sanitization
 
-A secondary LLM-based sanitization step is planned but currently disabled. When implemented with a local LLM, it will catch:
+A secondary LLM-based sanitization step provides additional PII removal using template-based prompts. This catches:
 
 - Names that didn't match regex patterns
 - Contextual PII that requires understanding
 - Location names that could identify patients
 - Any remaining sensitive information
 
-**Current Status**: Disabled - using regex-only sanitization
+**Current Status**: Active - uses HTTP requests to Ollama with `data_sanitization.txt` template
 
 ## Data Flow
 
 ```text
-Referral Text → Regex Sanitization → [LLM Placeholder] → Sanitized Output
+Referral Text → Regex Sanitization → LLM Sanitization → Sanitized Output
 ```
 
 ## Configuration
 
 ### Environment Variables
 
-- `LLM_ENDPOINT`: Future endpoint for local LLM (not yet implemented)
-- `LLM_MODEL`: Future model specification for local LLM (not yet implemented)
+- `DEEPSEEK_MODEL`: Ollama model name (e.g."qwen2.5:3b")
+- Configuration managed via centralized settings in `app.common.settings`
 
 ### Queue Configuration
 
