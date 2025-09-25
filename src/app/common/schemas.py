@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Optional, List, Union
 
 class ReferralPayload(BaseModel):
     ref_id: str
@@ -21,7 +21,7 @@ class ExtractedPayload(BaseModel):
     extracted_metadata: dict  # Any metadata extracted during processing
     ruleset_id: Optional[str] = None  # Optional ruleset for enhanced processing
 
-    validation_status: str = "complete"  # "complete" or "incomplete"
+    validation_status: str = "ready_for_grading"  # Default status for extracted data ready for grading
 
 class MissingFieldsPayload(BaseModel):
     ref_id: str
@@ -41,8 +41,14 @@ class GradedPayload(BaseModel):
     priority_grade: Optional[str] = None  # P1-P3 or N/A
     total_score: Optional[int] = None
     reasoning: Optional[str] = None
-    criteria_analysis: Optional[str] = None
+    criteria_analysis: Optional[dict] = None
     missing_information: Optional[str] = None  # Present if declined due to missing info
 
 class ReportPayload(BaseModel):
     ref_id: str
+    report_type: str  # "graded_referral" or "missing_fields_report"
+    processed_at: str
+    status: str = "completed"
+
+# Union type for reporting worker polymorphic input handling
+ReportingInputPayload = Union[GradedPayload, MissingFieldsPayload]
