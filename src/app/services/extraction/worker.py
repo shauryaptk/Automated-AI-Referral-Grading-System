@@ -17,7 +17,7 @@ extractor_pipeline = ExtractionPipeline(
         RegexExtractor(),
     ],
     sanitizers=[
-        NLPSanitizer(),
+        #NLPSanitizer(),
         OllamaSanitizer(),
     ],
 )
