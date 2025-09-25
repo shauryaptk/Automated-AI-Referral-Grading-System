@@ -340,12 +340,17 @@ class ElectronApp {
         return { success: false, error: "Invalid recipient email address" };
       }
 
+      const logoUrl = "https://i.imgur.com/lc1Xx1a.png"
       // Build content
       const text = this.formatEmailContent(results, message);
       const html = text
         .split("\n")
         .map((line) => `<p>${line.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`)
-        .join("");
+        .join("") + `
+        <br>
+        <div style="width:100%;text-align:center;margin-top:32px;">
+          <img src="${logoUrl}" alt="Health New Zealand" style="width:100%;max-width:600px;height:auto;display:block;margin:0 auto;border-radius:8px;"/>
+        </div>`;
 
       // Require API key
       const apiKey = process.env.RESEND_API_KEY;
@@ -371,8 +376,8 @@ class ElectronApp {
 
         console.log("Resend response:", response);
 
-        if (response?.id) {
-          return { success: true, messageId: response.id };
+        if (response?.data?.id) {
+          return { success: true, messageId: response.data.id };
         }
         const errMsg = response?.error?.message || "Unknown error from Resend";
         return { success: false, error: errMsg };
