@@ -86,6 +86,8 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
+    volumes:
+      - ./tests:/app/tests
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -118,6 +120,7 @@ services:
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
     volumes:
       - ./output:/app/output
+      - ./tests:/app/tests
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -146,6 +149,8 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
+    volumes:
+      - ./tests:/app/tests
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -175,6 +180,8 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       AMQP_URL: ${AMQP_URL}
+    volumes:
+      - ./tests:/app/tests
     ports:
       - "8000:8000"
     depends_on:
@@ -200,6 +207,7 @@ services:
       reporting:
         condition: service_healthy
     command: sh -c 'echo Services are initialized!'
+
 volumes:
   grafana-data:
   ollama_models:

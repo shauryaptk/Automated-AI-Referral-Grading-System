@@ -20,9 +20,17 @@ dependencies = [
     "uvicorn>=0.30.6",
     "python-multipart>=0.0.9",
     "supabase",
+    "pytest"
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8.4.1",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=7.0.0",
+    "pytest-mock>=3.10.0", 
+    "pytest-cov>=4.0.0",
 ]

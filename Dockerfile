@@ -8,11 +8,15 @@ COPY pyproject.toml README.md /app/
 
 RUN uv pip install --system -e .
 
+RUN uv pip install --system pytest pytest-mock pytest-cov
+
 COPY ./src /app/src
 
 COPY ./scripts /app/scripts
 
 COPY "./referral-data" "/app/referral-data"
+
+COPY ./tests /app/tests
 
 RUN mkdir -p /app/output
 

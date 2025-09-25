@@ -86,6 +86,12 @@ curl -N http://localhost:8000/referrals/<ref_id>/events
 
 Healthcheck: `GET /health`
 
+### Tests
+Test can be run using the command below when the containers are running
+```
+docker compose exec extraction uv run pytest tests/test_db.py
+```
+
 ### Monitoring
 
 You can monitor the status of RabbitMQ queues through the Grafana dashboard exposed at http://localhost:3000.
