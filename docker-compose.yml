@@ -46,23 +46,11 @@ services:
       - ollama_models:/root/.ollama
     environment:
       - OLLAMA_HOST=0.0.0.0
-      # Conservative GPU settings for longevity
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
       - OLLAMA_MAX_LOADED_MODELS=1 # Keep memory usage low
-      - OLLAMA_GPU_LAYERS=20 # Only use GPU for 20 layers (partial offload)
-      - OLLAMA_KEEP_ALIVE=5m # Unload models after 5min to save GPU memory
-      - OLLAMA_CPU_FALLBACK=true # Enable automatic CPU fallback
-      - OLLAMA_LOW_VRAM=true # Optimize for lower VRAM usage
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
+      - OLLAMA_KEEP_ALIVE=5m # Unload models after 5min to save memory
     restart: unless-stopped
     healthcheck:
+      test: ["CMD", "ollama", "list"]
       interval: 30s
       timeout: 10s
       retries: 5
