@@ -131,16 +131,92 @@ class GeminiClient(BaseLLMClient):
             if messages and messages[-1]["role"] != "user":
                 conversation += f"User: {messages[-1].get('content', '')}\n"
 
-            # Generate response
-            response = self.client.generate_content(conversation)
+            print(f"[DEBUG] Gemini prompt length: {len(conversation)} characters")
 
-            # Extract text from response
+            # Debug: Log the first part of the conversation to see what's being sent
+            prompt_preview = conversation[:500].replace("\n", "\\n")
+            print(
+                f"[DEBUG] Prompt preview (first 500 chars): {prompt_preview}...",
+                flush=True,
+            )
+
+            # Generate response with timeout and debugging
+            import time
+
+            start_time = time.time()
+
+            # Use async generate_content if available, fallback to sync
+            if hasattr(self.client, "generate_content_async"):
+                response = await self.client.generate_content_async(
+                    conversation,
+                    generation_config=genai.types.GenerationConfig(
+                        temperature=0.2,
+                        max_output_tokens=2048,
+                        top_p=0.8,
+                    ),
+                )
+            else:
+                response = self.client.generate_content(
+                    conversation,
+                    generation_config=genai.types.GenerationConfig(
+                        temperature=0.2,
+                        max_output_tokens=2048,
+                        top_p=0.8,
+                    ),
+                )
+
+            end_time = time.time()
+            print(f"[DEBUG] Gemini API call took: {end_time - start_time:.2f} seconds")
+
+            # Extract text from response - check for candidates first
+            if hasattr(response, "candidates") and response.candidates:
+                candidate = response.candidates[0]
+
+                # Check finish reason first
+                if hasattr(candidate, "finish_reason"):
+                    finish_reason = candidate.finish_reason
+                    if finish_reason == 2:  # SAFETY - request blocked
+                        print(
+                            f"[WARNING] Gemini API blocked request due to safety filters (finish_reason={finish_reason})",
+                            flush=True,
+                        )
+                        raise RuntimeError(
+                            "Request blocked by Gemini safety filters. This is legitimate medical document processing."
+                        )
+                    elif finish_reason == 1:  # STOP - generation completed
+                        if hasattr(candidate, "content") and candidate.content:
+                            if (
+                                hasattr(candidate.content, "parts")
+                                and candidate.content.parts
+                            ):
+                                return candidate.content.parts[0].text.strip()
+                            else:
+                                print(
+                                    f"[WARNING] Candidate has no parts in content: {candidate.content}",
+                                    flush=True,
+                                )
+                                return ""
+                        else:
+                            print("[WARNING] Candidate has no content", flush=True)
+                            return ""
+                    else:
+                        print(
+                            f"[WARNING] Unexpected finish_reason={finish_reason}: {candidate}",
+                            flush=True,
+                        )
+                        return ""
+
+            # Fallback: try old response format
             if hasattr(response, "text"):
                 return response.text.strip()
             elif hasattr(response, "parts") and response.parts:
                 return response.parts[0].text.strip()
             else:
-                return str(response).strip()
+                print(
+                    f"[ERROR] No valid content found in Gemini response: {response}",
+                    flush=True,
+                )
+                return ""
 
         except Exception as e:
             raise RuntimeError(f"Error generating response from cloud LLM: {e}")

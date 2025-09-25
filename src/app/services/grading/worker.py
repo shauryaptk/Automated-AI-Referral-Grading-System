@@ -282,19 +282,83 @@ async def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = ""
             f"{tag} Processing with {provider.value} LLM using model: {settings.gemini_model if provider == LLMProvider.CLOUD else settings.ollama_model}",
             flush=True,
         )
-
-        # Generate response using the appropriate provider
-        response = await llm_service.generate_response(
-            messages=[{"role": "user", "content": enhanced_prompt}],
-            provider=provider,
-            options={
-                "num_predict": 1024,
-                "temperature": 0.2,
-                "repeat_penalty": 1.1,
-            },
+        print(
+            f"{tag} Enhanced prompt length: {len(enhanced_prompt)} characters",
+            flush=True,
         )
 
-        return response.strip()
+        # Debug: Log the first part of the prompt
+        prompt_preview = enhanced_prompt[:500].replace("\n", "\\n")
+        print(
+            f"{tag} Prompt preview (first 500 chars): {prompt_preview}...", flush=True
+        )
+
+        import time
+
+        start_time = time.time()
+
+        # Generate response using the appropriate provider
+        try:
+            response = await llm_service.generate_response(
+                messages=[{"role": "user", "content": enhanced_prompt}],
+                provider=provider,
+                options={
+                    "num_predict": 1024,
+                    "temperature": 0.2,
+                    "repeat_penalty": 1.1,
+                    "top_p": 0.8,
+                    "num_ctx": settings.ollama_context_length,
+                },
+            )
+
+            total_time = time.time() - start_time
+            print(f"{tag} LLM grading took: {total_time:.2f} seconds", flush=True)
+
+            return response.strip()
+
+        except Exception as e:
+            error_msg = str(e)
+            total_time = time.time() - start_time
+
+            # Check if this is a safety rejection from cloud LLM
+            if (
+                "safety filters" in error_msg.lower()
+                or "finish_reason" in error_msg.lower()
+            ) and provider == LLMProvider.CLOUD:
+                print(
+                    f"{tag} Cloud LLM rejected request due to safety filters. Trying local LLM fallback...",
+                    flush=True,
+                )
+
+                # Try local LLM as fallback
+                try:
+                    print(
+                        f"{tag} Attempting grading with local LLM as fallback...",
+                        flush=True,
+                    )
+                    response = await llm_service.generate_response(
+                        messages=[{"role": "user", "content": enhanced_prompt}],
+                        provider=LLMProvider.LOCAL,
+                        options={
+                            "num_predict": 1024,
+                            "temperature": 0.2,
+                            "repeat_penalty": 1.1,
+                            "top_p": 0.8,
+                            "num_ctx": settings.ollama_context_length,
+                        },
+                    )
+
+                    print(f"{tag} Local LLM fallback successful", flush=True)
+                    return response.strip()
+
+                except Exception as fallback_e:
+                    print(
+                        f"{tag} Local LLM fallback also failed: {fallback_e}.",
+                        flush=True,
+                    )
+                    return f"Error during {provider.value} LLM processing: {e}. Fallback also failed: {fallback_e}"
+
+            return f"Error during {provider.value} LLM processing: {e}"
 
     except Exception as e:
         return f"Error during {provider.value} LLM processing: {e}"
