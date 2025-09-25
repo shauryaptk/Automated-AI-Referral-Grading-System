@@ -1,13 +1,14 @@
 import asyncio
+import json
 import os
 import re
+import requests
 from typing import Dict, Any, Tuple, List
 import app.services.extraction.encryption as encryption
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
 from app.prompts.manager import render_prompt
-from typing import Tuple, List
 from app.logger.db import SupabaseDB
 from app.services.extraction.llm_service import (
     get_llm_service,
@@ -180,17 +181,7 @@ class SensitiveDataExtractor:
 
             sanitized_text = response.strip()
 
-            # Debug: print raw output (truncated) for diagnosis
-            try:
-                preview = sanitized_text[:800].replace("\n", "\\n")
-                print(
-                    f"{tag} RAW LLM sanitize output (first 800 chars): {preview}",
-                    flush=True,
-                )
-            except Exception:
-                pass
-
-            # Prefer explicit markers if present
+            # Apply post-processing to clean up LLM response
             marker_match = re.search(
                 r"<<<SANITIZED>>>\s*(.*?)\s*<<<END>>>",
                 sanitized_text,
@@ -212,10 +203,14 @@ class SensitiveDataExtractor:
                 f"{tag} LLM sanitization complete using {self.preferred_provider.value} LLM in {total_time:.2f}s",
                 flush=True,
             )
-            # Uncomment to debug think blocks if needed
-            # print(f"{tag} LLM think blocks (if any): {thinkblocks}", flush=True)
             return sanitized_text
 
+        except requests.RequestException as e:
+            print(f"{tag} HTTP request error during LLM sanitization: {e}", flush=True)
+            return text
+        except json.JSONDecodeError as e:
+            print(f"{tag} JSON decode error during LLM sanitization: {e}", flush=True)
+            return text
         except Exception as e:
             total_time = time.time() - start_time
             error_msg = str(e)
@@ -249,16 +244,8 @@ class SensitiveDataExtractor:
                     print(f"{tag} Local LLM fallback successful", flush=True)
 
                     # Apply post-processing
-                    marker_match = re.search(
-                        r"<<<SANITIZED>>>\s*(.*?)\s*<<<END>>>",
-                        sanitized_text,
-                        flags=re.DOTALL | re.IGNORECASE,
-                    )
-                    if marker_match:
-                        sanitized_text = marker_match.group(1).strip()
-                    else:
-                        sanitized_text, thinkblocks = split_think(sanitized_text)
-                        sanitized_text = strip_leading_commentary(sanitized_text)
+                    sanitized_text, thinkblocks = split_think(sanitized_text)
+                    sanitized_text = strip_leading_commentary(sanitized_text)
 
                     print(
                         f"{tag} LLM sanitization complete using local LLM fallback in {total_time:.2f}s",
@@ -289,8 +276,8 @@ class SensitiveDataExtractor:
             flush=True,
         )
 
-        # Step 2: LLM-based sanitization
-        final_sanitized = await self.llm_sanitize(regex_sanitized)
+        # Step 2: LLM-based sanitization (now synchronous for consistency)
+        final_sanitized = self.llm_sanitize(regex_sanitized)
         print(f"{tag} Sanitization pipeline complete (regex + LLM mode)", flush=True)
 
         # Step 3: Encrypt the removed items for secure storage
