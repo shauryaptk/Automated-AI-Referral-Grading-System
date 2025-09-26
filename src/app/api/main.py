@@ -20,7 +20,7 @@ from starlette.responses import StreamingResponse
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload
 from app.logger.db import SupabaseDB
-from app.services.extraction.pdf_processing import extract_pdf_text
+from app.services.extraction.util.pdf_processing import extract_pdf_text
 
 app = FastAPI(title="Referral Processing API")
 

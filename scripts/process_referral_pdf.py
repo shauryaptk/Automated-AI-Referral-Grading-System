@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload
-from app.services.extraction.pdf_processing import extract_pdf_text
+from app.services.extraction.util.pdf_processing import extract_pdf_text
 from app.logger.db import SupabaseDB
 
 
