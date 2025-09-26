@@ -12,7 +12,7 @@ from app.common.base_worker import BaseWorker
 from app.rulesets.prompt_enhancer import get_enhanced_prompt
 from app.prompts.manager import load_prompt_template
 from app.logger.db import SupabaseDB
-from app.services.extraction.llm_service import get_llm_service, LLMProvider
+from app.common.llm_service import get_llm_service, LLMProvider
 
 tag = "[Grading]"
 

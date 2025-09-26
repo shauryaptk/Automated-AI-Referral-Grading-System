@@ -3,17 +3,12 @@ from app.common.bus import Bus, settings
 from app.common.schemas import ReferralPayload, ExtractedPayload
 from app.common.base_worker import BaseWorker
 from app.logger.db import SupabaseDB
-from app.services.extraction.llm_service import (
-    get_llm_service,
-    LLMProvider,
-    split_think,
-    strip_leading_commentary,
-)
 
 from app.services.extraction.extraction_pipeline import ExtractionPipeline
 from app.services.extraction.extractors.regex_extractor import RegexExtractor
 from app.services.extraction.sanitizers.llm_sanitizer import OllamaSanitizer
 from app.services.extraction.sanitizers.nlp_sanitizer import NLPSanitizer
+from app.services.extraction.sanitizers.new_llm_sanitizer import LLMSanitizer
 
 tag = "[Extraction]"
 # Global extractor instance
@@ -23,12 +18,12 @@ extractor_pipeline = ExtractionPipeline(
     ],
     sanitizers=[
         #NLPSanitizer(),
-        OllamaSanitizer(),
+        #OllamaSanitizer(),
+        LLMSanitizer(),
     ],
 )
 
 db = SupabaseDB()
-
 
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
