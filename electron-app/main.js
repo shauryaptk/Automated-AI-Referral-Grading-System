@@ -360,7 +360,7 @@ class ElectronApp {
       }
 
       // Sender
-      const from = process.env.EMAIL_FROM || "Acme <onboarding@resend.dev>";
+      const from = process.env.EMAIL_FROM || "referral-grades <noreply@tikstock.live>";
 
       try {
         const resend = new Resend(apiKey);
