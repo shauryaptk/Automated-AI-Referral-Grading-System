@@ -1,0 +1,44 @@
+import React from 'react';
+
+const StepTimeline = ({ stepOrder, stepTimers, getStepDuration, getTotalElapsed }) => {
+  // Map step keys to display labels to match the old implementation
+  const stepLabels = {
+    "queued": "Queued",
+    "received": "Received", 
+    "sanitizing": "Sanitizing",
+    "sanitized": "Sanitized",
+    "grading_started": "Grading Started", 
+    "grading_completed": "Grading Completed",
+    "reporting_started": "Reporting Started",
+    "reporting_completed": "Reporting Completed", 
+    "completed": "Completed",
+  };
+
+  return (
+    <div className="summary-card">
+      <h4>Pipeline Steps</h4>
+      <div>
+        {stepOrder.map(step => {
+          const timer = stepTimers[step];
+          if (!timer) return null;
+          
+          return (
+            <div key={step} className="summary-item">
+              <span className="summary-label">
+                {stepLabels[step] || step}
+              </span>
+              <span className="summary-value">
+                {getStepDuration(step)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ marginTop: "0.75rem", textAlign: "right" }}>
+        <small>Total elapsed: <strong>{getTotalElapsed()}</strong></small>
+      </div>
+    </div>
+  );
+};
+
+export default StepTimeline;

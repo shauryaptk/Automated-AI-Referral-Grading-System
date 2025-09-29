@@ -1,10 +1,14 @@
 const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
+try {
+  require("dotenv").config({ path: path.resolve(__dirname, "..", ".env") });
+} catch (_) {}
 const fs = require("fs");
 const { spawn } = require("child_process");
 const express = require("express");
 const FormData = require("form-data");
 const http = require("http");
+const { Resend } = require("resend");
 
 class ElectronApp {
   constructor() {
@@ -326,6 +330,60 @@ class ElectronApp {
         return { success: false, error: error.message };
       }
     });
+
+    // Handle email sending
+    ipcMain.handle("send-email", async (event, emailData) => {
+      const { to, subject, message, results } = emailData || {};
+
+      // Basic validation
+      if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+        return { success: false, error: "Invalid recipient email address" };
+      }
+
+      // Build content
+      const text = this.formatEmailContent(results, message);
+      const html = text
+        .split("\n")
+        .map((line) => `<p>${line.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`)
+        .join("");
+
+      // Require API key
+      const apiKey = process.env.RESEND_API_KEY;
+      if (!apiKey) {
+        console.error("Resend: Missing RESEND_API_KEY env var");
+        return { success: false, error: "Server missing RESEND_API_KEY" };
+      }
+
+      // Sender
+      const from = process.env.EMAIL_FROM || "Acme <onboarding@resend.dev>";
+
+      try {
+        const resend = new Resend(apiKey);
+
+        console.log("Sending email via Resend →", { to, from, subject });
+        const response = await resend.emails.send({
+          from,
+          to: [to],
+          subject,
+          text,
+          html,
+        });
+
+        console.log("Resend response:", response);
+
+        if (response?.id) {
+          return { success: true, messageId: response.id };
+        }
+        const errMsg = response?.error?.message || "Unknown error from Resend";
+        return { success: false, error: errMsg };
+      } catch (err) {
+        console.error("Resend send error:", err);
+        if (String(err?.message || "").includes("Cannot find module 'resend'")) {
+          return { success: false, error: "Resend SDK not installed. Run: npm i resend" };
+        }
+        return { success: false, error: err.message || String(err) };
+      }
+    });
   }
 
   parsePythonOutput(stdout, stderr) {
@@ -443,6 +501,149 @@ class ElectronApp {
     };
 
     return processedData;
+  }
+
+  formatEmailContent(results, additionalMessage) {
+    const { referralId, finalResults } = results;
+    
+    // Parse grading results and format as plain text
+    let gradingInfo = "No grading information available";
+    if (finalResults && finalResults.grading) {
+      try {
+        const extracted = this.extractJsonFromText(finalResults.grading) || finalResults.grading;
+        const gradingData = JSON.parse(extracted);
+        
+        // Format eligibility with clear status
+        const eligibility = gradingData.eligibility_grade || "Unknown";
+        const eligibilityStatus = this.getEligibilityStatus(eligibility);
+        
+        // Format priority with clear level
+        const priority = gradingData.priority_grade || "Unknown";
+        const priorityLevel = this.getPriorityLevel(priority);
+        
+        // Format reasoning with proper line breaks
+        const reasoning = gradingData.reasoning || "No reasoning provided";
+        const formattedReasoning = reasoning.replace(/\n/g, '\n   ');
+        
+        gradingInfo = `
+ELIGIBILITY DECISION: ${eligibilityStatus}
+PRIORITY LEVEL: ${priorityLevel}
+
+CLINICAL REASONING:
+   ${formattedReasoning}
+
+${gradingData.criteria_analysis ? `CRITERIA ANALYSIS:
+   ${gradingData.criteria_analysis.replace(/\n/g, '\n   ')}` : ''}
+
+${gradingData.missing_information ? `MISSING INFORMATION:
+   ${gradingData.missing_information.replace(/\n/g, '\n   ')}` : ''}
+        `.trim();
+      } catch (e) {
+        // If JSON parsing fails, try extracting and parsing again; otherwise format raw
+        try {
+          const cleaned = this.stripCodeFences(finalResults.grading);
+          const extracted = this.extractJsonFromText(cleaned) || cleaned;
+          const parsed = JSON.parse(extracted);
+          const eligibility = parsed.eligibility_grade || "Unknown";
+          const eligibilityStatus = this.getEligibilityStatus(eligibility);
+          const priorityLevel = this.getPriorityLevel(parsed.priority_grade || "Unknown");
+          const formattedReasoning = (parsed.reasoning || "No reasoning provided").replace(/\n/g, '\n   ');
+          gradingInfo = `
+ELIGIBILITY DECISION: ${eligibilityStatus}
+PRIORITY LEVEL: ${priorityLevel}
+
+CLINICAL REASONING:
+   ${formattedReasoning}
+
+${parsed.criteria_analysis ? `CRITERIA ANALYSIS:\n   ${parsed.criteria_analysis.replace(/\n/g, '\n   ')}` : ''}
+
+${parsed.missing_information ? `MISSING INFORMATION:\n   ${parsed.missing_information.replace(/\n/g, '\n   ')}` : ''}
+          `.trim();
+        } catch (_) {
+          gradingInfo = this.formatRawGradingContent(finalResults.grading);
+        }
+      }
+    }
+    
+    return `
+REFERRAL GRADING RESULTS
+========================
+
+Referral ID: ${referralId}
+Processed: ${new Date().toLocaleString()}
+
+${gradingInfo}
+
+${additionalMessage ? `\nADDITIONAL NOTES:\n${additionalMessage}` : ''}
+
+---
+This email was generated by the Referral Grading System.
+    `.trim();
+  }
+
+  getEligibilityStatus(eligibility) {
+    const statusMap = {
+      'Accept': '✅ ACCEPTED',
+      'Decline': '❌ DECLINED', 
+      'Manual Review': '⚠️ MANUAL REVIEW REQUIRED'
+    };
+    return statusMap[eligibility] || `❓ ${eligibility.toUpperCase()}`;
+  }
+
+  getPriorityLevel(priority) {
+    if (!priority) return '⚪ NOT APPLICABLE';
+    const normalized = String(priority)
+      .replace(/_/g, ' ')
+      .replace(/-/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    if (normalized.includes('p1')) return '🔴 PRIORITY 1 - URGENT';
+    if (normalized.includes('p2')) return '🟡 PRIORITY 2 - SEMI-URGENT';
+    if (normalized.includes('p3')) return '🟢 PRIORITY 3 - ROUTINE';
+    if (normalized === 'n/a' || normalized === 'na' || normalized === 'not applicable') return '⚪ NOT APPLICABLE';
+    return `❓ ${priority.toString().toUpperCase()}`;
+  }
+
+  formatRawGradingContent(rawContent) {
+    // If we can't parse as JSON, try to extract key information from raw text
+    const cleaned = this.stripCodeFences(rawContent);
+    const lines = cleaned.split('\n').filter(line => line.trim());
+    let formatted = '';
+    
+    lines.forEach((line, index) => {
+      if (line.trim()) {
+        formatted += `${line.trim()}\n`;
+      }
+    });
+    
+    return formatted.trim();
+  }
+
+  stripCodeFences(text) {
+    if (!text) return '';
+    // Remove triple backtick fences and optional language hint
+    return String(text)
+      .replace(/```\s*json\s*/gi, '')
+      .replace(/```/g, '')
+      .trim();
+  }
+
+  extractJsonFromText(text) {
+    if (!text) return null;
+    const str = String(text);
+    // Try code-fenced JSON first
+    const fenceMatch = str.match(/```\s*json\s*([\s\S]*?)```/i) || str.match(/```([\s\S]*?)```/);
+    if (fenceMatch && fenceMatch[1]) {
+      return fenceMatch[1].trim();
+    }
+    // Fallback: find first { ... last }
+    const firstBrace = str.indexOf('{');
+    const lastBrace = str.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+      return str.slice(firstBrace, lastBrace + 1);
+    }
+    return null;
   }
 
   setupExpressServer() {
