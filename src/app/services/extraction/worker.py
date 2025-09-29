@@ -8,9 +8,9 @@ from app.services.extraction.extraction_pipeline import ExtractionPipeline
 from app.services.extraction.extractors.regex_extractor import RegexExtractor
 from app.services.extraction.sanitizers.llm_sanitizer import OllamaSanitizer
 from app.services.extraction.sanitizers.nlp_sanitizer import NLPSanitizer
+from app.services.extraction.sanitizers.new_llm_sanitizer import LLMSanitizer
 
 tag = "[Extraction]"
-
 # Global extractor instance
 extractor_pipeline = ExtractionPipeline(
     extractors=[
@@ -18,15 +18,16 @@ extractor_pipeline = ExtractionPipeline(
     ],
     sanitizers=[
         #NLPSanitizer(),
-        OllamaSanitizer(),
+        #OllamaSanitizer(),
+        LLMSanitizer(),
     ],
 )
 
 db = SupabaseDB()
 
-
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
+
     # Log entry and emit received event
     try:
         db.enter_service(tag, data.ref_id)
@@ -76,28 +77,31 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
             metadata = {"sanitization_error": str(e)}
     else:
         print(f"{tag} No raw content to process for referral {data.ref_id}", flush=True)
-    
+
     # Step 2: Create extracted payload for LLM processing
     extracted_payload = ExtractedPayload(
         ref_id=data.ref_id,
         sanitized_content=sanitized_content,
         extracted_metadata=metadata,
         ruleset_id=data.ruleset_id,
-        validation_status="ready_for_grading"
+        validation_status="ready_for_grading",
     )
-    
+
     # Step 3: Send to grading service - LLM will handle missing field detection intelligently
     print(f"{tag} Sending referral {data.ref_id} to grading service", flush=True)
-    
+
     # Record extraction in database
     db.record_extraction(data.ref_id, extracted_payload.sanitized_content)
-    
+
     # Send to grading service where intelligent missing field detection occurs
     await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
-    
+
     db.leaving_service(tag, data.ref_id)
-    
-def main():
+
+
+async def main():
+    # Extractor pipeline is already initialized as a global instance
+
     worker = BaseWorker(
         bus_class=Bus,
         queue_name=settings.q_referral,
@@ -105,8 +109,8 @@ def main():
         handler=handle_referral,
         tag=tag,
     )
-    asyncio.run(worker.run())
+    await worker.run()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
