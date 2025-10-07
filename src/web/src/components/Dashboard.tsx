@@ -786,10 +786,10 @@ const Dashboard: React.FC = () => {
           <div className="border-b border-gray-200">
             <nav className="-mb-px flex">
               {[
-                { id: "overview", name: "Overview", icon: Activity, hidden: true },
-                { id: "requests", name: "Requests", icon: FileText, hidden: false },
-                { id: "extraction", name: "Extraction Logs", icon: Database, hidden: true },
                 { id: "grading", name: "Grading Logs", icon: Brain, hidden: false },
+                { id: "requests", name: "Requests", icon: FileText, hidden: false },
+                { id: "overview", name: "Overview", icon: Activity, hidden: true },
+                { id: "extraction", name: "Extraction Logs", icon: Database, hidden: true },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
