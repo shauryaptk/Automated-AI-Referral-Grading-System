@@ -2116,76 +2116,83 @@ const Dashboard: React.FC = () => {
                         description="Metrics will populate once referrals have been processed by the grading service."
                       />
                     )}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className={PANEL_LAYOUT_CLASS}>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                          Total referrals processed
-                        </p>
-                        <p className="mt-2 text-2xl font-bold text-gray-900">
-                          {gradingAnalytics.total}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          Last updated {format(new Date(), "d MMM, yyyy")}
-                        </p>
-                      </div>
-                      <div className={PANEL_LAYOUT_CLASS}>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                          Urgent Referral
-                        </p>
-                        <p className="mt-2 text-2xl font-bold text-red-600">
-                          {gradingAnalytics.total > 0
-                            ? ((gradingAnalytics.priorityCounts.P1 / gradingAnalytics.total) * 100).toFixed(1)
-                            : "0.0"}
-                          %
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {gradingAnalytics.priorityCounts.P1} referrals marked P1
-                        </p>
-                      </div>
-                      <div className={PANEL_LAYOUT_CLASS}>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                          Manual assessments
-                        </p>
-                        <p className="mt-2 text-2xl font-bold text-amber-600">
-                          {gradingAnalytics.manualReferrals.length}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {(gradingAnalytics.manualReviewRate * 100).toFixed(1)}% of graded referrals
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className={PANEL_LAYOUT_CLASS}>
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4 text-left">
-                        Priority distribution
-                      </h3>
-                      <div className="space-y-3">
-                        {[
-                          { label: "P1 - Urgent", value: gradingAnalytics.priorityCounts.P1, classes: "bg-red-500" },
-                          { label: "P2 - Semi-urgent", value: gradingAnalytics.priorityCounts.P2, classes: "bg-yellow-500" },
-                          { label: "P3 - Routine", value: gradingAnalytics.priorityCounts.P3, classes: "bg-green-500" },
-                          { label: "Other / Unknown", value: gradingAnalytics.priorityCounts.Other, classes: "bg-gray-400" },
-                        ].map((item) => {
-                          const total = gradingAnalytics.total || 1;
-                          const percentage = ((item.value / total) * 100).toFixed(1);
-                          return (
-                            <div key={item.label} className="space-y-1">
-                              <div className="flex items-center justify-between text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                                <span>{item.label}</span>
-                                <span>{percentage}%</span>
-                              </div>
-                              <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
-                                <div
-                                  className={`h-full ${item.classes}`}
-                                  style={{ width: `${Math.min(100, (item.value / total) * 100)}%` }}
-                                />
-                              </div>
+                    
+                    {/* Main layout */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      {/* Stats stacked vertically in single panel */}
+                      <div className="lg:col-span-1">
+                        <div className={PANEL_LAYOUT_CLASS}>
+                          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                            Key Metrics
+                          </h3>
+                          <div className="space-y-3">
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Total referrals processed
+                              </p>
+                              <p className="mt-1 text-xl font-bold text-blue-600">
+                                {gradingAnalytics.total}
+                              </p>
                             </div>
-                          );
-                        })}
+                            
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                P1 - Urgent Referrals
+                              </p>
+                              <p className="mt-1 text-xl font-bold text-red-600">
+                                {gradingAnalytics.total > 0
+                                  ? ((gradingAnalytics.priorityCounts.P1 / gradingAnalytics.total) * 100).toFixed(1)
+                                  : "0.0"}
+                                %
+                              </p>
+                            </div>
+                            
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Manual Grading
+                              </p>
+                              <p className="mt-1 text-xl font-bold text-red-900">
+                                {(gradingAnalytics.manualReviewRate * 100).toFixed(1)}%
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Priority Distribution with Lines */}
+                      <div className="lg:col-span-2">
+                        <div className={PANEL_LAYOUT_CLASS}>
+                          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                            Priority Distribution
+                          </h3>
+                          <div className="space-y-4">
+                            {[
+                              { label: "P1 - Urgent", value: gradingAnalytics.priorityCounts.P1, classes: "bg-red-500" },
+                              { label: "P2 - Semi-urgent", value: gradingAnalytics.priorityCounts.P2, classes: "bg-yellow-500" },
+                              { label: "P3 - Routine", value: gradingAnalytics.priorityCounts.P3, classes: "bg-green-500" },
+                              { label: "Other / Unknown", value: gradingAnalytics.priorityCounts.Other, classes: "bg-gray-400" },
+                            ].map((item) => {
+                              const total = gradingAnalytics.total || 1;
+                              const percentage = ((item.value / total) * 100).toFixed(1);
+                              return (
+                                <div key={item.label} className="space-y-1">
+                                  <div className="flex items-center justify-between text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                                    <span>{item.label}</span>
+                                    <span>{percentage}%</span>
+                                  </div>
+                                  <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
+                                    <div
+                                      className={`h-full ${item.classes}`}
+                                      style={{ width: `${Math.min(100, (item.value / total) * 100)}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
                     </div>
-
                     {/* Performance Over Time Chart */}
                     <PerformanceChart 
                       processedGradingLogs={processedGradingLogs} 
