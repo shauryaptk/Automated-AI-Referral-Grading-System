@@ -25,6 +25,7 @@ import type {
 } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import { format } from "date-fns";
+import PerformanceChart from "./PerformanceChart";
 
 interface DashboardStats {
   totalRequests: number;
@@ -2149,7 +2150,7 @@ const Dashboard: React.FC = () => {
                     </div>
 
                     <div className="bg-white border border-gray-200 rounded-lg p-4">
-                      <h3 className="text-sm font-semibold text-gray-900 mb-4">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">
                         Priority distribution
                       </h3>
                       <div className="space-y-3">
@@ -2178,6 +2179,9 @@ const Dashboard: React.FC = () => {
                         })}
                       </div>
                     </div>
+
+                    {/* Performance Over Time Chart */}
+                    <PerformanceChart processedGradingLogs={processedGradingLogs} />
                   </div>
                 )}
               </>
