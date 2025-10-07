@@ -40,7 +40,7 @@ interface ParsedGradingResult {
 
 const Dashboard: React.FC = () => {
   const { user, signOut } = useAuth();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("requests");
   const [stats, setStats] = useState<DashboardStats>({
     totalRequests: 0,
     activeRequests: 0,
@@ -786,21 +786,26 @@ const Dashboard: React.FC = () => {
           <div className="border-b border-gray-200">
             <nav className="-mb-px flex">
               {[
-                { id: "overview", name: "Overview", icon: Activity },
-                { id: "requests", name: "Requests", icon: FileText },
-                { id: "extraction", name: "Extraction Logs", icon: Database },
-                { id: "grading", name: "Grading Logs", icon: Brain },
+                { id: "overview", name: "Overview", icon: Activity, hidden: true },
+                { id: "requests", name: "Requests", icon: FileText, hidden: false },
+                { id: "extraction", name: "Extraction Logs", icon: Database, hidden: true },
+                { id: "grading", name: "Grading Logs", icon: Brain, hidden: false },
               ].map((tab) => {
                 const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                const baseClasses = "flex items-center space-x-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors";
+                const stateClasses = isActive
+                  ? "border-blue-500 text-blue-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300";
+                const hiddenClasses = tab.hidden ? "hidden" : "";
+
                 return (
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center space-x-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                      activeTab === tab.id
-                        ? "border-blue-500 text-blue-600"
-                        : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                    }`}
+                    className={`${baseClasses} ${stateClasses} ${hiddenClasses}`}
+                    aria-hidden={tab.hidden}
+                    tabIndex={tab.hidden ? -1 : 0}
                   >
                     <Icon className="w-4 h-4" />
                     <span>{tab.name}</span>
