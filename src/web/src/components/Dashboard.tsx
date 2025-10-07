@@ -726,6 +726,44 @@ const Dashboard: React.FC = () => {
     setSelectedReferral(null);
   };
 
+  const ReferralTableSkeleton: React.FC<{ rows?: number }> = ({ rows = 6 }) => (
+    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+      <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600 md:[&>span]:flex md:[&>span]:items-center">
+        <span>Timestamp</span>
+        <span>Referral ID</span>
+        <span>Eligibility</span>
+        <span>Priority</span>
+        <span>Grading model</span>
+      </div>
+      <div className="divide-y divide-gray-200">
+        {Array.from({ length: rows }).map((_, index) => (
+          <div
+            key={`referral-skeleton-${index}`}
+            className="grid grid-cols-1 gap-2 px-4 py-3 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4"
+          >
+            <div className="h-3 w-2/3 rounded bg-gray-200 animate-pulse md:w-3/5" />
+            <div className="h-3 w-full rounded bg-gray-200 animate-pulse" />
+            <div className="h-6 w-28 rounded-full bg-gray-200 animate-pulse" />
+            <div className="h-3 w-24 rounded bg-gray-200 animate-pulse" />
+            <div className="h-3 w-1/2 rounded bg-gray-200 animate-pulse" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const EmptyState: React.FC<{
+    title: string;
+    description: string;
+    icon: React.ReactNode;
+  }> = ({ title, description, icon }) => (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
+      <div className="rounded-full bg-white p-3 text-gray-400">{icon}</div>
+      <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+      <p className="max-w-sm text-sm text-gray-500">{description}</p>
+    </div>
+  );
+
   const renderReferralTable = (
     entries: ProcessedGradingLog[],
     emptyMessage: string
@@ -791,6 +829,114 @@ const Dashboard: React.FC = () => {
         </div>
       </div>
     );
+  };
+
+  const renderLoadingState = () => {
+    switch (activeTab) {
+      case "overview":
+        return (
+          <div className="space-y-4">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div
+                key={`overview-skeleton-${index}`}
+                className="flex items-center justify-between rounded-lg bg-gray-50 p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-gray-200 animate-pulse" />
+                  <div className="space-y-2">
+                    <div className="h-3 w-28 rounded bg-gray-200 animate-pulse" />
+                    <div className="h-3 w-20 rounded bg-gray-200 animate-pulse" />
+                  </div>
+                </div>
+                <div className="h-3 w-24 rounded bg-gray-200 animate-pulse" />
+              </div>
+            ))}
+          </div>
+        );
+      case "requests":
+        return (
+          <div className="space-y-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={`request-skeleton-${index}`}
+                className="rounded-lg bg-gray-50 p-4"
+              >
+                <div className="space-y-3 animate-pulse">
+                  <div className="h-4 w-1/3 rounded bg-gray-200" />
+                  <div className="h-3 w-1/4 rounded bg-gray-200" />
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      case "extraction":
+        return (
+          <div className="space-y-4">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={`extraction-skeleton-${index}`}
+                className="rounded-lg bg-gray-50 p-4"
+              >
+                <div className="space-y-3 animate-pulse">
+                  <div className="flex justify-between">
+                    <div className="h-3 w-32 rounded bg-gray-200" />
+                    <div className="h-3 w-24 rounded bg-gray-200" />
+                  </div>
+                  <div className="h-3 w-1/2 rounded bg-gray-200" />
+                  <div className="h-20 w-full rounded bg-gray-200" />
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      case "performance-metrics":
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div
+                  key={`metrics-skeleton-${index}`}
+                  className="rounded-lg border border-gray-200 bg-white p-4"
+                >
+                  <div className="space-y-3 animate-pulse">
+                    <div className="h-3 w-1/2 rounded bg-gray-200" />
+                    <div className="h-8 w-1/3 rounded bg-gray-200" />
+                    <div className="h-3 w-2/3 rounded bg-gray-200" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="rounded-lg border border-gray-200 bg-white p-4">
+              <div className="space-y-3 animate-pulse">
+                <div className="h-4 w-40 rounded bg-gray-200" />
+                <div className="h-3 w-full rounded bg-gray-200" />
+                <div className="h-3 w-3/4 rounded bg-gray-200" />
+                <div className="h-3 w-2/3 rounded bg-gray-200" />
+              </div>
+            </div>
+          </div>
+        );
+      default:
+        return (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-gray-200 bg-white p-4">
+              <div className="grid grid-cols-1 gap-3 animate-pulse md:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div key={`filter-skeleton-${index}`} className="space-y-2">
+                    <div className="h-3 w-24 rounded bg-gray-200" />
+                    <div className="h-9 w-full rounded bg-gray-200" />
+                  </div>
+                ))}
+                <div className="space-y-2">
+                  <div className="h-3 w-24 rounded bg-gray-200" />
+                  <div className="h-9 w-full rounded bg-gray-200" />
+                </div>
+              </div>
+            </div>
+            <ReferralTableSkeleton />
+          </div>
+        );
+    }
   };
 
   const StatCard: React.FC<{
@@ -1193,9 +1339,7 @@ const Dashboard: React.FC = () => {
 
           <div className="p-6">
             {loading ? (
-              <div className="flex justify-center items-center py-12">
-                <RefreshCw className="w-8 h-8 animate-spin text-blue-600" />
-              </div>
+              renderLoadingState()
             ) : (
               <>
                 {activeTab === "overview" && (
@@ -1203,35 +1347,43 @@ const Dashboard: React.FC = () => {
                     <h2 className="text-xl font-semibold text-gray-900">
                       Recent Activity
                     </h2>
-                    <div className="space-y-4">
-                      {microserviceLogs.slice(0, 10).map((log) => (
-                        <div
-                          key={log.id}
-                          className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
-                        >
-                          <div className="flex items-center space-x-3">
-                            {getStatusIcon(log.status)}
-                            <span className="font-medium">
-                              {log.microservice}
-                            </span>
-                            <span
-                              className={`px-2 py-1 rounded-full text-xs ${getStatusColor(
-                                log.status
-                              )}`}
-                            >
-                              {log.status}
-                            </span>
+                    {microserviceLogs.length === 0 ? (
+                      <EmptyState
+                        icon={<Activity className="w-5 h-5" />}
+                        title="No recent activity"
+                        description="When microservices process referrals, their latest events will appear here."
+                      />
+                    ) : (
+                      <div className="space-y-4">
+                        {microserviceLogs.slice(0, 10).map((log) => (
+                          <div
+                            key={log.id}
+                            className="flex items-center justify-between rounded-lg bg-gray-50 p-4"
+                          >
+                            <div className="flex items-center space-x-3">
+                              {getStatusIcon(log.status)}
+                              <span className="font-medium">
+                                {log.microservice}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-1 text-xs ${getStatusColor(
+                                  log.status
+                                )}`}
+                              >
+                                {log.status}
+                              </span>
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              Request: {log.request_id} •{" "}
+                              {format(
+                                new Date(log.created_at),
+                                "MMM dd, HH:mm:ss"
+                              )}
+                            </div>
                           </div>
-                          <div className="text-sm text-gray-500">
-                            Request: {log.request_id} •{" "}
-                            {format(
-                              new Date(log.created_at),
-                              "MMM dd, HH:mm:ss"
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1251,27 +1403,35 @@ const Dashboard: React.FC = () => {
                         <RequestDetails requestId={selectedRequestId} />
                       </div>
                     ) : (
-                      <div className="space-y-2">
-                        {requests.map((request) => (
-                          <div
-                            key={request.id}
-                            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
-                            onClick={() => setSelectedRequestId(request.id)}
-                          >
-                            <div>
-                              <span className="font-medium">
-                                Request {request.id}
-                              </span>
+                      (requests.length === 0 ? (
+                        <EmptyState
+                          icon={<FileText className="w-5 h-5" />}
+                          title="No requests found"
+                          description="When new referrals enter the system, they will appear in this list."
+                        />
+                      ) : (
+                        <div className="space-y-2">
+                          {requests.map((request) => (
+                            <div
+                              key={request.id}
+                              className="flex cursor-pointer items-center justify-between rounded-lg bg-gray-50 p-4 transition-colors hover:bg-gray-100"
+                              onClick={() => setSelectedRequestId(request.id)}
+                            >
+                              <div>
+                                <span className="font-medium">
+                                  Request {request.id}
+                                </span>
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                {format(
+                                  new Date(request.created_at),
+                                  "MMM dd, yyyy HH:mm:ss"
+                                )}
+                              </div>
                             </div>
-                            <div className="text-sm text-gray-500">
-                              {format(
-                                new Date(request.created_at),
-                                "MMM dd, yyyy HH:mm:ss"
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                          ))}
+                        </div>
+                      ))
                     )}
                   </div>
                 )}
@@ -1281,31 +1441,38 @@ const Dashboard: React.FC = () => {
                     <h2 className="text-xl font-semibold text-gray-900">
                       Extraction Logs
                     </h2>
-                    <div className="space-y-4">
-                      {extractionLogs.map((log) => (
-                        <div key={log.id} className="p-4 bg-gray-50 rounded-lg">
-                          <div className="flex justify-between items-center mb-2">
-                            <span className="font-medium">
-                              Request {log.request_id}
-                            </span>
-                            <span className="text-sm text-gray-500">
-                              {format(
-                                new Date(log.created_at),
-                                "MMM dd, yyyy HH:mm:ss"
-                              )}
-                            </span>
+                    {extractionLogs.length === 0 ? (
+                      <EmptyState
+                        icon={<Database className="w-5 h-5" />}
+                        title="No extraction logs yet"
+                        description="Once documents are processed, the cleaned extraction output will be listed here."
+                      />
+                    ) : (
+                      <div className="space-y-4">
+                        {extractionLogs.map((log) => (
+                          <div key={log.id} className="rounded-lg bg-gray-50 p-4">
+                            <div className="mb-2 flex items-center justify-between">
+                              <span className="font-medium">
+                                Request {log.request_id}
+                              </span>
+                              <span className="text-sm text-gray-500">
+                                {format(
+                                  new Date(log.created_at),
+                                  "MMM dd, yyyy HH:mm:ss"
+                                )}
+                              </span>
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              Data length: {log.clean_data?.length || 0} characters
+                            </div>
+                            <div className="mt-2 max-h-32 overflow-y-auto rounded border bg-white p-2 text-xs">
+                              {log.clean_data?.substring(0, 500)}
+                              {(log.clean_data?.length || 0) > 500 && "..."}
+                            </div>
                           </div>
-                          <div className="text-sm text-gray-600">
-                            Data length: {log.clean_data?.length || 0}{" "}
-                            characters
-                          </div>
-                          <div className="mt-2 p-2 bg-white rounded text-xs max-h-32 overflow-y-auto border">
-                            {log.clean_data?.substring(0, 500)}
-                            {(log.clean_data?.length || 0) > 500 && "..."}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1661,6 +1828,13 @@ const Dashboard: React.FC = () => {
                     <h2 className="text-xl font-semibold text-gray-900">
                       Performance Metrics
                     </h2>
+                    {gradingAnalytics.total === 0 && (
+                      <EmptyState
+                        icon={<BarChart className="w-5 h-5" />}
+                        title="No performance data yet"
+                        description="Metrics will populate once referrals have been processed by the grading service."
+                      />
+                    )}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="bg-white border border-gray-200 rounded-lg p-4">
                         <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
