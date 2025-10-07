@@ -14,6 +14,7 @@ import {
   BarChart,
   Check,
   Wrench,
+  X,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import type {
@@ -41,9 +42,16 @@ interface ParsedGradingResult {
   missing_information?: string | object;
 }
 
+interface ProcessedGradingLog {
+  log: GradingLog;
+  parsed: ParsedGradingResult | null;
+  normalizedEligibility: string;
+  normalizedPriority: string;
+}
+
 const Dashboard: React.FC = () => {
   const { user, signOut } = useAuth();
-  const [activeTab, setActiveTab] = useState("grading");
+  const [activeTab, setActiveTab] = useState("all-referrals");
   const [stats, setStats] = useState<DashboardStats>({
     totalRequests: 0,
     activeRequests: 0,
@@ -66,6 +74,7 @@ const Dashboard: React.FC = () => {
   const [gradingSortOrder, setGradingSortOrder] = useState<"newest" | "oldest">(
     "newest"
   );
+  const [selectedReferral, setSelectedReferral] = useState<ProcessedGradingLog | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -326,7 +335,46 @@ const Dashboard: React.FC = () => {
     return "Other";
   };
 
-  const processedGradingLogs = useMemo(
+  const getEligibilityBadgeClasses = (value: string) => {
+    switch (value) {
+      case "Accept":
+        return "bg-green-100 text-green-700";
+      case "Decline":
+        return "bg-red-100 text-red-700";
+      case "Manual Review":
+        return "bg-yellow-100 text-yellow-700";
+      default:
+        return "bg-gray-100 text-gray-700";
+    }
+  };
+
+  const getPriorityBadgeClasses = (value: string) => {
+    switch (value) {
+      case "P1":
+        return "bg-red-100 text-red-700";
+      case "P2":
+        return "bg-yellow-100 text-yellow-700";
+      case "P3":
+        return "bg-green-100 text-green-700";
+      default:
+        return "bg-gray-100 text-gray-700";
+    }
+  };
+
+  const getPriorityDotClass = (value: string) => {
+    switch (value) {
+      case "P1":
+        return "bg-red-500";
+      case "P2":
+        return "bg-yellow-500";
+      case "P3":
+        return "bg-green-500";
+      default:
+        return "bg-gray-400";
+    }
+  };
+
+  const processedGradingLogs = useMemo<ProcessedGradingLog[]>(
     () =>
       gradingLogs.map((log) => {
         const parsed = parseGradingResult(log.output || "");
@@ -342,6 +390,37 @@ const Dashboard: React.FC = () => {
       }),
     [gradingLogs]
   );
+
+  useEffect(() => {
+    if (!selectedReferral) {
+      return undefined;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedReferral(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedReferral]);
+
+  useEffect(() => {
+    if (!selectedReferral) {
+      return;
+    }
+
+    const stillExists = processedGradingLogs.find(
+      (item) => item.log.id === selectedReferral.log.id
+    );
+
+    if (!stillExists) {
+      setSelectedReferral(null);
+    }
+  }, [processedGradingLogs, selectedReferral]);
 
   const filteredGradingLogs = useMemo(() => {
     const query = gradingSearchTerm.trim().toLowerCase();
@@ -416,11 +495,72 @@ const Dashboard: React.FC = () => {
     gradingSortOrder,
   ]);
 
+  const gradingAnalytics = useMemo(() => {
+    const eligibilityCounts = {
+      Accept: 0,
+      Decline: 0,
+      "Manual Review": 0,
+      Other: 0,
+    };
+
+    const priorityCounts = {
+      P1: 0,
+      P2: 0,
+      P3: 0,
+      Other: 0,
+    };
+
+    processedGradingLogs.forEach((entry) => {
+      let eligibilityKey: keyof typeof eligibilityCounts;
+      switch (entry.normalizedEligibility) {
+        case "Accept":
+        case "Decline":
+        case "Manual Review":
+          eligibilityKey = entry.normalizedEligibility as keyof typeof eligibilityCounts;
+          break;
+        default:
+          eligibilityKey = "Other";
+      }
+      eligibilityCounts[eligibilityKey] += 1;
+
+      let priorityKey: keyof typeof priorityCounts;
+      switch (entry.normalizedPriority) {
+        case "P1":
+        case "P2":
+        case "P3":
+          priorityKey = entry.normalizedPriority as keyof typeof priorityCounts;
+          break;
+        default:
+          priorityKey = "Other";
+      }
+      priorityCounts[priorityKey] += 1;
+    });
+
+    const total = processedGradingLogs.length;
+    const manualReferrals = processedGradingLogs.filter(
+      (entry) => entry.normalizedEligibility === "Manual Review"
+    );
+    const acceptanceRate =
+      total > 0 ? eligibilityCounts.Accept / total : 0;
+    const manualReviewRate =
+      total > 0 ? manualReferrals.length / total : 0;
+
+    return {
+      total,
+      eligibilityCounts,
+      priorityCounts,
+      manualReferrals,
+      acceptanceRate,
+      manualReviewRate,
+    };
+  }, [processedGradingLogs]);
+
   const handleResetGradingFilters = () => {
     setGradingSearchTerm("");
     setGradingPriorityFilter("");
     setGradingEligibilityFilter("");
     setGradingSortOrder("newest");
+    setSelectedReferral(null);
   };
 
   const StatCard: React.FC<{
@@ -787,13 +927,13 @@ const Dashboard: React.FC = () => {
         {/* Tabs */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200">
           <div className="border-b border-gray-200">
-            <nav className="-mb-px flex">
+            <nav className="-mb-px flex flex-wrap">
               {[
-                { id: "grading", name: "Grading Logs", icon: Brain, hidden: false },
-                { id: "graded", name: "Graded Referrals", icon: Check, hidden: false },
-                { id: "manual", name: "Manual Referrals", icon: Wrench, hidden: false },
+                { id: "all-referrals", name: "All Referrals", icon: Brain, hidden: false },
+                { id: "graded-referrals", name: "Graded Referrals", icon: Check, hidden: false },
+                { id: "manual-referrals", name: "Manual Referrals", icon: Wrench, hidden: false },
                 { id: "requests", name: "Requests", icon: FileText, hidden: false },
-                { id: "metrics", name: "Performance Metrics", icon: BarChart, hidden: false },
+                { id: "performance-metrics", name: "Performance Metrics", icon: BarChart, hidden: false },
                 { id: "overview", name: "Overview", icon: Activity, hidden: true },
                 { id: "extraction", name: "Extraction Logs", icon: Database, hidden: true },
               ].map((tab) => {
@@ -939,11 +1079,16 @@ const Dashboard: React.FC = () => {
                   </div>
                 )}
 
-                {activeTab === "grading" && (
+                {activeTab === "all-referrals" && (
                   <div className="space-y-6">
-                    <h2 className="text-xl font-semibold text-gray-900">
-                      Grading Logs
-                    </h2>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xl font-semibold text-gray-900">
+                        All Referrals
+                      </h2>
+                      <p className="text-xs text-gray-500 hidden sm:block">
+                        Click any referral to view full reasoning and grading details.
+                      </p>
+                    </div>
                     <div className="space-y-4">
                       <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
                         <div className="flex flex-col sm:flex-row gap-3">
@@ -952,7 +1097,7 @@ const Dashboard: React.FC = () => {
                               htmlFor="grading-search"
                               className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
                             >
-                              Search logs
+                              Search referrals
                             </label>
                             <input
                               id="grading-search"
@@ -1052,228 +1197,265 @@ const Dashboard: React.FC = () => {
 
                       {filteredGradingLogs.length === 0 ? (
                         <div className="p-4 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
-                          No grading logs match the current filters.
+                          No referrals match the current filters.
                         </div>
                       ) : (
-                        filteredGradingLogs.map(({ log, parsed: parsedResult }) => (
-                          <div
-                            key={log.id}
-                            className="p-4 bg-gray-50 rounded-lg"
-                          >
-                            <div className="flex justify-between items-center mb-3">
-                              <span className="font-medium">
-                                Request {log.request_id}
-                              </span>
-                              <span className="text-sm text-gray-500">
-                                {format(
-                                  new Date(log.created_at),
-                                  "MMM dd, yyyy HH:mm:ss"
-                                )}
-                              </span>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm mb-3">
-                              <div>
-                                <span className="text-gray-600">Model:</span>
-                                <span className="font-medium ml-2 text-blue-600">
-                                  {log.model}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="text-gray-600">Ruleset:</span>
-                                <span className="font-medium ml-2 text-purple-600">
-                                  {log.ruleset || "Default"}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="text-gray-600">Source:</span>
-                                <span
-                                  className={`font-medium ml-2 px-2 py-1 rounded text-xs ${
-                                    log.model && log.model.includes("gemini")
-                                      ? "bg-blue-100 text-blue-800"
-                                      : "bg-green-100 text-green-800"
-                                  }`}
-                                >
-                                  {log.model && log.model.includes("gemini")
-                                    ? "Cloud LLM"
-                                    : "Local LLM"}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="text-gray-600">Format:</span>
-                                <span
-                                  className={`font-medium ml-2 px-2 py-1 rounded text-xs ${
-                                    parsedResult
-                                      ? "bg-green-100 text-green-800"
-                                      : "bg-gray-100 text-gray-800"
-                                  }`}
-                                >
-                                  {parsedResult ? "Structured" : "Text"}
-                                </span>
-                              </div>
-                            </div>
-
-                            {parsedResult ? (
-                              <div className="space-y-4">
-                                {/* Status Summary */}
-                                <div className="bg-white border-2 border-gray-100 rounded-xl p-6 shadow-sm">
-                                  <div className="flex items-center justify-center">
-                                    <div className="flex items-center space-x-12">
-                                      <div className="text-center">
-                                        <div className="flex items-center justify-center mb-2">
-                                          <div
-                                            className={`w-3 h-3 rounded-full ${
-                                              parsedResult.eligibility_grade ===
-                                              "Accept"
-                                                ? "bg-green-500"
-                                                : parsedResult.eligibility_grade ===
-                                                  "Decline"
-                                                ? "bg-red-500"
-                                                : "bg-yellow-500"
-                                            }`}
-                                          />
-                                        </div>
-                                        <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                                          Eligibility
-                                        </div>
-                                        <div
-                                          className={`text-xl font-bold ${
-                                            parsedResult.eligibility_grade ===
-                                            "Accept"
-                                              ? "text-green-600"
-                                              : parsedResult.eligibility_grade ===
-                                                "Decline"
-                                              ? "text-red-600"
-                                              : "text-yellow-600"
-                                          }`}
-                                        >
-                                          {parsedResult.eligibility_grade}
-                                        </div>
-                                      </div>
-
-                                      <div className="w-px h-12 bg-gray-200"></div>
-
-                                      <div className="text-center">
-                                        <div className="flex items-center justify-center mb-2">
-                                          <div
-                                            className={`w-3 h-3 rounded-full ${
-                                              parsedResult.priority_grade &&
-                                              parsedResult.priority_grade.includes(
-                                                "P1"
-                                              )
-                                                ? "bg-red-500"
-                                                : parsedResult.priority_grade &&
-                                                  parsedResult.priority_grade.includes(
-                                                    "P2"
-                                                  )
-                                                ? "bg-yellow-500"
-                                                : "bg-green-500"
-                                            }`}
-                                          />
-                                        </div>
-                                        <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                                          Priority
-                                        </div>
-                                        <div
-                                          className={`text-xl font-bold ${
-                                            parsedResult.priority_grade &&
-                                            parsedResult.priority_grade.includes(
-                                              "P1"
-                                            )
-                                              ? "text-red-600"
-                                              : parsedResult.priority_grade &&
-                                                parsedResult.priority_grade.includes(
-                                                  "P2"
-                                                )
-                                              ? "text-yellow-600"
-                                              : "text-green-600"
-                                          }`}
-                                        >
-                                          {parsedResult.priority_grade}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {/* Clinical Reasoning */}
-                                <div className="p-4 bg-white border-l-4 border-blue-200">
-                                  <div className="flex items-center space-x-2 mb-3">
-                                    <Brain className="w-4 h-4 text-blue-600" />
-                                    <span className="font-medium text-gray-900">
-                                      Clinical Reasoning
-                                    </span>
-                                  </div>
-                                  <div className="text-sm text-gray-700 leading-relaxed max-h-40 overflow-y-auto">
-                                    {parsedResult.reasoning}
-                                  </div>
-                                </div>
-
-                                {/* Additional Information */}
-                                {(parsedResult.criteria_analysis ||
-                                  parsedResult.missing_information) && (
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {parsedResult.criteria_analysis && (
-                                      <div className="p-3 bg-gray-50 rounded-lg">
-                                        <div className="flex items-center space-x-2 mb-2">
-                                          <Database className="w-3 h-3 text-gray-600" />
-                                          <span className="text-sm font-medium text-gray-700">
-                                            Criteria Analysis
-                                          </span>
-                                        </div>
-                                        <div className="text-xs text-gray-600 max-h-20 overflow-y-auto">
-                                          {typeof parsedResult.criteria_analysis ===
-                                          "object"
-                                            ? JSON.stringify(
-                                                parsedResult.criteria_analysis,
-                                                null,
-                                                2
-                                              )
-                                            : parsedResult.criteria_analysis}
-                                        </div>
-                                      </div>
-                                    )}
-
-                                    {parsedResult.missing_information && (
-                                      <div className="p-3 bg-amber-50 rounded-lg">
-                                        <div className="flex items-center space-x-2 mb-2">
-                                          <AlertCircle className="w-3 h-3 text-amber-600" />
-                                          <span className="text-sm font-medium text-amber-800">
-                                            Missing Information
-                                          </span>
-                                        </div>
-                                        <div className="text-xs text-amber-700 max-h-20 overflow-y-auto">
-                                          {typeof parsedResult.missing_information ===
-                                          "object"
-                                            ? JSON.stringify(
-                                                parsedResult.missing_information,
-                                                null,
-                                                2
-                                              )
-                                            : parsedResult.missing_information}
-                                        </div>
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <div className="p-3 bg-gray-50 border border-gray-200 rounded">
-                                <div className="flex items-center space-x-2 mb-2">
-                                  <FileText className="w-4 h-4 text-gray-600" />
-                                  <span className="font-medium text-gray-800">
-                                    Raw Analysis
-                                  </span>
-                                </div>
-                                <div className="text-sm text-gray-700 max-h-40 overflow-y-auto">
-                                  {log.output?.substring(0, 600)}
-                                  {(log.output?.length || 0) > 600 && "..."}
-                                </div>
-                              </div>
-                            )}
+                        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                          <div className="hidden md:grid md:grid-cols-[1.5fr_1.3fr_1fr_1fr_1.2fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                            <span>Timestamp</span>
+                            <span>Referral ID</span>
+                            <span>Eligibility</span>
+                            <span>Priority</span>
+                            <span>Grading model</span>
                           </div>
-                        ))
+                          <div className="divide-y divide-gray-200">
+                            {filteredGradingLogs.map((entry) => {
+                              const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
+                              const formattedTimestamp = log.created_at
+                                ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
+                                : "—";
+
+                              return (
+                                <button
+                                  type="button"
+                                  key={log.id}
+                                  onClick={() => setSelectedReferral(entry)}
+                                  className="w-full grid grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:grid-cols-[1.5fr_1.3fr_1fr_1fr_1.2fr] md:gap-4"
+                                >
+                                  <span className="text-sm text-gray-500">
+                                    {formattedTimestamp}
+                                  </span>
+                                  <span className="text-sm font-medium text-gray-900 break-words">
+                                    {log.request_id || "—"}
+                                  </span>
+                                  <span>
+                                    <span
+                                      className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
+                                        normalizedEligibility
+                                      )}`}
+                                    >
+                                      {parsed?.eligibility_grade || normalizedEligibility}
+                                    </span>
+                                  </span>
+                                  <span className="flex items-center gap-2 text-sm font-medium text-gray-800">
+                                    <span
+                                      className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
+                                        normalizedPriority
+                                      )}`}
+                                    />
+                                    {parsed?.priority_grade || normalizedPriority}
+                                  </span>
+                                  <span className="text-sm text-gray-700 truncate">
+                                    {log.model || "—"}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       )}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === "graded-referrals" && (
+                  <div className="space-y-6">
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      Graded Referrals Overview
+                    </h2>
+                    {gradingAnalytics.total === 0 ? (
+                      <div className="p-6 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
+                        No referrals have been graded yet. Once referrals are processed, analytics will appear here.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                          <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                              Total graded
+                            </p>
+                            <p className="mt-2 text-2xl font-bold text-gray-900">
+                              {gradingAnalytics.total}
+                            </p>
+                          </div>
+                          <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                              Acceptance rate
+                            </p>
+                            <p className="mt-2 text-2xl font-bold text-green-600">
+                              {(gradingAnalytics.acceptanceRate * 100).toFixed(1)}%
+                            </p>
+                          </div>
+                          <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                              Manual review rate
+                            </p>
+                            <p className="mt-2 text-2xl font-bold text-amber-600">
+                              {(gradingAnalytics.manualReviewRate * 100).toFixed(1)}%
+                            </p>
+                          </div>
+                          <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                              High priority (P1)
+                            </p>
+                            <p className="mt-2 text-2xl font-bold text-red-600">
+                              {gradingAnalytics.priorityCounts.P1}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="bg-white border border-gray-200 rounded-lg p-4">
+                          <h3 className="text-sm font-semibold text-gray-900 mb-4">
+                            Eligibility breakdown
+                          </h3>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            {[
+                              { label: "Accept", value: gradingAnalytics.eligibilityCounts.Accept, classes: "bg-green-50 text-green-700" },
+                              { label: "Decline", value: gradingAnalytics.eligibilityCounts.Decline, classes: "bg-red-50 text-red-700" },
+                              { label: "Manual Review", value: gradingAnalytics.eligibilityCounts["Manual Review"], classes: "bg-yellow-50 text-yellow-700" },
+                              { label: "Other", value: gradingAnalytics.eligibilityCounts.Other, classes: "bg-gray-50 text-gray-600" },
+                            ].map((item) => (
+                              <div
+                                key={item.label}
+                                className={`rounded-lg border border-gray-200 px-4 py-3 ${item.classes}`}
+                              >
+                                <p className="text-xs font-semibold uppercase tracking-wide">
+                                  {item.label}
+                                </p>
+                                <p className="text-xl font-bold">
+                                  {item.value}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === "manual-referrals" && (
+                  <div className="space-y-6">
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      Manual Referrals
+                    </h2>
+                    {gradingAnalytics.manualReferrals.length === 0 ? (
+                      <div className="p-6 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
+                        There are currently no referrals requiring manual review.
+                      </div>
+                    ) : (
+                      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                        <div className="hidden md:grid md:grid-cols-[1.5fr_1.3fr_1.2fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                          <span>Timestamp</span>
+                          <span>Referral ID</span>
+                          <span>Reasoning preview</span>
+                        </div>
+                        <div className="divide-y divide-gray-200">
+                          {gradingAnalytics.manualReferrals.map((entry) => {
+                            const { log, parsed } = entry;
+                            const formattedTimestamp = log.created_at
+                              ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
+                              : "—";
+                            const reasoningPreview = parsed?.reasoning || log.output || "No reasoning provided";
+
+                            return (
+                              <button
+                                type="button"
+                                key={log.id}
+                                onClick={() => setSelectedReferral(entry)}
+                                className="w-full grid grid-cols-1 gap-3 px-4 py-3 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:grid-cols-[1.5fr_1.3fr_1.2fr] md:gap-4"
+                              >
+                                <span className="text-sm text-gray-500">
+                                  {formattedTimestamp}
+                                </span>
+                                <span className="text-sm font-medium text-gray-900 break-words">
+                                  {log.request_id || "—"}
+                                </span>
+                                <span className="text-sm text-gray-700 overflow-hidden text-ellipsis">
+                                  {reasoningPreview}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === "performance-metrics" && (
+                  <div className="space-y-6">
+                    <h2 className="text-xl font-semibold text-gray-900">
+                      Performance Metrics
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                          Total referrals processed
+                        </p>
+                        <p className="mt-2 text-2xl font-bold text-gray-900">
+                          {gradingAnalytics.total}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          Latest update {format(new Date(), "MMM dd, yyyy")}
+                        </p>
+                      </div>
+                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                          High priority share
+                        </p>
+                        <p className="mt-2 text-2xl font-bold text-red-600">
+                          {gradingAnalytics.total > 0
+                            ? ((gradingAnalytics.priorityCounts.P1 / gradingAnalytics.total) * 100).toFixed(1)
+                            : "0.0"}
+                          %
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {gradingAnalytics.priorityCounts.P1} referrals marked P1
+                        </p>
+                      </div>
+                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                          Manual assessments
+                        </p>
+                        <p className="mt-2 text-2xl font-bold text-amber-600">
+                          {gradingAnalytics.manualReferrals.length}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {(gradingAnalytics.manualReviewRate * 100).toFixed(1)}% of graded referrals
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <h3 className="text-sm font-semibold text-gray-900 mb-4">
+                        Priority distribution
+                      </h3>
+                      <div className="space-y-3">
+                        {[
+                          { label: "P1 - Urgent", value: gradingAnalytics.priorityCounts.P1, classes: "bg-red-500" },
+                          { label: "P2 - Semi-urgent", value: gradingAnalytics.priorityCounts.P2, classes: "bg-yellow-500" },
+                          { label: "P3 - Routine", value: gradingAnalytics.priorityCounts.P3, classes: "bg-green-500" },
+                          { label: "Other / Unknown", value: gradingAnalytics.priorityCounts.Other, classes: "bg-gray-400" },
+                        ].map((item) => {
+                          const total = gradingAnalytics.total || 1;
+                          const percentage = ((item.value / total) * 100).toFixed(1);
+                          return (
+                            <div key={item.label} className="space-y-1">
+                              <div className="flex items-center justify-between text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                                <span>{item.label}</span>
+                                <span>{percentage}%</span>
+                              </div>
+                              <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
+                                <div
+                                  className={`h-full ${item.classes}`}
+                                  style={{ width: `${Math.min(100, (item.value / total) * 100)}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1282,6 +1464,165 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
       </main>
+
+      {selectedReferral && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div
+            className="absolute inset-0 bg-gray-900/60"
+            onClick={() => setSelectedReferral(null)}
+          />
+          <div className="relative z-10 w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex items-start justify-between px-6 py-4 border-b border-gray-200">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                  Referral {selectedReferral.log.request_id || "—"}
+                </p>
+                <h3 className="text-lg font-semibold text-gray-900 mt-1">
+                  Grading overview
+                </h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  Processed {selectedReferral.log.created_at ? format(new Date(selectedReferral.log.created_at), "MMM dd, yyyy HH:mm") : "—"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedReferral(null)}
+                className="rounded-full p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <span className="sr-only">Close details</span>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-6 py-6 space-y-6 max-h-[75vh] overflow-y-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Model
+                  </p>
+                  <p className="mt-2 font-medium text-gray-900">
+                    {selectedReferral.log.model || "—"}
+                  </p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Ruleset
+                  </p>
+                  <p className="mt-2 font-medium text-gray-900">
+                    {selectedReferral.log.ruleset || "Default"}
+                  </p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Source
+                  </p>
+                  <p className="mt-2 font-medium text-gray-900">
+                    {selectedReferral.log.model && selectedReferral.log.model.includes("gemini")
+                      ? "Cloud LLM"
+                      : "Local LLM"}
+                  </p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Format detected
+                  </p>
+                  <p className="mt-2 font-medium text-gray-900">
+                    {selectedReferral.parsed ? "Structured" : "Unstructured"}
+                  </p>
+                </div>
+              </div>
+
+              {selectedReferral.parsed ? (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="bg-white border border-gray-200 rounded-xl p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        Eligibility decision
+                      </p>
+                      <span
+                        className={`mt-3 inline-flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold ${getEligibilityBadgeClasses(
+                          selectedReferral.normalizedEligibility
+                        )}`}
+                      >
+                        {selectedReferral.parsed.eligibility_grade ||
+                          selectedReferral.normalizedEligibility}
+                      </span>
+                    </div>
+                    <div className="bg-white border border-gray-200 rounded-xl p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        Priority grading
+                      </p>
+                      <span
+                        className={`mt-3 inline-flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold ${getPriorityBadgeClasses(
+                          selectedReferral.normalizedPriority
+                        )}`}
+                      >
+                        {selectedReferral.parsed.priority_grade ||
+                          selectedReferral.normalizedPriority}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-gray-200 rounded-lg p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Brain className="w-4 h-4 text-blue-600" />
+                      <p className="text-sm font-semibold text-gray-900">
+                        Clinical reasoning
+                      </p>
+                    </div>
+                    <p className="text-sm leading-relaxed text-gray-700 whitespace-pre-line">
+                      {selectedReferral.parsed.reasoning}
+                    </p>
+                  </div>
+
+                  {(selectedReferral.parsed.criteria_analysis ||
+                    selectedReferral.parsed.missing_information) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {selectedReferral.parsed.criteria_analysis && (
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                          <p className="text-sm font-semibold text-gray-900 mb-2">
+                            Criteria analysis
+                          </p>
+                          <pre className="text-xs text-gray-700 whitespace-pre-wrap max-h-48 overflow-y-auto">
+                            {typeof selectedReferral.parsed.criteria_analysis === "object"
+                              ? JSON.stringify(selectedReferral.parsed.criteria_analysis, null, 2)
+                              : selectedReferral.parsed.criteria_analysis}
+                          </pre>
+                        </div>
+                      )}
+
+                      {selectedReferral.parsed.missing_information && (
+                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                          <p className="text-sm font-semibold text-amber-900 mb-2">
+                            Missing information
+                          </p>
+                          <pre className="text-xs text-amber-800 whitespace-pre-wrap max-h-48 overflow-y-auto">
+                            {typeof selectedReferral.parsed.missing_information === "object"
+                              ? JSON.stringify(selectedReferral.parsed.missing_information, null, 2)
+                              : selectedReferral.parsed.missing_information}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <FileText className="w-4 h-4 text-gray-600" />
+                    <p className="text-sm font-semibold text-gray-900">
+                      Raw analysis output
+                    </p>
+                  </div>
+                  <pre className="text-sm text-gray-700 whitespace-pre-wrap max-h-72 overflow-y-auto">
+                    {selectedReferral.log.output || "No output provided"}
+                  </pre>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
