@@ -925,9 +925,9 @@ const Dashboard: React.FC = () => {
                       Grading Logs
                     </h2>
                     <div className="space-y-4">
-                      <div className="bg-white border border-gray-200 rounded-lg p-4">
-                        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-                          <div className="lg:col-span-2">
+                      <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <div className="flex-1">
                             <label
                               htmlFor="grading-search"
                               className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
@@ -945,7 +945,21 @@ const Dashboard: React.FC = () => {
                               className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
                             />
                           </div>
+                          <div className="sm:w-48">
+                            <span className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2 invisible">
+                              Reset filters
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleResetGradingFilters}
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              Reset filters
+                            </button>
+                          </div>
+                        </div>
 
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div>
                             <label
                               htmlFor="grading-priority-filter"
@@ -1012,16 +1026,6 @@ const Dashboard: React.FC = () => {
                               <option value="newest">Newest first</option>
                               <option value="oldest">Oldest first</option>
                             </select>
-                          </div>
-
-                          <div className="flex items-end">
-                            <button
-                              type="button"
-                              onClick={handleResetGradingFilters}
-                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                            >
-                              Reset filters
-                            </button>
                           </div>
                         </div>
                       </div>
