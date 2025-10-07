@@ -49,6 +49,8 @@ interface ProcessedGradingLog {
   normalizedPriority: string;
 }
 
+const FILTER_STORAGE_KEY = "referral-dashboard:filters";
+
 const Dashboard: React.FC = () => {
   const { user, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState("all-referrals");
@@ -82,6 +84,127 @@ const Dashboard: React.FC = () => {
   const [manualSearchTerm, setManualSearchTerm] = useState("");
   const [manualPriorityFilter, setManualPriorityFilter] = useState("");
   const [manualSortOrder, setManualSortOrder] = useState<"newest" | "oldest">("newest");
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    try {
+      const raw = localStorage.getItem(FILTER_STORAGE_KEY);
+      if (!raw) {
+        return;
+      }
+
+      const saved = JSON.parse(raw) as {
+        all?: {
+          searchTerm?: string;
+          priority?: string;
+          eligibility?: string;
+          sortOrder?: "newest" | "oldest";
+        };
+        graded?: {
+          searchTerm?: string;
+          priority?: string;
+          decision?: string;
+          sortOrder?: "newest" | "oldest";
+        };
+        manual?: {
+          searchTerm?: string;
+          priority?: string;
+          sortOrder?: "newest" | "oldest";
+        };
+      };
+
+      if (saved.all) {
+        if (typeof saved.all.searchTerm === "string") {
+          setGradingSearchTerm(saved.all.searchTerm);
+        }
+        if (typeof saved.all.priority === "string") {
+          setGradingPriorityFilter(saved.all.priority);
+        }
+        if (typeof saved.all.eligibility === "string") {
+          setGradingEligibilityFilter(saved.all.eligibility);
+        }
+        if (saved.all.sortOrder === "newest" || saved.all.sortOrder === "oldest") {
+          setGradingSortOrder(saved.all.sortOrder);
+        }
+      }
+
+      if (saved.graded) {
+        if (typeof saved.graded.searchTerm === "string") {
+          setGradedSearchTerm(saved.graded.searchTerm);
+        }
+        if (typeof saved.graded.priority === "string") {
+          setGradedPriorityFilter(saved.graded.priority);
+        }
+        if (typeof saved.graded.decision === "string") {
+          setGradedDecisionFilter(saved.graded.decision);
+        }
+        if (saved.graded.sortOrder === "newest" || saved.graded.sortOrder === "oldest") {
+          setGradedSortOrder(saved.graded.sortOrder);
+        }
+      }
+
+      if (saved.manual) {
+        if (typeof saved.manual.searchTerm === "string") {
+          setManualSearchTerm(saved.manual.searchTerm);
+        }
+        if (typeof saved.manual.priority === "string") {
+          setManualPriorityFilter(saved.manual.priority);
+        }
+        if (saved.manual.sortOrder === "newest" || saved.manual.sortOrder === "oldest") {
+          setManualSortOrder(saved.manual.sortOrder);
+        }
+      }
+    } catch (error) {
+      console.warn("Failed to restore dashboard filter state", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const payload = {
+      all: {
+        searchTerm: gradingSearchTerm,
+        priority: gradingPriorityFilter,
+        eligibility: gradingEligibilityFilter,
+        sortOrder: gradingSortOrder,
+      },
+      graded: {
+        searchTerm: gradedSearchTerm,
+        priority: gradedPriorityFilter,
+        decision: gradedDecisionFilter,
+        sortOrder: gradedSortOrder,
+      },
+      manual: {
+        searchTerm: manualSearchTerm,
+        priority: manualPriorityFilter,
+        sortOrder: manualSortOrder,
+      },
+    };
+
+    try {
+      localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(payload));
+    } catch (error) {
+      console.warn("Failed to persist dashboard filter state", error);
+    }
+  }, [
+    gradingSearchTerm,
+    gradingPriorityFilter,
+    gradingEligibilityFilter,
+    gradingSortOrder,
+    gradedSearchTerm,
+    gradedPriorityFilter,
+    gradedDecisionFilter,
+    gradedSortOrder,
+    manualSearchTerm,
+    manualPriorityFilter,
+    manualSortOrder,
+  ]);
 
   const fetchData = async () => {
     setLoading(true);
