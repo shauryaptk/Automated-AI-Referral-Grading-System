@@ -5,7 +5,7 @@ RUN pip install --no-cache-dir uv
 WORKDIR /app
 
 COPY pyproject.toml README.md /app/
-
+RUN apt-get update && apt-get install -y build-essential && rm -rf /var/lib/apt/lists/*
 RUN uv pip install --system -e .
 
 RUN uv pip install --system pytest pytest-mock pytest-cov
