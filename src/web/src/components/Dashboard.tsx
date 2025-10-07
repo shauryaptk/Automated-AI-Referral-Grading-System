@@ -11,6 +11,9 @@ import {
   CheckCircle,
   XCircle,
   RefreshCw,
+  BarChart,
+  Check,
+  Wrench,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import type {
@@ -787,7 +790,10 @@ const Dashboard: React.FC = () => {
             <nav className="-mb-px flex">
               {[
                 { id: "grading", name: "Grading Logs", icon: Brain, hidden: false },
+                { id: "graded", name: "Graded Referrals", icon: Check, hidden: false },
+                { id: "manual", name: "Manual Referrals", icon: Wrench, hidden: false },
                 { id: "requests", name: "Requests", icon: FileText, hidden: false },
+                { id: "metrics", name: "Performance Metrics", icon: BarChart, hidden: false },
                 { id: "overview", name: "Overview", icon: Activity, hidden: true },
                 { id: "extraction", name: "Extraction Logs", icon: Database, hidden: true },
               ].map((tab) => {
