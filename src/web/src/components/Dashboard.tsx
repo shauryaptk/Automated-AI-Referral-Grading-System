@@ -920,7 +920,7 @@ const Dashboard: React.FC = () => {
                 type="button"
                 key={log.id}
                 onClick={() => setSelectedReferral(entry)}
-                className="w-full grid grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center"
+                className="w-full grid grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-blue-50 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center"
               >
                 <span className="text-sm text-gray-500">{formattedTimestamp}</span>
                 <span className="text-sm font-medium text-gray-900 break-words md:break-normal">
