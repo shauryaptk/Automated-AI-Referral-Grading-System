@@ -1472,8 +1472,16 @@ const Dashboard: React.FC = () => {
             onClick={() => setSelectedReferral(null)}
           />
           <div className="relative z-10 w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-start justify-between px-6 py-4 border-b border-gray-200">
-              <div>
+            <div className="relative px-6 py-4 border-b border-gray-200">
+              <button
+                type="button"
+                onClick={() => setSelectedReferral(null)}
+                className="absolute right-6 top-4 rounded-full p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <span className="sr-only">Close details</span>
+                <X className="w-5 h-5" />
+              </button>
+              <div className="text-center">
                 <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
                   Referral {selectedReferral.log.request_id || "—"}
                 </p>
@@ -1484,14 +1492,6 @@ const Dashboard: React.FC = () => {
                   Processed {selectedReferral.log.created_at ? format(new Date(selectedReferral.log.created_at), "MMM dd, yyyy HH:mm") : "—"}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedReferral(null)}
-                className="rounded-full p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <span className="sr-only">Close details</span>
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
             <div className="px-6 py-6 space-y-6 max-h-[75vh] overflow-y-auto">
