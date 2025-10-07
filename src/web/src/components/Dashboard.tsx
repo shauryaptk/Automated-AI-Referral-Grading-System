@@ -75,6 +75,13 @@ const Dashboard: React.FC = () => {
     "newest"
   );
   const [selectedReferral, setSelectedReferral] = useState<ProcessedGradingLog | null>(null);
+  const [gradedSearchTerm, setGradedSearchTerm] = useState("");
+  const [gradedPriorityFilter, setGradedPriorityFilter] = useState("");
+  const [gradedDecisionFilter, setGradedDecisionFilter] = useState("");
+  const [gradedSortOrder, setGradedSortOrder] = useState<"newest" | "oldest">("newest");
+  const [manualSearchTerm, setManualSearchTerm] = useState("");
+  const [manualPriorityFilter, setManualPriorityFilter] = useState("");
+  const [manualSortOrder, setManualSortOrder] = useState<"newest" | "oldest">("newest");
 
   const fetchData = async () => {
     setLoading(true);
@@ -503,6 +510,141 @@ const Dashboard: React.FC = () => {
     [processedGradingLogs]
   );
 
+  const manualReferrals = useMemo(
+    () =>
+      processedGradingLogs.filter(
+        (entry) => entry.normalizedEligibility === "Manual Review"
+      ),
+    [processedGradingLogs]
+  );
+
+  const filteredGradedReferrals = useMemo(() => {
+    const query = gradedSearchTerm.trim().toLowerCase();
+
+    const filtered = gradedReferrals.filter(
+      ({
+        log,
+        parsed,
+        normalizedEligibility,
+        normalizedPriority,
+      }) => {
+        if (gradedPriorityFilter && normalizedPriority !== gradedPriorityFilter) {
+          return false;
+        }
+
+        if (gradedDecisionFilter && normalizedEligibility !== gradedDecisionFilter) {
+          return false;
+        }
+
+        if (query) {
+          const searchableText = [
+            log.request_id,
+            log.model,
+            log.ruleset,
+            log.output,
+            parsed?.eligibility_grade,
+            parsed?.priority_grade,
+            parsed?.reasoning,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          if (!searchableText.includes(query)) {
+            return false;
+          }
+        }
+
+        return true;
+      }
+    );
+
+    const sorted = [...filtered].sort((a, b) => {
+      const dateA = new Date(a.log.created_at).getTime();
+      const dateB = new Date(b.log.created_at).getTime();
+
+      const aIsNaN = Number.isNaN(dateA);
+      const bIsNaN = Number.isNaN(dateB);
+
+      if (aIsNaN && bIsNaN) {
+        return 0;
+      }
+      if (aIsNaN) {
+        return 1;
+      }
+      if (bIsNaN) {
+        return -1;
+      }
+
+      return gradedSortOrder === "newest" ? dateB - dateA : dateA - dateB;
+    });
+
+    return sorted;
+  }, [
+    gradedReferrals,
+    gradedPriorityFilter,
+    gradedDecisionFilter,
+    gradedSearchTerm,
+    gradedSortOrder,
+  ]);
+
+  const filteredManualReferrals = useMemo(() => {
+    const query = manualSearchTerm.trim().toLowerCase();
+
+    const filtered = manualReferrals.filter(({ log, parsed, normalizedPriority }) => {
+      if (manualPriorityFilter && normalizedPriority !== manualPriorityFilter) {
+        return false;
+      }
+
+      if (query) {
+        const searchableText = [
+          log.request_id,
+          log.model,
+          log.ruleset,
+          log.output,
+          parsed?.priority_grade,
+          parsed?.reasoning,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        if (!searchableText.includes(query)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    const sorted = [...filtered].sort((a, b) => {
+      const dateA = new Date(a.log.created_at).getTime();
+      const dateB = new Date(b.log.created_at).getTime();
+
+      const aIsNaN = Number.isNaN(dateA);
+      const bIsNaN = Number.isNaN(dateB);
+
+      if (aIsNaN && bIsNaN) {
+        return 0;
+      }
+      if (aIsNaN) {
+        return 1;
+      }
+      if (bIsNaN) {
+        return -1;
+      }
+
+      return manualSortOrder === "newest" ? dateB - dateA : dateA - dateB;
+    });
+
+    return sorted;
+  }, [
+    manualReferrals,
+    manualPriorityFilter,
+    manualSearchTerm,
+    manualSortOrder,
+  ]);
+
   const gradingAnalytics = useMemo(() => {
     const eligibilityCounts = {
       Accept: 0,
@@ -545,29 +687,42 @@ const Dashboard: React.FC = () => {
     });
 
     const total = processedGradingLogs.length;
-    const manualReferrals = processedGradingLogs.filter(
-      (entry) => entry.normalizedEligibility === "Manual Review"
-    );
+    const manualEntries = manualReferrals;
     const acceptanceRate =
       total > 0 ? eligibilityCounts.Accept / total : 0;
     const manualReviewRate =
-      total > 0 ? manualReferrals.length / total : 0;
+      total > 0 ? manualEntries.length / total : 0;
 
     return {
       total,
       eligibilityCounts,
       priorityCounts,
-      manualReferrals,
+      manualReferrals: manualEntries,
       acceptanceRate,
       manualReviewRate,
     };
-  }, [processedGradingLogs]);
+  }, [manualReferrals, processedGradingLogs]);
 
   const handleResetGradingFilters = () => {
     setGradingSearchTerm("");
     setGradingPriorityFilter("");
     setGradingEligibilityFilter("");
     setGradingSortOrder("newest");
+    setSelectedReferral(null);
+  };
+
+  const handleResetGradedFilters = () => {
+    setGradedSearchTerm("");
+    setGradedPriorityFilter("");
+    setGradedDecisionFilter("");
+    setGradedSortOrder("newest");
+    setSelectedReferral(null);
+  };
+
+  const handleResetManualFilters = () => {
+    setManualSearchTerm("");
+    setManualPriorityFilter("");
+    setManualSortOrder("newest");
     setSelectedReferral(null);
   };
 
@@ -1288,10 +1443,115 @@ const Dashboard: React.FC = () => {
                         Referrals automatically resolved by the model.
                       </p>
                     </div>
-                    {renderReferralTable(
-                      gradedReferrals,
-                      "No graded referrals are available yet."
-                    )}
+                    <div className="space-y-4">
+                      <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <div className="flex-1">
+                            <label
+                              htmlFor="graded-search"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Search graded referrals
+                            </label>
+                            <input
+                              id="graded-search"
+                              type="search"
+                              value={gradedSearchTerm}
+                              onChange={(event) =>
+                                setGradedSearchTerm(event.target.value)
+                              }
+                              placeholder="Search by request, model, ruleset, or reasoning"
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            />
+                          </div>
+                          <div className="sm:w-48">
+                            <span className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2 invisible">
+                              Reset filters
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleResetGradedFilters}
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              Reset filters
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div>
+                            <label
+                              htmlFor="graded-priority-filter"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Priority tag
+                            </label>
+                            <select
+                              id="graded-priority-filter"
+                              value={gradedPriorityFilter}
+                              onChange={(event) =>
+                                setGradedPriorityFilter(event.target.value)
+                              }
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              <option value="">All priorities</option>
+                              <option value="P1">P1 - Urgent</option>
+                              <option value="P2">P2 - Semi-urgent</option>
+                              <option value="P3">P3 - Routine</option>
+                              <option value="Other">Other / Unknown</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="graded-decision-filter"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Decision
+                            </label>
+                            <select
+                              id="graded-decision-filter"
+                              value={gradedDecisionFilter}
+                              onChange={(event) =>
+                                setGradedDecisionFilter(event.target.value)
+                              }
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              <option value="">All decisions</option>
+                              <option value="Accept">Accept</option>
+                              <option value="Decline">Decline</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="graded-sort-order"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Sort by
+                            </label>
+                            <select
+                              id="graded-sort-order"
+                              value={gradedSortOrder}
+                              onChange={(event) =>
+                                setGradedSortOrder(
+                                  event.target.value as "newest" | "oldest"
+                                )
+                              }
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              <option value="newest">Newest first</option>
+                              <option value="oldest">Oldest first</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      {renderReferralTable(
+                        filteredGradedReferrals,
+                        "No graded referrals are available yet."
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -1305,10 +1565,94 @@ const Dashboard: React.FC = () => {
                         These referrals need a human decision.
                       </p>
                     </div>
-                    {renderReferralTable(
-                      gradingAnalytics.manualReferrals,
-                      "There are currently no referrals requiring manual review."
-                    )}
+                    <div className="space-y-4">
+                      <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <div className="flex-1">
+                            <label
+                              htmlFor="manual-search"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Search manual referrals
+                            </label>
+                            <input
+                              id="manual-search"
+                              type="search"
+                              value={manualSearchTerm}
+                              onChange={(event) =>
+                                setManualSearchTerm(event.target.value)
+                              }
+                              placeholder="Search by request, model, or reasoning"
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            />
+                          </div>
+                          <div className="sm:w-48">
+                            <span className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2 invisible">
+                              Reset filters
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleResetManualFilters}
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              Reset filters
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label
+                              htmlFor="manual-priority-filter"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Priority tag
+                            </label>
+                            <select
+                              id="manual-priority-filter"
+                              value={manualPriorityFilter}
+                              onChange={(event) =>
+                                setManualPriorityFilter(event.target.value)
+                              }
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              <option value="">All priorities</option>
+                              <option value="P1">P1 - Urgent</option>
+                              <option value="P2">P2 - Semi-urgent</option>
+                              <option value="P3">P3 - Routine</option>
+                              <option value="Other">Other / Unknown</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="manual-sort-order"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Sort by
+                            </label>
+                            <select
+                              id="manual-sort-order"
+                              value={manualSortOrder}
+                              onChange={(event) =>
+                                setManualSortOrder(
+                                  event.target.value as "newest" | "oldest"
+                                )
+                              }
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              <option value="newest">Newest first</option>
+                              <option value="oldest">Oldest first</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      {renderReferralTable(
+                        filteredManualReferrals,
+                        "There are currently no referrals requiring manual review."
+                      )}
+                    </div>
                   </div>
                 )}
 
