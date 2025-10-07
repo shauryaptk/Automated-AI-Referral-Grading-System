@@ -18,6 +18,7 @@ interface ProcessedGradingLog {
 
 interface PerformanceChartProps {
   processedGradingLogs: ProcessedGradingLog[];
+  panelClassName?: string;
 }
 
 type TimeRange = '1day' | '1week' | '1month' | '1year';
@@ -40,7 +41,7 @@ const TIME_RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
   { value: '1year', label: '1 Year' },
 ];
 
-const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLogs }) => {
+const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLogs, panelClassName = 'bg-white border border-gray-200 rounded-lg p-4' }) => {
   const [selectedTimeRange, setSelectedTimeRange] = useState<TimeRange>('1week');
 
   const chartData = useMemo(() => {
@@ -137,7 +138,7 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
   const maxValue = Math.max(...chartData.map(d => d.total));
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4">
+    <div className={panelClassName}>
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-gray-900">
           Performance Over Time

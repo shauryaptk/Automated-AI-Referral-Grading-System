@@ -2099,10 +2099,16 @@ const Dashboard: React.FC = () => {
                 )}
 
                 {activeTab === "performance-metrics" && (
+                  
                   <div className="space-y-6">
-                    <h2 className="text-xl font-semibold text-gray-900">
-                      Performance Metrics
-                    </h2>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xl font-semibold text-gray-900">
+                        Performance Metrics
+                      </h2>
+                      <p className="text-xs text-gray-500 hidden sm:block">
+                        Monitor performance of automation over time.
+                      </p>
+                    </div>
                     {gradingAnalytics.total === 0 && (
                       <EmptyState
                         icon={<BarChart className="w-5 h-5" />}
@@ -2111,7 +2117,7 @@ const Dashboard: React.FC = () => {
                       />
                     )}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className={PANEL_LAYOUT_CLASS}>
                         <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                           Total referrals processed
                         </p>
@@ -2119,12 +2125,12 @@ const Dashboard: React.FC = () => {
                           {gradingAnalytics.total}
                         </p>
                         <p className="mt-1 text-xs text-gray-500">
-                          Latest update {format(new Date(), "MMM dd, yyyy")}
+                          Last updated {format(new Date(), "d MMM, yyyy")}
                         </p>
                       </div>
-                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className={PANEL_LAYOUT_CLASS}>
                         <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                          High priority share
+                          Urgent Referral
                         </p>
                         <p className="mt-2 text-2xl font-bold text-red-600">
                           {gradingAnalytics.total > 0
@@ -2136,7 +2142,7 @@ const Dashboard: React.FC = () => {
                           {gradingAnalytics.priorityCounts.P1} referrals marked P1
                         </p>
                       </div>
-                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className={PANEL_LAYOUT_CLASS}>
                         <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                           Manual assessments
                         </p>
@@ -2149,8 +2155,8 @@ const Dashboard: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="bg-white border border-gray-200 rounded-lg p-4">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                    <div className={PANEL_LAYOUT_CLASS}>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4 text-left">
                         Priority distribution
                       </h3>
                       <div className="space-y-3">
@@ -2181,7 +2187,10 @@ const Dashboard: React.FC = () => {
                     </div>
 
                     {/* Performance Over Time Chart */}
-                    <PerformanceChart processedGradingLogs={processedGradingLogs} />
+                    <PerformanceChart 
+                      processedGradingLogs={processedGradingLogs} 
+                      panelClassName={PANEL_LAYOUT_CLASS}
+                    />
                   </div>
                 )}
               </>
