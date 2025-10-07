@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   LogOut,
   Database,
@@ -56,6 +56,12 @@ const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(
     null
+  );
+  const [gradingSearchTerm, setGradingSearchTerm] = useState("");
+  const [gradingPriorityFilter, setGradingPriorityFilter] = useState("");
+  const [gradingEligibilityFilter, setGradingEligibilityFilter] = useState("");
+  const [gradingSortOrder, setGradingSortOrder] = useState<"newest" | "oldest">(
+    "newest"
   );
 
   const fetchData = async () => {
@@ -271,6 +277,138 @@ const Dashboard: React.FC = () => {
       );
       return null;
     }
+  };
+
+  const normalizeEligibility = (value?: string | null) => {
+    if (!value) {
+      return "Other";
+    }
+
+    const lower = value.trim().toLowerCase();
+
+    if (lower.includes("accept")) {
+      return "Accept";
+    }
+
+    if (lower.includes("decline")) {
+      return "Decline";
+    }
+
+    if (lower.includes("manual")) {
+      return "Manual Review";
+    }
+
+    return "Other";
+  };
+
+  const normalizePriority = (value?: string | null) => {
+    if (!value) {
+      return "Other";
+    }
+
+    const upper = value.trim().toUpperCase();
+
+    if (upper.includes("P1")) {
+      return "P1";
+    }
+
+    if (upper.includes("P2")) {
+      return "P2";
+    }
+
+    if (upper.includes("P3")) {
+      return "P3";
+    }
+
+    return "Other";
+  };
+
+  const processedGradingLogs = useMemo(
+    () =>
+      gradingLogs.map((log) => {
+        const parsed = parseGradingResult(log.output || "");
+
+        return {
+          log,
+          parsed,
+          normalizedEligibility: normalizeEligibility(
+            parsed?.eligibility_grade
+          ),
+          normalizedPriority: normalizePriority(parsed?.priority_grade),
+        };
+      }),
+    [gradingLogs]
+  );
+
+  const filteredGradingLogs = useMemo(() => {
+    const query = gradingSearchTerm.trim().toLowerCase();
+
+    const filtered = processedGradingLogs.filter(
+      ({
+        log,
+        parsed,
+        normalizedEligibility,
+        normalizedPriority,
+      }) => {
+        if (gradingPriorityFilter && normalizedPriority !== gradingPriorityFilter) {
+          return false;
+        }
+
+        if (
+          gradingEligibilityFilter &&
+          normalizedEligibility !== gradingEligibilityFilter
+        ) {
+          return false;
+        }
+
+        if (query) {
+          const searchableText = [
+            log.request_id,
+            log.model,
+            log.ruleset,
+            log.output,
+            parsed?.eligibility_grade,
+            parsed?.priority_grade,
+            parsed?.reasoning,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          if (!searchableText.includes(query)) {
+            return false;
+          }
+        }
+
+        return true;
+      }
+    );
+
+    const sorted = [...filtered].sort((a, b) => {
+      const dateA = new Date(a.log.created_at).getTime();
+      const dateB = new Date(b.log.created_at).getTime();
+
+      if (Number.isNaN(dateA) || Number.isNaN(dateB)) {
+        return 0;
+      }
+
+      return gradingSortOrder === "newest" ? dateB - dateA : dateA - dateB;
+    });
+
+    return sorted;
+  }, [
+    processedGradingLogs,
+    gradingPriorityFilter,
+    gradingEligibilityFilter,
+    gradingSearchTerm,
+    gradingSortOrder,
+  ]);
+
+  const handleResetGradingFilters = () => {
+    setGradingSearchTerm("");
+    setGradingPriorityFilter("");
+    setGradingEligibilityFilter("");
+    setGradingSortOrder("newest");
   };
 
   const StatCard: React.FC<{
@@ -787,12 +925,113 @@ const Dashboard: React.FC = () => {
                       Grading Logs
                     </h2>
                     <div className="space-y-4">
-                      {gradingLogs.map((log) => {
-                        const parsedResult = parseGradingResult(
-                          log.output || ""
-                        );
+                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+                          <div className="lg:col-span-2">
+                            <label
+                              htmlFor="grading-search"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Search logs
+                            </label>
+                            <input
+                              id="grading-search"
+                              type="search"
+                              value={gradingSearchTerm}
+                              onChange={(event) =>
+                                setGradingSearchTerm(event.target.value)
+                              }
+                              placeholder="Search by request, model, ruleset, or reasoning"
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            />
+                          </div>
 
-                        return (
+                          <div>
+                            <label
+                              htmlFor="grading-priority-filter"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Priority tag
+                            </label>
+                            <select
+                              id="grading-priority-filter"
+                              value={gradingPriorityFilter}
+                              onChange={(event) =>
+                                setGradingPriorityFilter(event.target.value)
+                              }
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              <option value="">All priorities</option>
+                              <option value="P1">P1 - Urgent</option>
+                              <option value="P2">P2 - Semi-urgent</option>
+                              <option value="P3">P3 - Routine</option>
+                              <option value="Other">Other / Unknown</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="grading-eligibility-filter"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Eligibility
+                            </label>
+                            <select
+                              id="grading-eligibility-filter"
+                              value={gradingEligibilityFilter}
+                              onChange={(event) =>
+                                setGradingEligibilityFilter(event.target.value)
+                              }
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              <option value="">All outcomes</option>
+                              <option value="Accept">Accept</option>
+                              <option value="Decline">Decline</option>
+                              <option value="Manual Review">Manual Review</option>
+                              <option value="Other">Other / Unknown</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="grading-sort-order"
+                              className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2"
+                            >
+                              Sort by
+                            </label>
+                            <select
+                              id="grading-sort-order"
+                              value={gradingSortOrder}
+                              onChange={(event) =>
+                                setGradingSortOrder(
+                                  event.target.value as "newest" | "oldest"
+                                )
+                              }
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              <option value="newest">Newest first</option>
+                              <option value="oldest">Oldest first</option>
+                            </select>
+                          </div>
+
+                          <div className="flex items-end">
+                            <button
+                              type="button"
+                              onClick={handleResetGradingFilters}
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                            >
+                              Reset filters
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {filteredGradingLogs.length === 0 ? (
+                        <div className="p-4 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
+                          No grading logs match the current filters.
+                        </div>
+                      ) : (
+                        filteredGradingLogs.map(({ log, parsed: parsedResult }) => (
                           <div
                             key={log.id}
                             className="p-4 bg-gray-50 rounded-lg"
@@ -1009,8 +1248,8 @@ const Dashboard: React.FC = () => {
                               </div>
                             )}
                           </div>
-                        );
-                      })}
+                        ))
+                      )}
                     </div>
                   </div>
                 )}
