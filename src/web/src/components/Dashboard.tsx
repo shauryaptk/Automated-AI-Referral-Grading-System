@@ -740,7 +740,7 @@ const Dashboard: React.FC = () => {
 
     return (
       <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-        <div className="hidden md:grid md:grid-cols-[1.5fr_1.3fr_1fr_1fr_1.2fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
+        <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600 md:[&>span]:flex md:[&>span]:items-center">
           <span>Timestamp</span>
           <span>Referral ID</span>
           <span>Eligibility</span>
@@ -759,10 +759,10 @@ const Dashboard: React.FC = () => {
                 type="button"
                 key={log.id}
                 onClick={() => setSelectedReferral(entry)}
-                className="w-full grid grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:grid-cols-[1.5fr_1.3fr_1fr_1fr_1.2fr] md:gap-4"
+                className="w-full grid grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center"
               >
                 <span className="text-sm text-gray-500">{formattedTimestamp}</span>
-                <span className="text-sm font-medium text-gray-900 break-words">
+                <span className="text-sm font-medium text-gray-900 break-words md:break-normal">
                   {log.request_id || "—"}
                 </span>
                 <span>
