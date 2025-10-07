@@ -89,6 +89,18 @@ const Dashboard: React.FC = () => {
   const [manualPriorityFilter, setManualPriorityFilter] = useState("");
   const [manualSortOrder, setManualSortOrder] = useState<"newest" | "oldest">("newest");
 
+  const [editingReferral, setEditingReferral] = useState<ProcessedGradingLog | null>(null);
+  const [editEligibility, setEditEligibility] = useState("");
+  const [editPriority, setEditPriority] = useState("null");
+  const [editReasoning, setEditReasoning] = useState("null");
+
+  const handleEditReferral = (referral: ProcessedGradingLog) => {
+    setEditingReferral(referral);
+    setEditEligibility(referral.normalizedEligibility);
+    setEditPriority(referral.normalizedPriority);
+    setEditReasoning(referral.parsed?.reasoning || "");
+  }
+
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
@@ -893,7 +905,8 @@ const Dashboard: React.FC = () => {
 
   const renderReferralTable = (
     entries: ProcessedGradingLog[],
-    emptyMessage: string
+    emptyMessage: string,
+    showEditButton: boolean = false
   ) => {
     if (entries.length === 0) {
       return (
@@ -912,45 +925,57 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="divide-y divide-slate-100">
           {entries.map((entry) => {
-            const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
-            const formattedTimestamp = log.created_at
-              ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
-              : "—";
+  const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
+  const formattedTimestamp = log.created_at
+    ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
+    : "—";
 
-            return (
-              <button
-                type="button"
-                key={log.id}
-                onClick={() => setSelectedReferral(entry)}
-                className="w-full grid grid-cols-1 gap-2 px-5 py-3 text-left hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center"
-              >
-                <span className="text-sm text-slate-500">{formattedTimestamp}</span>
-                <span className="text-sm font-medium text-slate-900 break-words md:break-normal">
-                  {log.request_id || "—"}
-                </span>
-                <span>
-                  <span
-                    className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
-                      normalizedEligibility
-                    )}`}
-                  >
-                    {parsed?.eligibility_grade || normalizedEligibility}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
-                      normalizedPriority
-                    )}`}
-                  />
-                  {parsed?.priority_grade || normalizedPriority}
-                </span>
-                <span className="text-sm text-slate-700 truncate">
-                  {log.model || "—"}
-                </span>
-              </button>
-            );
-          })}
+  return (
+    <div
+      key={log.id}
+      className="w-full grid grid-cols-1 gap-2 px-5 py-3 text-left hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center"
+      onClick={() => setSelectedReferral(entry)}
+    >
+      <span className="text-sm text-slate-500">{formattedTimestamp}</span>
+      <span className="text-sm font-medium text-slate-900 break-words md:break-normal">
+        {log.request_id || "—"}
+      </span>
+      <span>
+        <span
+          className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
+            normalizedEligibility
+          )}`}
+        >
+          {parsed?.eligibility_grade || normalizedEligibility}
+        </span>
+      </span>
+      <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
+        <span
+          className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
+            normalizedPriority
+          )}`}
+        />
+        {parsed?.priority_grade || normalizedPriority}
+      </span>
+      <span className="text-sm text-slate-700 truncate">
+        {log.model || "—"}
+      </span>
+      {/* Add edit button for manual referrals only */}
+      {showEditButton && normalizedEligibility === "Manual Review" && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleEditReferral(entry);
+            }}
+            className="ml-2 rounded bg-blue-600 text-white px-3 py-1 text-xs font-medium"
+          >
+            Edit
+          </button>
+      )}
+    </div>
+  );
+})}
         </div>
       </div>
     );
@@ -2091,7 +2116,8 @@ const Dashboard: React.FC = () => {
 
                       {renderReferralTable(
                         filteredManualReferrals,
-                        "There are currently no referrals requiring manual review."
+                        "There are currently no referrals requiring manual review.",
+                        true
                       )}
                     </div>
                   </div>
