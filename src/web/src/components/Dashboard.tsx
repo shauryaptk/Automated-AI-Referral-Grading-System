@@ -495,6 +495,14 @@ const Dashboard: React.FC = () => {
     gradingSortOrder,
   ]);
 
+  const gradedReferrals = useMemo(
+    () =>
+      processedGradingLogs.filter((entry) =>
+        ["Accept", "Decline"].includes(entry.normalizedEligibility)
+      ),
+    [processedGradingLogs]
+  );
+
   const gradingAnalytics = useMemo(() => {
     const eligibilityCounts = {
       Accept: 0,
@@ -561,6 +569,73 @@ const Dashboard: React.FC = () => {
     setGradingEligibilityFilter("");
     setGradingSortOrder("newest");
     setSelectedReferral(null);
+  };
+
+  const renderReferralTable = (
+    entries: ProcessedGradingLog[],
+    emptyMessage: string
+  ) => {
+    if (entries.length === 0) {
+      return (
+        <div className="p-4 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
+          {emptyMessage}
+        </div>
+      );
+    }
+
+    return (
+      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        <div className="hidden md:grid md:grid-cols-[1.5fr_1.3fr_1fr_1fr_1.2fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
+          <span>Timestamp</span>
+          <span>Referral ID</span>
+          <span>Eligibility</span>
+          <span>Priority</span>
+          <span>Grading model</span>
+        </div>
+        <div className="divide-y divide-gray-200">
+          {entries.map((entry) => {
+            const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
+            const formattedTimestamp = log.created_at
+              ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
+              : "—";
+
+            return (
+              <button
+                type="button"
+                key={log.id}
+                onClick={() => setSelectedReferral(entry)}
+                className="w-full grid grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:grid-cols-[1.5fr_1.3fr_1fr_1fr_1.2fr] md:gap-4"
+              >
+                <span className="text-sm text-gray-500">{formattedTimestamp}</span>
+                <span className="text-sm font-medium text-gray-900 break-words">
+                  {log.request_id || "—"}
+                </span>
+                <span>
+                  <span
+                    className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
+                      normalizedEligibility
+                    )}`}
+                  >
+                    {parsed?.eligibility_grade || normalizedEligibility}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2 text-sm font-medium text-gray-800">
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
+                      normalizedPriority
+                    )}`}
+                  />
+                  {parsed?.priority_grade || normalizedPriority}
+                </span>
+                <span className="text-sm text-gray-700 truncate">
+                  {log.model || "—"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
   };
 
   const StatCard: React.FC<{
@@ -1195,64 +1270,9 @@ const Dashboard: React.FC = () => {
                         </div>
                       </div>
 
-                      {filteredGradingLogs.length === 0 ? (
-                        <div className="p-4 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
-                          No referrals match the current filters.
-                        </div>
-                      ) : (
-                        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-                          <div className="hidden md:grid md:grid-cols-[1.5fr_1.3fr_1fr_1fr_1.2fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
-                            <span>Timestamp</span>
-                            <span>Referral ID</span>
-                            <span>Eligibility</span>
-                            <span>Priority</span>
-                            <span>Grading model</span>
-                          </div>
-                          <div className="divide-y divide-gray-200">
-                            {filteredGradingLogs.map((entry) => {
-                              const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
-                              const formattedTimestamp = log.created_at
-                                ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
-                                : "—";
-
-                              return (
-                                <button
-                                  type="button"
-                                  key={log.id}
-                                  onClick={() => setSelectedReferral(entry)}
-                                  className="w-full grid grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:grid-cols-[1.5fr_1.3fr_1fr_1fr_1.2fr] md:gap-4"
-                                >
-                                  <span className="text-sm text-gray-500">
-                                    {formattedTimestamp}
-                                  </span>
-                                  <span className="text-sm font-medium text-gray-900 break-words">
-                                    {log.request_id || "—"}
-                                  </span>
-                                  <span>
-                                    <span
-                                      className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
-                                        normalizedEligibility
-                                      )}`}
-                                    >
-                                      {parsed?.eligibility_grade || normalizedEligibility}
-                                    </span>
-                                  </span>
-                                  <span className="flex items-center gap-2 text-sm font-medium text-gray-800">
-                                    <span
-                                      className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
-                                        normalizedPriority
-                                      )}`}
-                                    />
-                                    {parsed?.priority_grade || normalizedPriority}
-                                  </span>
-                                  <span className="text-sm text-gray-700 truncate">
-                                    {log.model || "—"}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
+                      {renderReferralTable(
+                        filteredGradingLogs,
+                        "No referrals match the current filters."
                       )}
                     </div>
                   </div>
@@ -1260,125 +1280,34 @@ const Dashboard: React.FC = () => {
 
                 {activeTab === "graded-referrals" && (
                   <div className="space-y-6">
-                    <h2 className="text-xl font-semibold text-gray-900">
-                      Graded Referrals Overview
-                    </h2>
-                    {gradingAnalytics.total === 0 ? (
-                      <div className="p-6 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
-                        No referrals have been graded yet. Once referrals are processed, analytics will appear here.
-                      </div>
-                    ) : (
-                      <>
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                          <div className="bg-white border border-gray-200 rounded-lg p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                              Total graded
-                            </p>
-                            <p className="mt-2 text-2xl font-bold text-gray-900">
-                              {gradingAnalytics.total}
-                            </p>
-                          </div>
-                          <div className="bg-white border border-gray-200 rounded-lg p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                              Acceptance rate
-                            </p>
-                            <p className="mt-2 text-2xl font-bold text-green-600">
-                              {(gradingAnalytics.acceptanceRate * 100).toFixed(1)}%
-                            </p>
-                          </div>
-                          <div className="bg-white border border-gray-200 rounded-lg p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                              Manual review rate
-                            </p>
-                            <p className="mt-2 text-2xl font-bold text-amber-600">
-                              {(gradingAnalytics.manualReviewRate * 100).toFixed(1)}%
-                            </p>
-                          </div>
-                          <div className="bg-white border border-gray-200 rounded-lg p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                              High priority (P1)
-                            </p>
-                            <p className="mt-2 text-2xl font-bold text-red-600">
-                              {gradingAnalytics.priorityCounts.P1}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="bg-white border border-gray-200 rounded-lg p-4">
-                          <h3 className="text-sm font-semibold text-gray-900 mb-4">
-                            Eligibility breakdown
-                          </h3>
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            {[
-                              { label: "Accept", value: gradingAnalytics.eligibilityCounts.Accept, classes: "bg-green-50 text-green-700" },
-                              { label: "Decline", value: gradingAnalytics.eligibilityCounts.Decline, classes: "bg-red-50 text-red-700" },
-                              { label: "Manual Review", value: gradingAnalytics.eligibilityCounts["Manual Review"], classes: "bg-yellow-50 text-yellow-700" },
-                              { label: "Other", value: gradingAnalytics.eligibilityCounts.Other, classes: "bg-gray-50 text-gray-600" },
-                            ].map((item) => (
-                              <div
-                                key={item.label}
-                                className={`rounded-lg border border-gray-200 px-4 py-3 ${item.classes}`}
-                              >
-                                <p className="text-xs font-semibold uppercase tracking-wide">
-                                  {item.label}
-                                </p>
-                                <p className="text-xl font-bold">
-                                  {item.value}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xl font-semibold text-gray-900">
+                        Graded Referrals
+                      </h2>
+                      <p className="text-xs text-gray-500 hidden sm:block">
+                        Referrals automatically resolved by the model.
+                      </p>
+                    </div>
+                    {renderReferralTable(
+                      gradedReferrals,
+                      "No graded referrals are available yet."
                     )}
                   </div>
                 )}
 
                 {activeTab === "manual-referrals" && (
                   <div className="space-y-6">
-                    <h2 className="text-xl font-semibold text-gray-900">
-                      Manual Referrals
-                    </h2>
-                    {gradingAnalytics.manualReferrals.length === 0 ? (
-                      <div className="p-6 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
-                        There are currently no referrals requiring manual review.
-                      </div>
-                    ) : (
-                      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-                        <div className="hidden md:grid md:grid-cols-[1.5fr_1.3fr_1.2fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
-                          <span>Timestamp</span>
-                          <span>Referral ID</span>
-                          <span>Reasoning preview</span>
-                        </div>
-                        <div className="divide-y divide-gray-200">
-                          {gradingAnalytics.manualReferrals.map((entry) => {
-                            const { log, parsed } = entry;
-                            const formattedTimestamp = log.created_at
-                              ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
-                              : "—";
-                            const reasoningPreview = parsed?.reasoning || log.output || "No reasoning provided";
-
-                            return (
-                              <button
-                                type="button"
-                                key={log.id}
-                                onClick={() => setSelectedReferral(entry)}
-                                className="w-full grid grid-cols-1 gap-3 px-4 py-3 text-left hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:grid-cols-[1.5fr_1.3fr_1.2fr] md:gap-4"
-                              >
-                                <span className="text-sm text-gray-500">
-                                  {formattedTimestamp}
-                                </span>
-                                <span className="text-sm font-medium text-gray-900 break-words">
-                                  {log.request_id || "—"}
-                                </span>
-                                <span className="text-sm text-gray-700 overflow-hidden text-ellipsis">
-                                  {reasoningPreview}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xl font-semibold text-gray-900">
+                        Manual Referrals
+                      </h2>
+                      <p className="text-xs text-gray-500 hidden sm:block">
+                        These referrals need a human decision.
+                      </p>
+                    </div>
+                    {renderReferralTable(
+                      gradingAnalytics.manualReferrals,
+                      "There are currently no referrals requiring manual review."
                     )}
                   </div>
                 )}
