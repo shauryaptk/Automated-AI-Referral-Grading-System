@@ -388,8 +388,17 @@ const Dashboard: React.FC = () => {
       const dateA = new Date(a.log.created_at).getTime();
       const dateB = new Date(b.log.created_at).getTime();
 
-      if (Number.isNaN(dateA) || Number.isNaN(dateB)) {
+      const aIsNaN = Number.isNaN(dateA);
+      const bIsNaN = Number.isNaN(dateB);
+
+      if (aIsNaN && bIsNaN) {
         return 0;
+      }
+      if (aIsNaN) {
+        return 1;
+      }
+      if (bIsNaN) {
+        return -1;
       }
 
       return gradingSortOrder === "newest" ? dateB - dateA : dateA - dateB;
