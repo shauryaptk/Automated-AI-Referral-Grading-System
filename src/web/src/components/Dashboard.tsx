@@ -50,6 +50,10 @@ interface ProcessedGradingLog {
 }
 
 const FILTER_STORAGE_KEY = "referral-dashboard:filters";
+const PANEL_CONTAINER_CLASS =
+  "rounded-2xl border border-slate-200 bg-white/80 shadow-sm backdrop-blur transition-shadow hover:shadow-md";
+const PANEL_PADDING_CLASS = "p-5 sm:p-6";
+const PANEL_LAYOUT_CLASS = `${PANEL_CONTAINER_CLASS} ${PANEL_PADDING_CLASS}`;
 
 const Dashboard: React.FC = () => {
   const { user, signOut } = useAuth();
@@ -850,8 +854,8 @@ const Dashboard: React.FC = () => {
   };
 
   const ReferralTableSkeleton: React.FC<{ rows?: number }> = ({ rows = 6 }) => (
-    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-      <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600 md:[&>span]:flex md:[&>span]:items-center">
+    <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden`}>
+      <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-slate-50/80 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:[&>span]:flex md:[&>span]:items-center">
         <span>Timestamp</span>
         <span>Referral ID</span>
         <span>Eligibility</span>
@@ -862,13 +866,13 @@ const Dashboard: React.FC = () => {
         {Array.from({ length: rows }).map((_, index) => (
           <div
             key={`referral-skeleton-${index}`}
-            className="grid grid-cols-1 gap-2 px-4 py-3 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4"
+            className="grid grid-cols-1 gap-2 px-5 py-3 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4"
           >
-            <div className="h-3 w-2/3 rounded bg-gray-200 animate-pulse md:w-3/5" />
-            <div className="h-3 w-full rounded bg-gray-200 animate-pulse" />
-            <div className="h-6 w-28 rounded-full bg-gray-200 animate-pulse" />
-            <div className="h-3 w-24 rounded bg-gray-200 animate-pulse" />
-            <div className="h-3 w-1/2 rounded bg-gray-200 animate-pulse" />
+            <div className="h-3 w-2/3 rounded bg-slate-200/80 animate-pulse md:w-3/5" />
+            <div className="h-3 w-full rounded bg-slate-200/80 animate-pulse" />
+            <div className="h-6 w-28 rounded-full bg-slate-200/80 animate-pulse" />
+            <div className="h-3 w-24 rounded bg-slate-200/80 animate-pulse" />
+            <div className="h-3 w-1/2 rounded bg-slate-200/80 animate-pulse" />
           </div>
         ))}
       </div>
@@ -880,10 +884,10 @@ const Dashboard: React.FC = () => {
     description: string;
     icon: React.ReactNode;
   }> = ({ title, description, icon }) => (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
-      <div className="rounded-full bg-white p-3 text-gray-400">{icon}</div>
-      <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-      <p className="max-w-sm text-sm text-gray-500">{description}</p>
+    <div className={`${PANEL_CONTAINER_CLASS} flex flex-col items-center justify-center gap-3 px-6 py-10 text-center`}>
+      <div className="rounded-full bg-blue-50 text-blue-500 p-3 shadow-sm">{icon}</div>
+      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+      <p className="max-w-sm text-sm text-slate-500">{description}</p>
     </div>
   );
 
@@ -893,22 +897,20 @@ const Dashboard: React.FC = () => {
   ) => {
     if (entries.length === 0) {
       return (
-        <div className="p-4 bg-gray-50 border border-dashed border-gray-300 rounded-lg text-center text-sm text-gray-500">
-          {emptyMessage}
-        </div>
+        <div className={`${PANEL_CONTAINER_CLASS} px-6 py-8 text-center text-sm text-slate-500`}>{emptyMessage}</div>
       );
     }
 
     return (
-      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-        <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-gray-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600 md:[&>span]:flex md:[&>span]:items-center">
+      <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden`}>
+        <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-slate-50/80 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:[&>span]:flex md:[&>span]:items-center">
           <span>Timestamp</span>
           <span>Referral ID</span>
           <span>Eligibility</span>
           <span>Priority</span>
           <span>Grading model</span>
         </div>
-        <div className="divide-y divide-gray-200">
+        <div className="divide-y divide-slate-100">
           {entries.map((entry) => {
             const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
             const formattedTimestamp = log.created_at
@@ -920,10 +922,10 @@ const Dashboard: React.FC = () => {
                 type="button"
                 key={log.id}
                 onClick={() => setSelectedReferral(entry)}
-                className="w-full grid grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-blue-50 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center"
+                className="w-full grid grid-cols-1 gap-2 px-5 py-3 text-left hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center"
               >
-                <span className="text-sm text-gray-500">{formattedTimestamp}</span>
-                <span className="text-sm font-medium text-gray-900 break-words md:break-normal">
+                <span className="text-sm text-slate-500">{formattedTimestamp}</span>
+                <span className="text-sm font-medium text-slate-900 break-words md:break-normal">
                   {log.request_id || "—"}
                 </span>
                 <span>
@@ -935,7 +937,7 @@ const Dashboard: React.FC = () => {
                     {parsed?.eligibility_grade || normalizedEligibility}
                   </span>
                 </span>
-                <span className="flex items-center gap-2 text-sm font-medium text-gray-800">
+                <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
                   <span
                     className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
                       normalizedPriority
@@ -943,7 +945,7 @@ const Dashboard: React.FC = () => {
                   />
                   {parsed?.priority_grade || normalizedPriority}
                 </span>
-                <span className="text-sm text-gray-700 truncate">
+                <span className="text-sm text-slate-700 truncate">
                   {log.model || "—"}
                 </span>
               </button>
@@ -1098,23 +1100,25 @@ const Dashboard: React.FC = () => {
 
     return (
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900">
+        <h3 className="text-lg font-medium text-slate-900">
           Request Details: {requestId}
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <h4 className="font-medium text-gray-900 mb-2">
+          <div className={PANEL_LAYOUT_CLASS}>
+            <h4 className="mb-2 font-medium text-slate-900">
               Microservice Flow
             </h4>
             <div className="space-y-2">
               {requestLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex items-center space-x-2 text-sm"
+                  className="flex items-center space-x-2 text-sm text-slate-600"
                 >
                   {getStatusIcon(log.status)}
-                  <span className="font-medium">{log.microservice}</span>
+                  <span className="font-medium text-slate-900">
+                    {log.microservice}
+                  </span>
                   <span
                     className={`px-2 py-1 rounded-full text-xs ${getStatusColor(
                       log.status
@@ -1122,7 +1126,7 @@ const Dashboard: React.FC = () => {
                   >
                     {log.status}
                   </span>
-                  <span className="text-gray-500">
+                  <span className="text-slate-500">
                     {format(new Date(log.created_at), "HH:mm:ss")}
                   </span>
                 </div>
@@ -1130,34 +1134,34 @@ const Dashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <h4 className="font-medium text-gray-900 mb-2">Extraction Data</h4>
+          <div className={PANEL_LAYOUT_CLASS}>
+            <h4 className="mb-2 font-medium text-slate-900">Extraction Data</h4>
             {requestExtraction ? (
               <div className="text-sm">
-                <p className="text-gray-600">
+                <p className="text-slate-600">
                   Processed at:{" "}
                   {format(
                     new Date(requestExtraction.created_at),
                     "MMM dd, HH:mm:ss"
                   )}
                 </p>
-                <p className="text-gray-600 mt-2">
+                <p className="mt-2 text-slate-600">
                   Data Length: {requestExtraction.clean_data?.length || 0} chars
                 </p>
-                <div className="mt-2 p-2 bg-gray-50 rounded text-xs max-h-32 overflow-y-auto">
+                <div className="mt-3 max-h-32 overflow-y-auto rounded bg-slate-50/80 p-3 text-xs text-slate-600">
                   {requestExtraction.clean_data?.substring(0, 200)}
                   {(requestExtraction.clean_data?.length || 0) > 200 && "..."}
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500 text-sm">
+              <p className="text-sm text-slate-500">
                 No extraction data available
               </p>
             )}
           </div>
 
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <h4 className="font-medium text-gray-900 mb-2">Grading Results</h4>
+          <div className={PANEL_LAYOUT_CLASS}>
+            <h4 className="mb-2 font-medium text-slate-900">Grading Results</h4>
             {requestGrading ? (
               (() => {
                 const parsedResult = parseGradingResult(
@@ -1168,14 +1172,14 @@ const Dashboard: React.FC = () => {
                   <div className="text-sm space-y-3">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <span className="text-gray-600">Model:</span>
-                        <span className="font-medium ml-2 text-blue-600">
+                        <span className="text-slate-500">Model:</span>
+                        <span className="ml-2 font-medium text-blue-600">
                           {requestGrading.model}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-600">Processed at:</span>
-                        <span className="font-medium ml-2">
+                        <span className="text-slate-500">Processed at:</span>
+                        <span className="ml-2 font-medium text-slate-900">
                           {format(
                             new Date(requestGrading.created_at),
                             "MMM dd, HH:mm:ss"
@@ -1183,7 +1187,7 @@ const Dashboard: React.FC = () => {
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-600">Format:</span>
+                        <span className="text-slate-500">Format:</span>
                         <span
                           className={`font-medium ml-2 px-2 py-1 rounded text-xs ${
                             parsedResult
@@ -1199,7 +1203,7 @@ const Dashboard: React.FC = () => {
                     {parsedResult ? (
                       <div className="space-y-4">
                         {/* Status Summary */}
-                        <div className="bg-white border-2 border-gray-100 rounded-xl p-5 shadow-sm">
+                          <div className="rounded-xl border-2 border-slate-100 bg-white/90 p-5 shadow-sm">
                           <div className="flex items-center justify-center">
                             <div className="flex items-center space-x-12">
                               <div className="text-center">
@@ -1216,7 +1220,7 @@ const Dashboard: React.FC = () => {
                                     }`}
                                   />
                                 </div>
-                                <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                                    <div className="mb-1 text-xs uppercase tracking-wide text-slate-500">
                                   Eligibility
                                 </div>
                                 <div
@@ -1233,7 +1237,7 @@ const Dashboard: React.FC = () => {
                                 </div>
                               </div>
 
-                              <div className="w-px h-10 bg-gray-200"></div>
+                                  <div className="h-10 w-px bg-slate-200"></div>
 
                               <div className="text-center">
                                 <div className="flex items-center justify-center mb-2">
@@ -1251,7 +1255,7 @@ const Dashboard: React.FC = () => {
                                     }`}
                                   />
                                 </div>
-                                <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+                                    <div className="mb-1 text-xs uppercase tracking-wide text-slate-500">
                                   Priority
                                 </div>
                                 <div
@@ -1274,27 +1278,27 @@ const Dashboard: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="p-3 bg-gray-50 rounded">
+                        <div className="rounded bg-slate-50/80 p-3">
                           <div className="flex items-center space-x-2 mb-2">
                             <Brain className="w-3 h-3 text-blue-600" />
-                            <span className="font-medium text-gray-900">
+                            <span className="font-medium text-slate-900">
                               Clinical Reasoning
                             </span>
                           </div>
-                          <div className="text-sm text-gray-700 max-h-32 overflow-y-auto">
+                          <div className="text-sm text-slate-700 max-h-32 overflow-y-auto">
                             {parsedResult.reasoning}
                           </div>
                         </div>
 
                         {parsedResult.criteria_analysis && (
-                          <div className="p-3 bg-blue-50 rounded">
+                          <div className="rounded bg-blue-50/70 p-3">
                             <div className="flex items-center space-x-2 mb-2">
                               <Database className="w-3 h-3 text-blue-600" />
                               <span className="font-medium text-blue-900">
                                 Criteria Analysis
                               </span>
                             </div>
-                            <div className="text-sm text-blue-800 max-h-24 overflow-y-auto">
+                            <div className="text-sm text-blue-900 max-h-24 overflow-y-auto">
                               {typeof parsedResult.criteria_analysis ===
                               "object"
                                 ? JSON.stringify(
@@ -1308,14 +1312,14 @@ const Dashboard: React.FC = () => {
                         )}
 
                         {parsedResult.missing_information && (
-                          <div className="p-3 bg-yellow-50 border border-yellow-200 rounded">
+                          <div className="rounded border border-amber-200 bg-amber-50 p-3">
                             <div className="flex items-center space-x-2 mb-2">
                               <AlertCircle className="w-3 h-3 text-yellow-600" />
-                              <span className="font-medium text-yellow-800">
+                              <span className="font-medium text-amber-800">
                                 Missing Information
                               </span>
                             </div>
-                            <div className="text-sm text-yellow-700 max-h-24 overflow-y-auto">
+                            <div className="text-sm text-amber-700 max-h-24 overflow-y-auto">
                               {typeof parsedResult.missing_information ===
                               "object"
                                 ? JSON.stringify(
@@ -1329,14 +1333,14 @@ const Dashboard: React.FC = () => {
                         )}
                       </div>
                     ) : (
-                      <div className="p-3 bg-gray-50 border border-gray-200 rounded">
+                      <div className="rounded border border-slate-200 bg-slate-50/70 p-3">
                         <div className="flex items-center space-x-2 mb-2">
-                          <FileText className="w-3 h-3 text-gray-600" />
-                          <span className="font-medium text-gray-800">
+                          <FileText className="w-3 h-3 text-slate-600" />
+                          <span className="font-medium text-slate-800">
                             Raw Analysis
                           </span>
                         </div>
-                        <div className="text-sm text-gray-700 max-h-40 overflow-y-auto">
+                        <div className="text-sm text-slate-700 max-h-40 overflow-y-auto">
                           {requestGrading.output?.substring(0, 600)}
                           {(requestGrading.output?.length || 0) > 600 && "..."}
                         </div>
@@ -1346,7 +1350,7 @@ const Dashboard: React.FC = () => {
                 );
               })()
             ) : (
-              <p className="text-gray-500 text-sm">No grading data available</p>
+              <p className="text-sm text-slate-500">No grading data available</p>
             )}
           </div>
         </div>
@@ -1355,21 +1359,21 @@ const Dashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-white text-slate-900">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header className="bg-white/70 backdrop-blur border-b border-slate-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-3">
               <Database className="w-8 h-8 text-blue-600" />
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-2xl font-semibold text-slate-900">
                 Referral Admin Portal
               </h1>
             </div>
             <div className="flex items-center space-x-4">
               <button
                 onClick={fetchData}
-                className="flex items-center space-x-2 px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="flex items-center space-x-2 rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500"
                 disabled={loading}
               >
                 <RefreshCw
@@ -1377,13 +1381,13 @@ const Dashboard: React.FC = () => {
                 />
                 <span>Refresh</span>
               </button>
-              <div className="flex items-center space-x-2 text-sm text-gray-600">
-                <Users className="w-4 h-4" />
-                <span>{user?.email}</span>
+              <div className="flex items-center space-x-2 rounded-full border border-slate-200 bg-white/70 px-3 py-2 text-sm text-slate-600 shadow-sm">
+                <Users className="w-4 h-4 text-blue-500" />
+                <span className="font-medium">{user?.email}</span>
               </div>
               <button
                 onClick={signOut}
-                className="flex items-center space-x-2 px-3 py-2 text-sm bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                className="flex items-center space-x-2 rounded-xl bg-slate-900 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-slate-800"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>
@@ -1394,9 +1398,9 @@ const Dashboard: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
           <StatCard
             title="Total Requests"
             value={stats.totalRequests}
@@ -1424,8 +1428,8 @@ const Dashboard: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="border-b border-gray-200">
+        <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden p-0`}>
+          <div className="border-b border-slate-200 bg-slate-50/70">
             <nav className="-mb-px flex flex-wrap">
               {[
                 { id: "all-referrals", name: "All Referrals", icon: Brain, hidden: false },
@@ -1438,10 +1442,10 @@ const Dashboard: React.FC = () => {
               ].map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
-                const baseClasses = "flex flex-1 items-center justify-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors";
+                const baseClasses = "flex flex-1 items-center justify-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500";
                 const stateClasses = isActive
-                  ? "border-blue-500 text-blue-600"
-                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300";
+                  ? "border-blue-500 bg-white text-blue-600"
+                  : "border-transparent text-slate-500 hover:bg-white/70 hover:text-blue-600";
                 const hiddenClasses = tab.hidden ? "hidden" : "";
 
                 return (
@@ -1481,7 +1485,7 @@ const Dashboard: React.FC = () => {
                         {microserviceLogs.slice(0, 10).map((log) => (
                           <div
                             key={log.id}
-                            className="flex items-center justify-between rounded-lg bg-gray-50 p-4"
+                            className={`${PANEL_CONTAINER_CLASS} flex items-center justify-between px-5 py-4 transition-transform hover:-translate-y-0.5`}
                           >
                             <div className="flex items-center space-x-3">
                               {getStatusIcon(log.status)}
@@ -1496,7 +1500,7 @@ const Dashboard: React.FC = () => {
                                 {log.status}
                               </span>
                             </div>
-                            <div className="text-sm text-gray-500">
+                              <div className="text-sm text-slate-500">
                               Request: {log.request_id} •{" "}
                               {format(
                                 new Date(log.created_at),
@@ -1533,19 +1537,19 @@ const Dashboard: React.FC = () => {
                           description="When new referrals enter the system, they will appear in this list."
                         />
                       ) : (
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                           {requests.map((request) => (
                             <div
                               key={request.id}
-                              className="flex cursor-pointer items-center justify-between rounded-lg bg-gray-50 p-4 transition-colors hover:bg-gray-100"
+                              className={`flex cursor-pointer items-center justify-between px-5 py-4 transition transform hover:-translate-y-0.5 ${PANEL_CONTAINER_CLASS}`}
                               onClick={() => setSelectedRequestId(request.id)}
                             >
                               <div>
-                                <span className="font-medium">
+                                <span className="font-medium text-slate-900">
                                   Request {request.id}
                                 </span>
                               </div>
-                              <div className="text-sm text-gray-500">
+                              <div className="text-sm text-slate-500">
                                 {format(
                                   new Date(request.created_at),
                                   "MMM dd, yyyy HH:mm:ss"
@@ -1573,22 +1577,22 @@ const Dashboard: React.FC = () => {
                     ) : (
                       <div className="space-y-4">
                         {extractionLogs.map((log) => (
-                          <div key={log.id} className="rounded-lg bg-gray-50 p-4">
-                            <div className="mb-2 flex items-center justify-between">
-                              <span className="font-medium">
+                          <div key={log.id} className={`${PANEL_LAYOUT_CLASS}`}>
+                            <div className="mb-3 flex items-center justify-between">
+                              <span className="font-medium text-slate-900">
                                 Request {log.request_id}
                               </span>
-                              <span className="text-sm text-gray-500">
+                              <span className="text-sm text-slate-500">
                                 {format(
                                   new Date(log.created_at),
                                   "MMM dd, yyyy HH:mm:ss"
                                 )}
                               </span>
                             </div>
-                            <div className="text-sm text-gray-600">
+                            <div className="text-sm text-slate-600">
                               Data length: {log.clean_data?.length || 0} characters
                             </div>
-                            <div className="mt-2 max-h-32 overflow-y-auto rounded border bg-white p-2 text-xs">
+                            <div className="mt-3 max-h-32 overflow-y-auto rounded border border-slate-100 bg-white/90 p-3 text-xs text-slate-600">
                               {log.clean_data?.substring(0, 500)}
                               {(log.clean_data?.length || 0) > 500 && "..."}
                             </div>
@@ -1610,7 +1614,7 @@ const Dashboard: React.FC = () => {
                       </p>
                     </div>
                     <div className="space-y-4">
-                      <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+                      <div className={`${PANEL_LAYOUT_CLASS} space-y-5`}>
                         <div className="flex flex-col sm:flex-row gap-3">
                           <div className="flex-1">
                             <label
@@ -1734,7 +1738,7 @@ const Dashboard: React.FC = () => {
                       </p>
                     </div>
                     <div className="space-y-4">
-                      <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+                      <div className={`${PANEL_LAYOUT_CLASS} space-y-5`}>
                         <div className="flex flex-col sm:flex-row gap-3">
                           <div className="flex-1">
                             <label
@@ -1856,7 +1860,7 @@ const Dashboard: React.FC = () => {
                       </p>
                     </div>
                     <div className="space-y-4">
-                      <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-4">
+                      <div className={`${PANEL_LAYOUT_CLASS} space-y-5`}>
                         <div className="flex flex-col sm:flex-row gap-3">
                           <div className="flex-1">
                             <label
