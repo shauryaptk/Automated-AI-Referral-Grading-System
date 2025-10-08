@@ -101,6 +101,42 @@ const Dashboard: React.FC = () => {
     setEditReasoning(referral.parsed?.reasoning || "");
   }
 
+  const handleSaveEdit = async () => {
+    if (!editingReferral) {
+      return;
+    }
+    try {
+      const updatedResult = {
+        eligibility_grade: editEligibility,
+        priority_grade: editPriority,
+        reasoning: editReasoning
+      };
+
+      const { error } = await supabase
+      .from("grading")
+      .update({
+        output: JSON.stringify(updatedResult),
+      })
+      .eq("id", editingReferral.log.id);
+
+      if (error) {
+        console.log("Failed to update changes", error);
+        alert("Failed to save changes");
+        return;
+      }
+
+      await fetchData();
+
+      setEditingReferral(null);
+      setEditEligibility("");
+      setEditPriority("null");
+      setEditReasoning("null");
+    } catch (error) {
+      console.log("Unable to save changes", error);
+      alert("An error occured while saving. Please try again")
+    }
+  }
+
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
