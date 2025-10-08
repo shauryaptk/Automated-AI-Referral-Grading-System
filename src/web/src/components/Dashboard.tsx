@@ -2466,7 +2466,12 @@ const Dashboard: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={() => setEditEligibility("Accept")}
+                    onClick={() => {
+                      setEditEligibility("Accept");
+                      if (editPriority === "N/A") {
+                        setEditPriority("P3");
+                      }
+                    }}
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 font-medium transition-all ${
                       editEligibility === "Accept"
                         ? "border-green-500 bg-green-50 text-green-700"
@@ -2478,7 +2483,10 @@ const Dashboard: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEditEligibility("Decline")}
+                    onClick={() => {
+                      setEditEligibility("Decline");
+                      setEditPriority("N/A");
+                    }}
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 font-medium transition-all ${
                       editEligibility === "Decline"
                         ? "border-red-500 bg-red-50 text-red-700"
@@ -2500,12 +2508,18 @@ const Dashboard: React.FC = () => {
                   id="edit-priority"
                   value={editPriority}
                   onChange={(e) => setEditPriority(e.target.value)}
+                  disabled={editEligibility === "Decline"}
                   className="w-full rounded-lg border-2 border-gray-200 px-4 py-3 text-sm font-medium bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
                 >
                   <option value="P1">P1 - Urgent</option>
                   <option value="P2">P2 - Semi-urgent</option>
                   <option value="P3">P3 - Routine</option>
+                  <option value="N/A">N/A</option>
                 </select>
+                {editEligibility === "Decline" && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    Priority is automatically set to N/A for declined referrals
+                  </p>)}
               </div>
 
               {/* Reasoning Textarea */}
