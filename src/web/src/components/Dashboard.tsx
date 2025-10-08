@@ -2493,11 +2493,11 @@ const Dashboard: React.FC = () => {
               {/* Reasoning Textarea */}
               <div>
                 <label htmlFor="edit-reasoning" className="block text-sm font-semibold text-gray-900 mb-2">
-                  Clinical Reasoning *
+                  Clinician Reasoning *
                 </label>
                 <textarea
                   id="edit-reasoning"
-                  value={editReasoning}
+                  value={""}
                   onChange={(e) => setEditReasoning(e.target.value)}
                   placeholder="Provide detailed clinical reasoning for your decision..."
                   rows={8}
