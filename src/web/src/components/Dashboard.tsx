@@ -597,6 +597,24 @@ const Dashboard: React.FC = () => {
     };
   }, [selectedReferral]);
 
+    useEffect(() => {
+    if (!editingReferral) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        handleCancelEdit();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+
+  }, [editingReferral]);
+
   useEffect(() => {
     if (!selectedReferral) {
       return;
