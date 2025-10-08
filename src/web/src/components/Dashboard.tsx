@@ -137,6 +137,13 @@ const Dashboard: React.FC = () => {
     }
   }
 
+  const handleCancelEdit = () => {
+    setEditingReferral(null);
+    setEditEligibility("");
+    setEditPriority("null");
+    setEditReasoning("null");
+  };
+
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
