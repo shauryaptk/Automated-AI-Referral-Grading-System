@@ -84,6 +84,29 @@ async def create_referral(
 
     db = SupabaseDB()
     ref_id = db.new_request()
+    
+    # Upload PDF to Supabase Storage
+    original_filename = file.filename or f"referral-{ref_id}.pdf"
+    storage_path = f"{ref_id}/{original_filename}"
+    
+    try:
+        storage_response = db.client.storage.from_("referral-pdfs").upload(
+            path=storage_path,
+            file=content_bytes,
+            file_options={"content-type": "application/pdf"}
+        )
+        
+        # Update request record with PDF metadata
+        db.client.table("requests").update({
+            "filename": original_filename,
+            "storage_path": storage_path,
+            "status": "queued"
+        }).eq("id", ref_id).execute()
+        
+    except Exception as e:
+        print(f"Warning: Failed to upload PDF to storage: {e}", flush=True)
+        # Continue processing even if storage fails
+    
     payload = ReferralPayload(ref_id=ref_id, content=text, ruleset_id=ruleset_id)
 
     accept_header = request.headers.get("accept", "")
@@ -190,6 +213,50 @@ async def create_referral(
                 pass
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+@app.get("/referrals/{ref_id}/pdf")
+async def get_referral_pdf(ref_id: str):
+    """Get the PDF file signed URL for a specific referral"""
+    try:
+        db = SupabaseDB()
+        
+        # Get storage path from database
+        result = db.client.table("requests").select("storage_path, filename").eq("id", ref_id).execute()
+        
+        if not result.data or len(result.data) == 0:
+            raise HTTPException(status_code=404, detail="Referral not found")
+        
+        storage_path = result.data[0].get("storage_path")
+        filename = result.data[0].get("filename")
+        
+        if not storage_path:
+            raise HTTPException(status_code=404, detail="PDF not available for this referral")
+        
+        # Get signed URL (valid for 1 hour)
+        signed_url_response = db.client.storage.from_("referral-pdfs").create_signed_url(
+            path=storage_path,
+            expires_in=3600
+        )
+        
+        if not signed_url_response:
+            raise HTTPException(status_code=500, detail="Failed to generate signed URL")
+        
+        signed_url = signed_url_response.get("signedURL") or signed_url_response.get("signedUrl")
+        
+        if not signed_url:
+            raise HTTPException(status_code=500, detail="Failed to generate signed URL")
+        
+        return JSONResponse({
+            "signed_url": signed_url,
+            "filename": filename,
+            "expires_in": 3600
+        })
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/referrals/{ref_id}/events")

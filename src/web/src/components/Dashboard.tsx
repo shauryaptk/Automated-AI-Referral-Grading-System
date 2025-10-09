@@ -25,6 +25,7 @@ import type {
 } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import { format } from "date-fns";
+import { PDFViewer } from "./PDFViewer";
 
 interface DashboardStats {
   totalRequests: number;
@@ -2276,7 +2277,7 @@ const Dashboard: React.FC = () => {
             className="absolute inset-0 bg-gray-900/60"
             onClick={() => setSelectedReferral(null)}
           />
-          <div className="relative z-10 w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+          <div className="relative z-10 w-full max-w-7xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="relative px-6 py-4 border-b border-gray-200">
               <button
                 type="button"
@@ -2286,7 +2287,7 @@ const Dashboard: React.FC = () => {
                 <span className="sr-only">Close details</span>
                 <X className="w-5 h-5" />
               </button>
-              <div className="text-center">
+              <div className="text-center pr-12">
                 <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
                   Referral {selectedReferral.log.request_id || "—"}
                 </p>
@@ -2299,7 +2300,10 @@ const Dashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="px-6 py-6 space-y-6 max-h-[75vh] overflow-y-auto">
+            <div className="flex-1 overflow-hidden">
+              <div className="h-full grid grid-cols-2 divide-x divide-gray-200">
+                {/* Grading Results Panel */}
+                <div className="px-6 py-6 space-y-6 overflow-y-auto">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div className="bg-gray-50 rounded-lg p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -2424,6 +2428,16 @@ const Dashboard: React.FC = () => {
                   </pre>
                 </div>
               )}
+                </div>
+
+                {/* PDF Viewer Panel */}
+                <div className="h-full">
+                  <PDFViewer
+                    requestId={selectedReferral.log.request_id}
+                    onClose={() => {}}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
