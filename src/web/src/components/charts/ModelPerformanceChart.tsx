@@ -196,7 +196,7 @@ const ModelPerformanceChart: React.FC<ModelPerformanceChartProps> = ({
           <ResponsiveContainer width="100%" height="100%">
             <BarChart 
               data={chartData} 
-              margin={{ top: 5, right: 30, left: 20, bottom: 60 }}
+              margin={{ top: 5, right: 30, left: 20, bottom: 10 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis
@@ -251,13 +251,7 @@ const ModelPerformanceChart: React.FC<ModelPerformanceChartProps> = ({
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-        <div className="text-center">
-          <div className="font-semibold text-blue-600">
-            {chartData.reduce((sum, s) => sum + s.total, 0)}
-          </div>
-          <div className="text-gray-500">Total Requests</div>
-        </div>
+      <div className="mt-4 flex justify-center gap-15 text-xs">
         <div className="text-center">
           <div className="font-semibold text-green-600">
             {(
@@ -281,6 +275,12 @@ const ModelPerformanceChart: React.FC<ModelPerformanceChartProps> = ({
             ).toFixed(1)}%
           </div>
           <div className="text-gray-500">Avg Manual</div>
+        </div>
+        <div className="text-center">
+          <div className="font-semibold text-blue-600">
+            {chartData.reduce((sum, s) => sum + s.total, 0)}
+          </div>
+          <div className="text-gray-500">Total Requests</div>
         </div>
       </div>
 

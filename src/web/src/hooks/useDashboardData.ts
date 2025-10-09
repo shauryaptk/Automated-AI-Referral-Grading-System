@@ -124,8 +124,8 @@ const useDashboardData = () => {
 
   // function to fetch grading logs for specific time ranges
   const fetchGradingLogsForTimeRange = useCallback(async (startDate: Date, endDate: Date): Promise<ProcessedGradingLog[]> => {
-    try {
-      const { data: gradingData } = await supabase
+    try {    
+      const { data: gradingData, error } = await supabase
         .from("grading")
         .select("*")
         .gte("created_at", startDate.toISOString())

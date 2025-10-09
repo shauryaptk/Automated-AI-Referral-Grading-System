@@ -214,7 +214,7 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
           </div>
         </div>
       ) : (
-        <div className="h-64">
+        <div className="h-96">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -285,11 +285,7 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-        <div className="text-center">
-          <div className="font-semibold text-blue-600">{chartData.reduce((sum, d) => sum + d.total, 0)}</div>
-          <div className="text-gray-500">Total</div>
-        </div>
+      <div className="mt-4 flex justify-center gap-20 text-xs">
         <div className="text-center">
           <div className="font-semibold text-green-600">{chartData.reduce((sum, d) => sum + d.accepted, 0)}</div>
           <div className="text-gray-500">Accepted</div>
@@ -301,6 +297,10 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
         <div className="text-center">
           <div className="font-semibold text-amber-600">{chartData.reduce((sum, d) => sum + d.manual, 0)}</div>
           <div className="text-gray-500">Manual</div>
+        </div>
+        <div className="text-center">
+          <div className="font-semibold text-blue-600">{chartData.reduce((sum, d) => sum + d.total, 0)}</div>
+          <div className="text-gray-500">Total</div>
         </div>
       </div>
     </div>
