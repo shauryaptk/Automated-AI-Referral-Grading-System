@@ -28,6 +28,7 @@ import { format } from "date-fns";
 import PerformanceChart from "./PerformanceChart";
 import MicroserviceTimingChart from "./MicroserviceTimingChart";
 import ModelPerformanceChart from "./ModelPerformanceChart";
+import { PDFViewer } from "./PDFViewer";
 
 interface DashboardStats {
   totalRequests: number;
@@ -91,6 +92,61 @@ const Dashboard: React.FC = () => {
   const [manualSearchTerm, setManualSearchTerm] = useState("");
   const [manualPriorityFilter, setManualPriorityFilter] = useState("");
   const [manualSortOrder, setManualSortOrder] = useState<"newest" | "oldest">("newest");
+
+  const [editingReferral, setEditingReferral] = useState<ProcessedGradingLog | null>(null);
+  const [editEligibility, setEditEligibility] = useState("");
+  const [editPriority, setEditPriority] = useState("");
+  const [editReasoning, setEditReasoning] = useState("");
+
+  const handleEditReferral = (referral: ProcessedGradingLog) => {
+    setEditingReferral(referral);
+    setEditEligibility(referral.normalizedEligibility === "Manual Review" ? "Accept" : referral.normalizedEligibility);
+    setEditPriority(referral.normalizedPriority === "Other" ? "P3" : referral.normalizedPriority);
+    setEditReasoning("");
+}
+
+  const handleSaveEdit = async () => {
+    if (!editingReferral) {
+      return;
+    }
+    try {
+      const updatedResult = {
+        eligibility_grade: editEligibility,
+        priority_grade: editPriority,
+        reasoning: editReasoning
+      };
+
+      const { error } = await supabase
+      .from("grading")
+      .update({
+        output: JSON.stringify(updatedResult),
+      })
+      .eq("id", editingReferral.log.id);
+
+      if (error) {
+        console.log("Failed to update changes", error);
+        alert("Failed to save changes");
+        return;
+      }
+
+      await fetchData();
+
+      setEditingReferral(null);
+      setEditEligibility("");
+      setEditPriority("null");
+      setEditReasoning("null");
+    } catch (error) {
+      console.log("Unable to save changes", error);
+      alert("An error occured while saving. Please try again")
+    }
+  }
+
+  const handleCancelEdit = () => {
+    setEditingReferral(null);
+    setEditEligibility("");
+    setEditPriority("null");
+    setEditReasoning("null");
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -216,7 +272,12 @@ const Dashboard: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch requests
+      // Get total requests count for accurate statistics
+      const { count: totalRequestsCount } = await supabase
+        .from("requests")
+        .select("*", { count: 'exact', head: true });
+
+      // Fetch recent requests for UI display
       const { data: requestsData } = await supabase
         .from("requests")
         .select("*")
@@ -225,7 +286,7 @@ const Dashboard: React.FC = () => {
 
       if (requestsData) {
         setRequests(requestsData);
-        setStats((prev) => ({ ...prev, totalRequests: requestsData.length }));
+        setStats((prev) => ({ ...prev, totalRequests: totalRequestsCount || 0 }));
       }
 
       // Fetch microservice logs
@@ -544,6 +605,24 @@ const Dashboard: React.FC = () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [selectedReferral]);
+
+    useEffect(() => {
+    if (!editingReferral) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        handleCancelEdit();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+
+  }, [editingReferral]);
 
   useEffect(() => {
     if (!selectedReferral) {
@@ -895,69 +974,77 @@ const Dashboard: React.FC = () => {
   );
 
   const renderReferralTable = (
-    entries: ProcessedGradingLog[],
-    emptyMessage: string
-  ) => {
-    if (entries.length === 0) {
-      return (
-        <div className={`${PANEL_CONTAINER_CLASS} px-6 py-8 text-center text-sm text-slate-500`}>{emptyMessage}</div>
-      );
-    }
-
+  entries: ProcessedGradingLog[],
+  emptyMessage: string,
+  isManualTab: boolean = false
+) => {
+  if (entries.length === 0) {
     return (
-      <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden`}>
-        <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-slate-50/80 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:[&>span]:flex md:[&>span]:items-center">
-          <span>Timestamp</span>
-          <span>Referral ID</span>
-          <span>Eligibility</span>
-          <span>Priority</span>
-          <span>Grading model</span>
-        </div>
-        <div className="divide-y divide-slate-100">
-          {entries.map((entry) => {
-            const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
-            const formattedTimestamp = log.created_at
-              ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
-              : "—";
-
-            return (
-              <button
-                type="button"
-                key={log.id}
-                onClick={() => setSelectedReferral(entry)}
-                className="w-full grid grid-cols-1 gap-2 px-5 py-3 text-left hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center"
-              >
-                <span className="text-sm text-slate-500">{formattedTimestamp}</span>
-                <span className="text-sm font-medium text-slate-900 break-words md:break-normal">
-                  {log.request_id || "—"}
-                </span>
-                <span>
-                  <span
-                    className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
-                      normalizedEligibility
-                    )}`}
-                  >
-                    {parsed?.eligibility_grade || normalizedEligibility}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
-                      normalizedPriority
-                    )}`}
-                  />
-                  {parsed?.priority_grade || normalizedPriority}
-                </span>
-                <span className="text-sm text-slate-700 truncate">
-                  {log.model || "—"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <div className={`${PANEL_CONTAINER_CLASS} px-6 py-8 text-center text-sm text-slate-500`}>{emptyMessage}</div>
     );
-  };
+  }
+
+  return (
+    <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden`}>
+      <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-slate-50/80 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:[&>span]:flex md:[&>span]:items-center">
+        <span>Timestamp</span>
+        <span>Referral ID</span>
+        <span>Eligibility</span>
+        <span>Priority</span>
+        <span>Grading model</span>
+      </div>
+      <div className="divide-y divide-slate-100">
+        {entries.map((entry) => {
+          const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
+          const formattedTimestamp = log.created_at
+            ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
+            : "—";
+
+          return (
+            <div
+              key={log.id}
+              className="w-full grid grid-cols-1 gap-2 px-5 py-3 text-left hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center cursor-pointer"
+              onClick={() => {
+                // If in manual tab and it's a manual review, open edit modal
+                if (isManualTab && normalizedEligibility === "Manual Review") {
+                  handleEditReferral(entry);
+                } else {
+                  // Otherwise show the view-only modal
+                  setSelectedReferral(entry);
+                }
+              }}
+            >
+              <span className="text-sm text-slate-500">{formattedTimestamp}</span>
+              <span className="text-sm font-medium text-slate-900 break-words md:break-normal">
+                {log.request_id || "—"}
+              </span>
+              <span>
+                <span
+                  className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
+                    normalizedEligibility
+                  )}`}
+                >
+                  {parsed?.eligibility_grade || normalizedEligibility}
+                </span>
+              </span>
+              <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                <span
+                  className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
+                    normalizedPriority
+                  )}`}
+                />
+                {parsed?.priority_grade || normalizedPriority}
+              </span>
+              <span className="text-sm text-slate-700 truncate">
+                {log.model || "—"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
   const renderLoadingState = () => {
     switch (activeTab) {
@@ -1871,7 +1958,8 @@ const Dashboard: React.FC = () => {
 
                       {renderReferralTable(
                         filteredGradingLogs,
-                        "No referrals match the current filters."
+                        "No referrals match the current filters.",
+                        false
                       )}
                     </div>
                   </div>
@@ -1993,7 +2081,8 @@ const Dashboard: React.FC = () => {
 
                       {renderReferralTable(
                         filteredGradedReferrals,
-                        "No graded referrals are available yet."
+                        "No graded referrals are available yet.",
+                        false
                       )}
                     </div>
                   </div>
@@ -2094,7 +2183,8 @@ const Dashboard: React.FC = () => {
 
                       {renderReferralTable(
                         filteredManualReferrals,
-                        "There are currently no referrals requiring manual review."
+                        "There are currently no referrals requiring manual review.",
+                        true
                       )}
                     </div>
                   </div>
@@ -2222,7 +2312,7 @@ const Dashboard: React.FC = () => {
             className="absolute inset-0 bg-gray-900/60"
             onClick={() => setSelectedReferral(null)}
           />
-          <div className="relative z-10 w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+          <div className="relative z-10 w-full max-w-7xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="relative px-6 py-4 border-b border-gray-200">
               <button
                 type="button"
@@ -2232,7 +2322,7 @@ const Dashboard: React.FC = () => {
                 <span className="sr-only">Close details</span>
                 <X className="w-5 h-5" />
               </button>
-              <div className="text-center">
+              <div className="text-center pr-12">
                 <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
                   Referral {selectedReferral.log.request_id || "—"}
                 </p>
@@ -2245,7 +2335,10 @@ const Dashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="px-6 py-6 space-y-6 max-h-[75vh] overflow-y-auto">
+            <div className="flex-1 overflow-hidden">
+              <div className="h-full grid grid-cols-2 divide-x divide-gray-200">
+                {/* Grading Results Panel */}
+                <div className="px-6 py-6 space-y-6 overflow-y-auto">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div className="bg-gray-50 rounded-lg p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -2370,6 +2463,165 @@ const Dashboard: React.FC = () => {
                   </pre>
                 </div>
               )}
+                </div>
+
+                {/* PDF Viewer Panel */}
+                <div className="h-full">
+                  <PDFViewer
+                    requestId={selectedReferral.log.request_id}
+                    onClose={() => {}}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {editingReferral && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div
+            className="absolute inset-0 bg-gray-900/60"
+            onClick={handleCancelEdit}
+          />
+          <div className="relative z-10 w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div className="relative px-6 py-4 border-b border-gray-200 bg-blue-50">
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="absolute right-6 top-4 rounded-full p-2 text-gray-500 hover:text-gray-700 hover:bg-white/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <span className="sr-only">Close editor</span>
+                <X className="w-5 h-5" />
+              </button>
+              <div className="text-center">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                  Referral {editingReferral?.log.request_id || "—"}
+                </p>
+                <h3 className="text-lg font-semibold text-gray-900 mt-1">
+                  Manual Review Editor
+                </h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  Make your decision and provide clinical reasoning
+                </p>
+              </div>
+            </div>
+
+            <div className="px-6 py-6 space-y-6 max-h-[70vh] overflow-y-auto">
+              {/* Eligibility Selection */}
+              <div>
+                <label htmlFor="edit-eligibility" className="block text-sm font-semibold text-gray-900 mb-2">
+                  Eligibility Decision *
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditEligibility("Accept");
+                      if (editPriority === "N/A") {
+                        setEditPriority("P3");
+                      }
+                    }}
+                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 font-medium transition-all ${
+                      editEligibility === "Accept"
+                        ? "border-green-500 bg-green-50 text-green-700"
+                        : "border-gray-200 bg-white text-gray-700 hover:border-green-300"
+                    }`}
+                  >
+                    <CheckCircle className="w-5 h-5" />
+                    Accept
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditEligibility("Decline");
+                      setEditPriority("N/A");
+                    }}
+                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 font-medium transition-all ${
+                      editEligibility === "Decline"
+                        ? "border-red-500 bg-red-50 text-red-700"
+                        : "border-gray-200 bg-white text-gray-700 hover:border-red-300"
+                    }`}
+                  >
+                    <XCircle className="w-5 h-5" />
+                    Decline
+                  </button>
+                </div>
+              </div>
+
+              {/* Priority Selection */}
+              <div>
+                <label htmlFor="edit-priority" className="block text-sm font-semibold text-gray-900 mb-2">
+                  Priority Level *
+                </label>
+                <select
+                  id="edit-priority"
+                  value={editPriority}
+                  onChange={(e) => setEditPriority(e.target.value)}
+                  disabled={editEligibility === "Decline"}
+                  className="w-full rounded-lg border-2 border-gray-200 px-4 py-3 text-sm font-medium bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                >
+                  <option value="P1">P1 - Urgent</option>
+                  <option value="P2">P2 - Semi-urgent</option>
+                  <option value="P3">P3 - Routine</option>
+                  <option value="N/A">N/A</option>
+                </select>
+                {editEligibility === "Decline" && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    Priority is automatically set to N/A for declined referrals
+                  </p>)}
+              </div>
+
+              {/* Reasoning Textarea */}
+              <div>
+                <label htmlFor="edit-reasoning" className="block text-sm font-semibold text-gray-900 mb-2">
+                  Clinician Reasoning *
+                </label>
+                <textarea
+                  id="edit-reasoning"
+                  value={editReasoning}
+                  onChange={(e) => setEditReasoning(e.target.value)}
+                  placeholder="Provide detailed clinical reasoning for your decision..."
+                  rows={8}
+                  className="w-full rounded-lg border-2 border-gray-200 px-4 py-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 resize-none"
+                />
+                <p className="mt-2 text-xs text-gray-500">
+                  {editReasoning.length} characters
+                </p>
+              </div>
+
+              {/* Original AI Reasoning Reference */}
+              {editingReferral?.parsed?.reasoning && (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Brain className="w-4 h-4 text-gray-600" />
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">
+                      Original AI Reasoning (for reference)
+                    </p>
+                  </div>
+                  <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line max-h-32 overflow-y-auto">
+                    {editingReferral?.parsed?.reasoning}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveEdit}
+                disabled={!editEligibility || !editPriority || !editReasoning.trim()}
+                className="px-4 py-2 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Save Decision
+              </button>
             </div>
           </div>
         </div>
@@ -2377,5 +2629,7 @@ const Dashboard: React.FC = () => {
     </div>
   );
 };
+
+
 
 export default Dashboard;
