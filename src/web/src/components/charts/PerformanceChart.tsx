@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { format, subDays, subWeeks, subMonths, subYears, startOfDay, endOfDay, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
+import { format, subDays, subWeeks, subMonths, subYears, startOfDay, endOfDay, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 
 import type { ProcessedGradingLog } from '../../types/dashboard.types';
 
@@ -124,12 +124,19 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
 
     // Group logs by time intervals
     const dataPoints: ChartDataPoint[] = intervals.map(intervalDate => {
-      const intervalStart = selectedTimeRange === '1day' 
-        ? intervalDate 
-        : startOfDay(intervalDate);
-      const intervalEnd = selectedTimeRange === '1day'
-        ? new Date(intervalDate.getTime() + 60 * 60 * 1000) // 1 hour
-        : endOfDay(intervalDate);
+      let intervalStart: Date;
+      let intervalEnd: Date;
+
+      if (selectedTimeRange === '1day') {
+        intervalStart = intervalDate;
+        intervalEnd = new Date(intervalDate.getTime() + 60 * 60 * 1000); // 1 hour
+      } else if (selectedTimeRange === '1year') {
+        intervalStart = startOfMonth(intervalDate);
+        intervalEnd = endOfMonth(intervalDate);
+      } else {
+        intervalStart = startOfDay(intervalDate);
+        intervalEnd = endOfDay(intervalDate);
+      }
 
       const intervalLogs = filteredLogs.filter(processedLog => {
         if (!processedLog.log.created_at) return false;
