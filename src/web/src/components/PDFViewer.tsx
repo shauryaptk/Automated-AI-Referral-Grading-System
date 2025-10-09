@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Download, Loader2, AlertCircle } from 'lucide-react';
+import { Download, Loader2, AlertCircle } from 'lucide-react';
 
 interface PDFViewerProps {
   requestId: string;
@@ -68,13 +68,6 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({ requestId, onClose }) => {
               <Download className="w-4 h-4" />
             </button>
           )}
-          <button
-            onClick={onClose}
-            className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-            title="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
       </div>
 
