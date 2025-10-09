@@ -26,6 +26,7 @@ import type {
 import { useAuth } from "../hooks/useAuth";
 import { format } from "date-fns";
 import PerformanceChart from "./PerformanceChart";
+import MicroserviceTimingChart from "./MicroserviceTimingChart";
 
 interface DashboardStats {
   totalRequests: number;
@@ -2196,6 +2197,10 @@ const Dashboard: React.FC = () => {
                     {/* Performance Over Time Chart */}
                     <PerformanceChart 
                       processedGradingLogs={processedGradingLogs} 
+                      panelClassName={PANEL_LAYOUT_CLASS}
+                    />
+                    <MicroserviceTimingChart
+                      microserviceLogs={microserviceLogs}
                       panelClassName={PANEL_LAYOUT_CLASS}
                     />
                   </div>
