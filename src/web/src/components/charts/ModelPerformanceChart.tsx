@@ -1,19 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
-interface ProcessedGradingLog {
-  log: {
-    id: string;
-    request_id: string;
-    created_at: string;
-    model: string;
-    ruleset: string;
-    output: string;
-  };
-  parsed: any;
-  normalizedEligibility: string;
-  normalizedPriority: string;
-}
+import type { ProcessedGradingLog } from '../../types/dashboard.types';
 
 interface ModelPerformanceChartProps {
   processedGradingLogs: ProcessedGradingLog[];

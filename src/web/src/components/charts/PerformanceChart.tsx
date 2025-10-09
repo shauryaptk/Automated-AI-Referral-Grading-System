@@ -2,19 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { format, subDays, subWeeks, subMonths, subYears, startOfDay, endOfDay, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 
-interface ProcessedGradingLog {
-  log: {
-    id: string;
-    request_id: string;
-    created_at: string;
-    model: string;
-    ruleset: string;
-    output: string;
-  };
-  parsed: any;
-  normalizedEligibility: string;
-  normalizedPriority: string;
-}
+import type { ProcessedGradingLog } from '../../types/dashboard.types';
 
 interface PerformanceChartProps {
   processedGradingLogs: ProcessedGradingLog[];
@@ -80,6 +68,7 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
 
     // Filter logs within the time range
     const filteredLogs = processedGradingLogs.filter(processedLog => {
+      if (!processedLog.log.created_at) return false;
       const logDate = new Date(processedLog.log.created_at);
       return logDate >= startDate && logDate <= now;
     });
@@ -94,6 +83,7 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
         : endOfDay(intervalDate);
 
       const intervalLogs = filteredLogs.filter(processedLog => {
+        if (!processedLog.log.created_at) return false;
         const logDate = new Date(processedLog.log.created_at);
         return logDate >= intervalStart && logDate < intervalEnd;
       });

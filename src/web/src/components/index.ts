@@ -12,3 +12,6 @@ export * from './dashboard';
 
 // UI components
 export * from './ui';
+
+// Chart components
+export * from './charts';

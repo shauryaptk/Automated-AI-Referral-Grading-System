@@ -2,13 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { format, subDays, startOfDay, eachDayOfInterval } from 'date-fns';
 
-interface MicroserviceLog {
-  id: string;
-  request_id: string;
-  microservice: string;
-  status: string;
-  created_at: string;
-}
+import type { MicroserviceLog } from '../../lib/supabase';
 
 interface MicroserviceTimingChartProps {
   microserviceLogs: MicroserviceLog[];
@@ -50,12 +44,12 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
       duration: number;
     }> = [];
 
-    Object.entries(logsByRequest).forEach(([key, logs]) => {
+    Object.entries(logsByRequest).forEach(([, logs]) => {
       const enterLog = logs.find(log => log.status === '[ENTERING]');
       const leaveLog = logs.find(log => log.status === '[LEAVING]');
 
       // Only process if we have both entering and leaving
-      if (enterLog && leaveLog) {
+      if (enterLog && leaveLog && enterLog.created_at && leaveLog.created_at) {
         const enterTime = new Date(enterLog.created_at);
         const leaveTime = new Date(leaveLog.created_at);
         const duration = (leaveTime.getTime() - enterTime.getTime()) / 1000; // Convert to seconds
