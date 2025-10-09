@@ -91,14 +91,14 @@ const Dashboard: React.FC = () => {
 
   const [editingReferral, setEditingReferral] = useState<ProcessedGradingLog | null>(null);
   const [editEligibility, setEditEligibility] = useState("");
-  const [editPriority, setEditPriority] = useState("null");
-  const [editReasoning, setEditReasoning] = useState("null");
+  const [editPriority, setEditPriority] = useState("");
+  const [editReasoning, setEditReasoning] = useState("");
 
   const handleEditReferral = (referral: ProcessedGradingLog) => {
     setEditingReferral(referral);
     setEditEligibility(referral.normalizedEligibility === "Manual Review" ? "Accept" : referral.normalizedEligibility);
     setEditPriority(referral.normalizedPriority === "Other" ? "P3" : referral.normalizedPriority);
-    setEditReasoning(referral.parsed?.reasoning || "");
+    setEditReasoning("");
 }
 
   const handleSaveEdit = async () => {
@@ -2529,7 +2529,7 @@ const Dashboard: React.FC = () => {
                 </label>
                 <textarea
                   id="edit-reasoning"
-                  value={""}
+                  value={editReasoning}
                   onChange={(e) => setEditReasoning(e.target.value)}
                   placeholder="Provide detailed clinical reasoning for your decision..."
                   rows={8}
