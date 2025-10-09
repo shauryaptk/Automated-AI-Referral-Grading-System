@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
-import { Mail, AlertCircle, Loader2, Send, CheckCircle } from 'lucide-react'
+import { Mail, AlertCircle, Loader2, Send } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import healthnzLogo from '../assets/healthnz_logo.png'
 
 const AuthComponent = () => {
   const [email, setEmail] = useState('')
@@ -26,7 +27,7 @@ const AuthComponent = () => {
       if (error) throw error
       
       setEmailSent(true)
-      setMessage(`Magic link sent to ${email}! Check your email and click the link to sign in.`)
+      setMessage(`Link sent to ${email}! Check your email and click the link to sign in.`)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'An unexpected error occurred')
     } finally {
@@ -68,14 +69,18 @@ const AuthComponent = () => {
           <div className="bg-[#fefff6] py-8 px-4 shadow-xl sm:rounded-lg sm:px-10 border border-[#122a4b]/20">
             {/* Success Header */}
             <div className="mb-8 text-center">
-              <div className="mx-auto h-12 w-12 bg-[#122a4b] rounded-full flex items-center justify-center mb-4">
-                <CheckCircle className="h-6 w-6 text-white" />
+              <div className="mx-auto h-16 w-48 bg-[#fefff6] rounded-full flex items-center justify-center mb-4 p-2">
+                <img
+                  src={healthnzLogo}
+                  alt="HealthNZ Logo"
+                  className="h-16 w-48 object-contain"
+                />
               </div>
               <h2 className="text-3xl font-bold text-[#122a4b] mb-2">
                 Check Your Email
               </h2>
               <p className="text-[#122a4b]/70">
-                We've sent a magic link to <strong>{email}</strong>
+                We've sent a link to <strong>{email}</strong>
               </p>
             </div>
 
@@ -94,16 +99,6 @@ const AuthComponent = () => {
               </div>
             )}
 
-            {/* Instructions */}
-            <div className="mb-6 p-4 bg-[#ecfafb] border border-[#122a4b]/30 rounded-md">
-              <h3 className="text-sm font-medium text-[#122a4b] mb-2">Next steps:</h3>
-              <ol className="text-xs text-[#122a4b]/70 space-y-1">
-                <li>1. Check your email inbox for a message from Supabase</li>
-                <li>2. Click the "Sign In" button in the email</li>
-                <li>3. You'll be automatically signed in and redirected</li>
-              </ol>
-            </div>
-
             {/* Actions */}
             <div className="space-y-4">
               <button
@@ -116,17 +111,17 @@ const AuthComponent = () => {
                 ) : (
                   <>
                     <Send className="h-4 w-4" />
-                    <span>Resend Magic Link</span>
+                    <span>Resend Link</span>
                   </>
                 )}
               </button>
 
               <button
                 onClick={() => {
-                  setEmailSent(false)
-                  setMessage(null)
-                  setError(null)
-                  setEmail('')
+                  setEmailSent(false);
+                  setMessage(null);
+                  setError(null);
+                  setEmail("");
                 }}
                 className="w-full text-sm text-[#122a4b] hover:text-[#122a4b]/80 transition-colors"
               >
@@ -136,7 +131,7 @@ const AuthComponent = () => {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -145,14 +140,14 @@ const AuthComponent = () => {
         <div className="bg-[#fefff6] py-8 px-4 shadow-xl sm:rounded-lg sm:px-10 border border-[#122a4b]/20">
           {/* Header */}
           <div className="mb-8 text-center">
-            <div className="mx-auto h-12 w-12 bg-[#122a4b] rounded-full flex items-center justify-center mb-4">
-              <Send className="h-6 w-6 text-white" />
+            <div className="mx-auto h-16 w-48 bg-[#fefff6] rounded-full flex items-center justify-center mb-4 p-2">
+              <img src={healthnzLogo} alt="HealthNZ Logo" className="h-16 w-48 object-contain" />
             </div>
             <h2 className="text-3xl font-bold text-[#122a4b] mb-2">
               Admin Portal
             </h2>
             <p className="text-[#122a4b]/70">
-              Enter your email to receive a magic link for passwordless sign in
+              Enter your email to receive a URL which will be used to sign in
             </p>
           </div>
 
@@ -201,7 +196,7 @@ const AuthComponent = () => {
                 ) : (
                   <>
                     <Send className="h-4 w-4" />
-                    <span>Send Magic Link</span>
+                    <span>Send Link</span>
                   </>
                 )}
               </button>
@@ -210,23 +205,8 @@ const AuthComponent = () => {
 
           {/* Info Section */}
           <div className="mt-6 p-4 bg-[#ecfafb] border border-[#122a4b]/30 rounded-md">
-            <h3 className="text-sm font-medium text-[#122a4b] mb-2">How it works:</h3>
-            <ul className="text-xs text-[#122a4b]/70 space-y-1">
-              <li>• No password required - just your email address</li>
-              <li>• We'll send you a secure link to sign in</li>
-              <li>• Click the link to access the admin portal</li>
-              <li>• Links expire after 1 hour for security</li>
-            </ul>
+            <h3 className="text-sm font-medium text-[#122a4b] mb-2">Please make sure your email has been registered as a clinician email or admin email</h3>
           </div>
-
-          {/* Development Note */}
-          {process.env.NODE_ENV === 'development' && (
-            <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-              <p className="text-xs text-yellow-800">
-                <strong>Dev Note:</strong> Make sure email templates are configured in your Supabase dashboard
-              </p>
-            </div>
-          )}
         </div>
       </div>
     </div>
