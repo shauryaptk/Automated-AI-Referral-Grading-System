@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle } from 'lucide-react';
 
 interface PDFViewerProps {
   requestId: string;
@@ -8,7 +8,6 @@ interface PDFViewerProps {
 
 export const PDFViewer: React.FC<PDFViewerProps> = ({ requestId, onClose }) => {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [filename, setFilename] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +30,6 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({ requestId, onClose }) => {
 
         const data = await response.json();
         setPdfUrl(data.signed_url);
-        setFilename(data.filename || `referral-${requestId}.pdf`);
       } catch (err) {
         console.error('Error loading PDF:', err);
         setError(err instanceof Error ? err.message : 'Failed to load PDF');
@@ -43,32 +41,10 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({ requestId, onClose }) => {
     fetchPDF();
   }, [requestId]);
 
-  const handleDownload = () => {
-    if (pdfUrl) {
-      const link = document.createElement('a');
-      link.href = pdfUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  };
-
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
         <h3 className="text-sm font-semibold text-gray-900">Original Referral PDF</h3>
-        <div className="flex items-center gap-2">
-          {pdfUrl && (
-            <button
-              onClick={handleDownload}
-              className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-              title="Download PDF"
-            >
-              <Download className="w-4 h-4" />
-            </button>
-          )}
-        </div>
       </div>
 
       <div className="flex-1 bg-gray-100">
