@@ -2201,32 +2201,21 @@ const Dashboard: React.FC = () => {
           />
           <div className={`relative z-10 w-full ${showPDFViewer ? 'max-w-7xl' : 'max-w-4xl'} bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]`}>
             <div className="relative px-6 py-4 border-b border-gray-200">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedReferral(null);
-                  setShowPDFViewer(false);
-                }}
-                className="absolute right-6 top-4 rounded-full p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                <span className="sr-only">Close details</span>
-                <X className="w-5 h-5" />
-              </button>
-              <div className="flex items-center justify-between pr-12">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                    Referral {selectedReferral.log.request_id || "—"}
-                  </p>
-                  <h3 className="text-lg font-semibold text-gray-900 mt-1">
-                    Grading overview
-                  </h3>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Processed {selectedReferral.log.created_at ? format(new Date(selectedReferral.log.created_at), "MMM dd, yyyy HH:mm") : "—"}
-                  </p>
-                </div>
+              <div className="absolute right-6 top-4 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedReferral(null);
+                    setShowPDFViewer(false);
+                  }}
+                  className="rounded-full p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="sr-only">Close details</span>
+                  <X className="w-5 h-5" />
+                </button>
                 <button
                   onClick={() => setShowPDFViewer(!showPDFViewer)}
-                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
+                  className="flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap"
                 >
                   {showPDFViewer ? (
                     <>
@@ -2240,6 +2229,17 @@ const Dashboard: React.FC = () => {
                     </>
                   )}
                 </button>
+              </div>
+              <div className="text-center pr-24">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                  Referral {selectedReferral.log.request_id || "—"}
+                </p>
+                <h3 className="text-lg font-semibold text-gray-900 mt-1">
+                  Grading overview
+                </h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  Processed {selectedReferral.log.created_at ? format(new Date(selectedReferral.log.created_at), "MMM dd, yyyy HH:mm") : "—"}
+                </p>
               </div>
             </div>
 
