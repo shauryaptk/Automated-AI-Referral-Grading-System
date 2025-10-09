@@ -6,8 +6,6 @@ from app.logger.db import SupabaseDB
 
 from app.services.extraction.extraction_pipeline import ExtractionPipeline
 from app.services.extraction.extractors.regex_extractor import RegexExtractor
-from app.services.extraction.sanitizers.llm_sanitizer import OllamaSanitizer
-from app.services.extraction.sanitizers.nlp_sanitizer import NLPSanitizer
 from app.services.extraction.sanitizers.new_llm_sanitizer import LLMSanitizer
 
 tag = "[Extraction]"
@@ -17,13 +15,14 @@ extractor_pipeline = ExtractionPipeline(
         RegexExtractor(),
     ],
     sanitizers=[
-        #NLPSanitizer(),
-        #OllamaSanitizer(),
+        # NLPSanitizer(),
+        # OllamaSanitizer(),
         LLMSanitizer(),
     ],
 )
 
 db = SupabaseDB()
+
 
 async def handle_referral(worker: BaseWorker, data: ReferralPayload):
     print(f"{tag} Got referral: {data.ref_id}", flush=True)
@@ -52,9 +51,7 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
                 settings.q_events,
                 {"ref_id": data.ref_id, "step": "sanitizing", "service": "extraction"},
             )
-            sanitized_content, metadata = await extractor_pipeline.run(
-                data.content
-            )
+            sanitized_content, metadata = await extractor_pipeline.run(data.content)
             print(
                 f"{tag} Successfully sanitized referral {data.ref_id}. Sanitized content length: {len(sanitized_content)}",
                 flush=True,
@@ -92,6 +89,44 @@ async def handle_referral(worker: BaseWorker, data: ReferralPayload):
 
     # Record extraction in database
     db.record_extraction(data.ref_id, extracted_payload.sanitized_content)
+
+    # Log referral version after extraction with detailed audit information
+    try:
+        # Get LLM details if LLM was used
+        llm_info = "regex-only"
+        model_info = ""
+        if metadata.get("llm_used"):
+            llm_provider = settings.sanitization_llm_provider.upper()
+            model_name = metadata.get("model_name", "unknown")
+            llm_info = f"{llm_provider} LLM"
+            model_info = f"using model [{model_name}]"
+
+        # Create detailed change message
+        change_message = (
+            f"Referral sanitized using [{llm_info}] {model_info} with prompt version [data_sanitization_v1.0]. "
+            f"Removed {len(metadata.get('regex_removed_items', {}))} types of PII. "
+            f"Output length: {metadata.get('sanitized_length', 0)} chars "
+            f"({metadata.get('reduction_percentage', 0)}% reduction from original)"
+        )
+
+        db.record_referral_version(
+            request_id=data.ref_id,
+            priority=None,
+            eligibility=None,
+            reasoning=(
+                sanitized_content[:500] + "..."
+                if len(sanitized_content) > 500
+                else sanitized_content
+            ),
+            change_message=change_message,
+            is_active=True,
+        )
+        print(f"{tag} Logged extraction completion for {data.ref_id}", flush=True)
+    except Exception as e:
+        print(
+            f"{tag} Error logging extraction version for {data.ref_id}: {e}",
+            flush=True,
+        )
 
     # Send to grading service where intelligent missing field detection occurs
     await worker.bus.publish(settings.q_data, extracted_payload.model_dump())
