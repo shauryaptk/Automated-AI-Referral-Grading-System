@@ -22,6 +22,7 @@ const useDashboardData = () => {
     activeRequests: 0,
     completedRequests: 0,
     failedRequests: 0,
+    totalGradingLogs: 0,
   });
   const [requests, setRequests] = useState<Request[]>([]);
   const [microserviceLogs, setMicroserviceLogs] = useState<MicroserviceLog[]>([]);
@@ -90,19 +91,65 @@ const useDashboardData = () => {
         setExtractionLogs(extractionData);
       }
 
+      // Get total grading count for accurate analytics
+      const { count: totalGradingCount } = await supabase
+        .from("grading")
+        .select("*", { count: 'exact', head: true });
+
+      console.log("Total grading count:", totalGradingCount);
+
+      // Fetch recent grading logs for UI display
       const { data: gradingData } = await supabase
         .from("grading")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100);
 
+      console.log("UI grading data length:", gradingData?.length);
+
       if (gradingData) {
         setGradingLogs(gradingData);
+        // Store the total count to use in analytics
+        setStats((previousStats) => ({ 
+          ...previousStats, 
+          totalGradingLogs: totalGradingCount || 0 
+        }));
       }
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  // function to fetch grading logs for specific time ranges
+  const fetchGradingLogsForTimeRange = useCallback(async (startDate: Date, endDate: Date): Promise<ProcessedGradingLog[]> => {
+    try {
+      const { data: gradingData } = await supabase
+        .from("grading")
+        .select("*")
+        .gte("created_at", startDate.toISOString())
+        .lte("created_at", endDate.toISOString())
+        .order("created_at", { ascending: false });
+
+      if (!gradingData) return [];
+
+      // Process the logs similar to how we process the regular grading logs
+      return gradingData.map((logEntry) => {
+        const parsedResult = parseGradingResult(logEntry.output || "");
+
+        return {
+          log: logEntry,
+          parsed: parsedResult,
+          normalizedEligibility: normalizeEligibility(
+            parsedResult?.eligibility_grade
+          ),
+          normalizedPriority: normalizePriority(parsedResult?.priority_grade),
+        };
+      });
+    } catch (error) {
+      console.error("Error fetching grading logs for time range:", error);
+      return [];
     }
   }, []);
 
@@ -226,14 +273,14 @@ const useDashboardData = () => {
       total > 0 ? manualEntries.length / total : 0;
 
     return {
-      total,
+      total: stats.totalGradingLogs || total, // Use DB total for display, but processed total for calculations
       eligibilityCounts,
       priorityCounts,
       manualReferrals: manualEntries,
       acceptanceRate,
       manualReviewRate,
     };
-  }, [manualReferrals, processedGradingLogs]);
+  }, [manualReferrals, processedGradingLogs, stats.totalGradingLogs]);
 
   return {
     loading,
@@ -247,6 +294,7 @@ const useDashboardData = () => {
     manualReferrals,
     gradingAnalytics,
     fetchData,
+    fetchGradingLogsForTimeRange,
   };
 };
 

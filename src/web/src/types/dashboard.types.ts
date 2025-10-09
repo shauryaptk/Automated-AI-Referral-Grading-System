@@ -3,6 +3,7 @@ export interface DashboardStats {
   activeRequests: number;
   completedRequests: number;
   failedRequests: number;
+  totalGradingLogs?: number;
 }
 
 export interface ParsedGradingResult {

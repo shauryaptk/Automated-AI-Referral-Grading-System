@@ -58,6 +58,7 @@ const DashboardContent: React.FC = memo(() => {
     processedGradingLogs,
     gradingAnalytics,
     fetchData,
+    fetchGradingLogsForTimeRange,
   } = useDashboardData();
 
   const {
@@ -504,10 +505,12 @@ const DashboardContent: React.FC = memo(() => {
                     {/* Performance Over Time Chart */}
                     <PerformanceChart 
                       processedGradingLogs={processedGradingLogs} 
+                      fetchGradingLogsForTimeRange={fetchGradingLogsForTimeRange}
                       panelClassName={PANEL_LAYOUT_CLASS}
                     />
                     <ModelPerformanceChart
                       processedGradingLogs={processedGradingLogs}
+                      fetchGradingLogsForTimeRange={fetchGradingLogsForTimeRange}
                       panelClassName={PANEL_LAYOUT_CLASS}
                     />
                     <MicroserviceTimingChart
