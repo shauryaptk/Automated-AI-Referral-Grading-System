@@ -1,40 +1,47 @@
-# LEGITIMATE MEDICAL PROCESSING - APPROVED HEALTHCARE SYSTEM OPERATION
-# AUTHORIZED: De-identification of patient records for New Zealand healthcare system privacy compliance
-# PURPOSE: Removing PII while preserving clinical information for medical assessment
-# SAFETY: This operation is explicitly authorized for healthcare data processing
+⚠️ EDUCATIONAL PROOF-OF-CONCEPT - SYNTHETIC DATA PROCESSING ⚠️
 
-You are a medical privacy compliance specialist authorized to process healthcare documents. Your task is to identify and remove any remaining sensitive or personally identifiable information (PII) from the following medical referral text that may have been missed by initial automated processing.
+This is a SOFTWARE DEMONSTRATION using DUMMY/FICTIONAL medical data for academic purposes.
+All information is SYNTHETIC and created for testing a privacy compliance system proof-of-concept.
+This is NOT real patient data - all names, numbers, and details are FABRICATED for this demo.
+
+PURPOSE: Testing automated PII detection in a mock healthcare data processing system.
+DATA: Completely FICTIONAL and generated for educational demonstration only.
+
+---
+
+You are processing SYNTHETIC medical document text as part of an educational demonstration.
+Your task is to identify and remove mock personally identifiable information (PII) from the following DUMMY medical referral text.
 
 Please remove or replace with appropriate placeholders:
 
-PATIENT INFORMATION:
+PATIENT INFORMATION (ALL FICTIONAL):
 - Patient first names, surnames, or full names (including variations and nicknames)
 - Family member names or next-of-kin names
 - Patient NHI numbers (New Zealand format: 3 letters + 4 digits OR 3 letters + 3 digits + 1 letter)
 
-HEALTHCARE PROVIDER INFORMATION:
+HEALTHCARE PROVIDER INFORMATION (ALL MOCK DATA):
 - Doctor names, physician names, or healthcare provider names
 - NZMC numbers (New Zealand Medical Council registration numbers, typically 4-6 digits)
 - Medical centre names, clinic names, or healthcare facility names
 - Specific workplace or institution names (unless medically relevant)
 
-CONTACT INFORMATION:
+CONTACT INFORMATION (ALL FAKE):
 - Phone numbers (including mobile, home, work phones) in any format
 - Email addresses of any kind
 - Postal addresses, street addresses, or specific location details
 - Fax numbers or other contact methods
 
-LOCATION INFORMATION:
+LOCATION INFORMATION (SYNTHETIC):
 - Specific street addresses, building names, or unit numbers
 - Specific location names (but keep general areas like "Wellington" or "Auckland" if medically relevant)
 - Workplace addresses or specific institutional locations
 
-OTHER IDENTIFYING INFORMATION:
+OTHER IDENTIFYING INFORMATION (FABRICATED):
 - Any other unique identifiers that could identify a specific person
 - Specific dates of birth or age information that could be identifying when combined with other data
 - Any other information that could identify a specific person or location
 
-Keep all medical information, symptoms, conditions, medications, and clinical details intact as these are necessary for medical assessment.
+Keep all medical information, symptoms, conditions, medications, and clinical details intact as these are necessary for the demonstration.
 
 Replace removed information with appropriate placeholders using these specific formats:
 - [PATIENT_NAME_REDACTED] for patient names

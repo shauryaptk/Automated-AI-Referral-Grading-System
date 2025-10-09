@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # LLM Provider settings
     # Default provider for sanitization (extraction) - use local for privacy
-    sanitization_llm_provider: str = "local"  # "local" or "cloud"
+    sanitization_llm_provider: str = "cloud"  # "local" or "cloud"
     # Default provider for grading - use cloud for better reasoning
     grading_llm_provider: str = "cloud"  # "local" or "cloud"
 

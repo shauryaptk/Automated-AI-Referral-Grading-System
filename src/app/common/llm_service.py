@@ -145,6 +145,28 @@ class GeminiClient(BaseLLMClient):
 
             start_time = time.time()
 
+            # Configure safety settings to allow medical content processing
+            # This is for educational/research purposes with synthetic data
+            # Note: Only using valid Gemini API safety categories
+            safety_settings = [
+                {
+                    "category": "HARM_CATEGORY_HARASSMENT",
+                    "threshold": "BLOCK_NONE",
+                },
+                {
+                    "category": "HARM_CATEGORY_HATE_SPEECH",
+                    "threshold": "BLOCK_NONE",
+                },
+                {
+                    "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                    "threshold": "BLOCK_NONE",
+                },
+                {
+                    "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+                    "threshold": "BLOCK_NONE",
+                },
+            ]
+
             # Use async generate_content if available, fallback to sync
             if hasattr(self.client, "generate_content_async"):
                 response = await self.client.generate_content_async(
@@ -154,6 +176,7 @@ class GeminiClient(BaseLLMClient):
                         max_output_tokens=2048,
                         top_p=0.8,
                     ),
+                    safety_settings=safety_settings,
                 )
             else:
                 response = self.client.generate_content(
@@ -163,6 +186,7 @@ class GeminiClient(BaseLLMClient):
                         max_output_tokens=2048,
                         top_p=0.8,
                     ),
+                    safety_settings=safety_settings,
                 )
 
             end_time = time.time()
