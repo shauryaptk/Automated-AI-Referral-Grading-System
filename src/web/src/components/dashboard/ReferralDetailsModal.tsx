@@ -54,7 +54,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
       }
       
       // Show success modal
-      setShowSuccessModal(true);
+      setShowSuccessModal(false);
       
       // Switch back to details tab after successful save and data refresh
       setActiveTab('details');
