@@ -1,0 +1,23 @@
+const formatDate = (dateString: string): string => {
+  const options: Intl.DateTimeFormatOptions = {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  };
+  return new Date(dateString).toLocaleString('en-US', options);
+};
+
+const formatNumber = (num: number): string => {
+  return num.toLocaleString();
+};
+
+const formatPercentage = (num: number, total: number): string => {
+  if (total === 0) return '0%';
+  return `${((num / total) * 100).toFixed(2)}%`;
+};
+
+export { formatDate, formatNumber, formatPercentage };

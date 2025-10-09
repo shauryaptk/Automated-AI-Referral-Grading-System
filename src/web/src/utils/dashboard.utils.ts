@@ -1,0 +1,192 @@
+import type { ParsedGradingResult } from '../types/dashboard.types';
+
+export const FILTER_STORAGE_KEY = "referral-dashboard:filters";
+export const PANEL_CONTAINER_CLASS =
+  "rounded-2xl border border-slate-200 bg-white/80 shadow-sm backdrop-blur transition-shadow hover:shadow-md";
+export const PANEL_PADDING_CLASS = "p-5 sm:p-6";
+export const PANEL_LAYOUT_CLASS = `${PANEL_CONTAINER_CLASS} ${PANEL_PADDING_CLASS}`;
+
+export const parseGradingResult = (outputString: string): ParsedGradingResult | null => {
+  if (!outputString || outputString.trim().length === 0) {
+    return null;
+  }
+
+  try {
+    const jsonMarkdownMatch = outputString.match(/```json\s*(\{[\s\S]*?\})\s*```/);
+    if (jsonMarkdownMatch) {
+      return JSON.parse(jsonMarkdownMatch[1]);
+    }
+
+    if (outputString.trim().startsWith("{") && outputString.trim().endsWith("}")) {
+      return JSON.parse(outputString);
+    }
+
+    const jsonObjectMatch = outputString.match(
+      /\{[\s\S]*?"eligibility_grade"[\s\S]*?"priority_grade"[\s\S]*?"reasoning"[\s\S]*?\}/
+    );
+    if (jsonObjectMatch) {
+      return JSON.parse(jsonObjectMatch[0]);
+    }
+
+    const eligibilityMatch =
+      outputString.match(/"eligibility_grade"\s*:\s*"([^"]+)"/i) ||
+      outputString.match(/eligibility_grade["\s]*:?\s*["\s]*([^,\n}]+)/i);
+    const priorityMatch =
+      outputString.match(/"priority_grade"\s*:\s*"([^"]+)"/i) ||
+      outputString.match(/priority_grade["\s]*:?\s*["\s]*([^,\n}]+)/i);
+    const reasoningMatch =
+      outputString.match(/"reasoning"\s*:\s*"([^"]+(?:\\.[^"]*)*)"$/s) ||
+      outputString.match(/reasoning["\s]*:?\s*["\s]*([^}]+?)(?=,\s*"|}$)/s);
+
+    if (eligibilityMatch && priorityMatch && reasoningMatch) {
+      return {
+        eligibility_grade:
+          eligibilityMatch[1]?.replace(/"/g, "").trim() || "Unknown",
+        priority_grade:
+          priorityMatch[1]?.replace(/"/g, "").trim() || "Unknown",
+        reasoning:
+          reasoningMatch[1]?.replace(/"/g, "").trim() ||
+          "No reasoning provided",
+      };
+    }
+
+    const acceptMatch = /accept/i.test(outputString) ? "Accept" : null;
+    const declineMatch = /decline/i.test(outputString) ? "Decline" : null;
+    const manualMatch = /manual/i.test(outputString) ? "Manual Review" : null;
+
+    const p1Match = /p1/i.test(outputString) ? "P1 - Urgent" : null;
+    const p2Match = /p2/i.test(outputString) ? "P2 - Semi-urgent" : null;
+    const p3Match = /p3/i.test(outputString) ? "P3 - Routine" : null;
+
+    if (
+      (acceptMatch || declineMatch || manualMatch) &&
+      (p1Match || p2Match || p3Match)
+    ) {
+      return {
+        eligibility_grade:
+          acceptMatch || declineMatch || manualMatch || "Unknown",
+        priority_grade: p1Match || p2Match || p3Match || "Unknown",
+        reasoning:
+          outputString.substring(0, 500).replace(/\s+/g, " ").trim() ||
+          "No reasoning available",
+      };
+    }
+
+    return null;
+  } catch (parseError) {
+    console.warn(
+      "Could not parse grading result, displaying as text:",
+      parseError
+    );
+    return null;
+  }
+};
+
+export const normalizeEligibility = (eligibilityValue?: string | null) => {
+  if (!eligibilityValue) {
+    return "Other";
+  }
+
+  const lowerValue = eligibilityValue.trim().toLowerCase();
+
+  if (lowerValue.includes("accept")) {
+    return "Accept";
+  }
+
+  if (lowerValue.includes("decline")) {
+    return "Decline";
+  }
+
+  if (lowerValue.includes("manual")) {
+    return "Manual Review";
+  }
+
+  return "Other";
+};
+
+export const normalizePriority = (priorityValue?: string | null) => {
+  if (!priorityValue) {
+    return "Other";
+  }
+
+  const upperValue = priorityValue.trim().toUpperCase();
+
+  if (upperValue.includes("P1")) {
+    return "P1";
+  }
+
+  if (upperValue.includes("P2")) {
+    return "P2";
+  }
+
+  if (upperValue.includes("P3")) {
+    return "P3";
+  }
+
+  return "Other";
+};
+
+export const getEligibilityBadgeClasses = (eligibilityValue: string) => {
+  switch (eligibilityValue) {
+    case "Accept":
+      return "bg-green-100 text-green-700";
+    case "Decline":
+      return "bg-red-100 text-red-700";
+    case "Manual Review":
+      return "bg-yellow-100 text-yellow-700";
+    default:
+      return "bg-gray-100 text-gray-700";
+  }
+};
+
+export const getPriorityBadgeClasses = (priorityValue: string) => {
+  switch (priorityValue) {
+    case "P1":
+      return "bg-red-100 text-red-700";
+    case "P2":
+      return "bg-yellow-100 text-yellow-700";
+    case "P3":
+      return "bg-green-100 text-green-700";
+    default:
+      return "bg-gray-100 text-gray-700";
+  }
+};
+
+export const getPriorityDotClass = (priorityValue: string) => {
+  switch (priorityValue) {
+    case "P1":
+      return "bg-red-500";
+    case "P2":
+      return "bg-yellow-500";
+    case "P3":
+      return "bg-green-500";
+    default:
+      return "bg-gray-400";
+  }
+};
+
+export const getStatusColor = (statusValue: string) => {
+  switch (statusValue) {
+    case "[ENTERING]":
+      return "text-yellow-600 bg-yellow-100";
+    case "[LEAVING]":
+      return "text-green-600 bg-green-100";
+    case "[FAILED]":
+      return "text-red-600 bg-red-100";
+    default:
+      return "text-gray-600 bg-gray-100";
+  }
+};
+
+export const getStatusIconType = (statusValue: string): 'clock' | 'checkCircle' | 'xCircle' | 'alertCircle' => {
+  switch (statusValue) {
+    case "[ENTERING]":
+      return 'clock';
+    case "[LEAVING]":
+      return 'checkCircle';
+    case "[FAILED]":
+      return 'xCircle';
+    default:
+      return 'alertCircle';
+  }
+};
