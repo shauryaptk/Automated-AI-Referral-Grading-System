@@ -100,7 +100,7 @@ const Dashboard: React.FC = () => {
     setEditEligibility(referral.normalizedEligibility === "Manual Review" ? "Accept" : referral.normalizedEligibility);
     setEditPriority(referral.normalizedPriority === "Other" ? "P3" : referral.normalizedPriority);
     setEditReasoning("");
-}
+  }
 
   const handleSaveEdit = async () => {
     if (!editingReferral) {
@@ -114,11 +114,11 @@ const Dashboard: React.FC = () => {
       };
 
       const { error } = await supabase
-      .from("grading")
-      .update({
-        output: JSON.stringify(updatedResult),
-      })
-      .eq("id", editingReferral.log.id);
+        .from("grading")
+        .update({
+          output: JSON.stringify(updatedResult),
+        })
+        .eq("id", editingReferral.log.id);
 
       if (error) {
         console.log("Failed to update changes", error);
@@ -603,7 +603,7 @@ const Dashboard: React.FC = () => {
     };
   }, [selectedReferral]);
 
-    useEffect(() => {
+  useEffect(() => {
     if (!editingReferral) {
       return;
     }
@@ -971,77 +971,77 @@ const Dashboard: React.FC = () => {
   );
 
   const renderReferralTable = (
-  entries: ProcessedGradingLog[],
-  emptyMessage: string,
-  isManualTab: boolean = false
-) => {
-  if (entries.length === 0) {
+    entries: ProcessedGradingLog[],
+    emptyMessage: string,
+    isManualTab: boolean = false
+  ) => {
+    if (entries.length === 0) {
+      return (
+        <div className={`${PANEL_CONTAINER_CLASS} px-6 py-8 text-center text-sm text-slate-500`}>{emptyMessage}</div>
+      );
+    }
+
     return (
-      <div className={`${PANEL_CONTAINER_CLASS} px-6 py-8 text-center text-sm text-slate-500`}>{emptyMessage}</div>
-    );
-  }
+      <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden`}>
+        <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-slate-50/80 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:[&>span]:flex md:[&>span]:items-center">
+          <span>Timestamp</span>
+          <span>Referral ID</span>
+          <span>Eligibility</span>
+          <span>Priority</span>
+          <span>Grading model</span>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {entries.map((entry) => {
+            const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
+            const formattedTimestamp = log.created_at
+              ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
+              : "—";
 
-  return (
-    <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden`}>
-      <div className="hidden md:grid md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] gap-4 bg-slate-50/80 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 md:[&>span]:flex md:[&>span]:items-center">
-        <span>Timestamp</span>
-        <span>Referral ID</span>
-        <span>Eligibility</span>
-        <span>Priority</span>
-        <span>Grading model</span>
-      </div>
-      <div className="divide-y divide-slate-100">
-        {entries.map((entry) => {
-          const { log, parsed, normalizedEligibility, normalizedPriority } = entry;
-          const formattedTimestamp = log.created_at
-            ? format(new Date(log.created_at), "MMM dd, yyyy HH:mm")
-            : "—";
-
-          return (
-            <div
-              key={log.id}
-              className="w-full grid grid-cols-1 gap-2 px-5 py-3 text-left hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center cursor-pointer"
-              onClick={() => {
-                // If in manual tab and it's a manual review, open edit modal
-                if (isManualTab && normalizedEligibility === "Manual Review") {
-                  handleEditReferral(entry);
-                } else {
-                  // Otherwise show the view-only modal
-                  setSelectedReferral(entry);
-                }
-              }}
-            >
-              <span className="text-sm text-slate-500">{formattedTimestamp}</span>
-              <span className="text-sm font-medium text-slate-900 break-words md:break-normal">
-                {log.request_id || "—"}
-              </span>
-              <span>
-                <span
-                  className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
-                    normalizedEligibility
-                  )}`}
-                >
-                  {parsed?.eligibility_grade || normalizedEligibility}
+            return (
+              <div
+                key={log.id}
+                className="w-full grid grid-cols-1 gap-2 px-5 py-3 text-left hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center cursor-pointer"
+                onClick={() => {
+                  // If in manual tab and it's a manual review, open edit modal
+                  if (isManualTab && normalizedEligibility === "Manual Review") {
+                    handleEditReferral(entry);
+                  } else {
+                    // Otherwise show the view-only modal
+                    setSelectedReferral(entry);
+                  }
+                }}
+              >
+                <span className="text-sm text-slate-500">{formattedTimestamp}</span>
+                <span className="text-sm font-medium text-slate-900 break-words md:break-normal">
+                  {log.request_id || "—"}
                 </span>
-              </span>
-              <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                <span
-                  className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
-                    normalizedPriority
-                  )}`}
-                />
-                {parsed?.priority_grade || normalizedPriority}
-              </span>
-              <span className="text-sm text-slate-700 truncate">
-                {log.model || "—"}
-              </span>
-            </div>
-          );
-        })}
+                <span>
+                  <span
+                    className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-medium ${getEligibilityBadgeClasses(
+                      normalizedEligibility
+                    )}`}
+                  >
+                    {parsed?.eligibility_grade || normalizedEligibility}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${getPriorityDotClass(
+                      normalizedPriority
+                    )}`}
+                  />
+                  {parsed?.priority_grade || normalizedPriority}
+                </span>
+                <span className="text-sm text-slate-700 truncate">
+                  {log.model || "—"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
   const renderLoadingState = () => {
     switch (activeTab) {
@@ -1734,7 +1734,7 @@ const Dashboard: React.FC = () => {
                                 {log.status}
                               </span>
                             </div>
-                              <div className="text-sm text-slate-500">
+                            <div className="text-sm text-slate-500">
                               Request: {log.request_id} •{" "}
                               {format(
                                 new Date(log.created_at),
@@ -2309,137 +2309,137 @@ const Dashboard: React.FC = () => {
               <div className="h-full grid grid-cols-2 divide-x divide-gray-200">
                 {/* Grading Results Panel */}
                 <div className="px-6 py-6 space-y-6 overflow-y-auto">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Model
-                  </p>
-                  <p className="mt-2 font-medium text-gray-900">
-                    {selectedReferral.log.model || "—"}
-                  </p>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Ruleset
-                  </p>
-                  <p className="mt-2 font-medium text-gray-900">
-                    {selectedReferral.log.ruleset || "Default"}
-                  </p>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Source
-                  </p>
-                  <p className="mt-2 font-medium text-gray-900">
-                    {selectedReferral.log.model && selectedReferral.log.model.includes("gemini")
-                      ? "Cloud LLM"
-                      : "Local LLM"}
-                  </p>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Format detected
-                  </p>
-                  <p className="mt-2 font-medium text-gray-900">
-                    {selectedReferral.parsed ? "Structured" : "Unstructured"}
-                  </p>
-                </div>
-              </div>
-
-              {selectedReferral.parsed ? (
-                <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-white border border-gray-200 rounded-xl p-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div className="bg-gray-50 rounded-lg p-4">
                       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Eligibility decision
+                        Model
                       </p>
-                      <span
-                        className={`mt-3 inline-flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold ${getEligibilityBadgeClasses(
-                          selectedReferral.normalizedEligibility
-                        )}`}
-                      >
-                        {selectedReferral.parsed.eligibility_grade ||
-                          selectedReferral.normalizedEligibility}
-                      </span>
+                      <p className="mt-2 font-medium text-gray-900">
+                        {selectedReferral.log.model || "—"}
+                      </p>
                     </div>
-                    <div className="bg-white border border-gray-200 rounded-xl p-4">
+                    <div className="bg-gray-50 rounded-lg p-4">
                       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Priority grading
+                        Ruleset
                       </p>
-                      <span
-                        className={`mt-3 inline-flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold ${getPriorityBadgeClasses(
-                          selectedReferral.normalizedPriority
-                        )}`}
-                      >
-                        {selectedReferral.parsed.priority_grade ||
-                          selectedReferral.normalizedPriority}
-                      </span>
+                      <p className="mt-2 font-medium text-gray-900">
+                        {selectedReferral.log.ruleset || "Default"}
+                      </p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        Source
+                      </p>
+                      <p className="mt-2 font-medium text-gray-900">
+                        {selectedReferral.log.model && selectedReferral.log.model.includes("gemini")
+                          ? "Cloud LLM"
+                          : "Local LLM"}
+                      </p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        Format detected
+                      </p>
+                      <p className="mt-2 font-medium text-gray-900">
+                        {selectedReferral.parsed ? "Structured" : "Unstructured"}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="bg-white border border-gray-200 rounded-lg p-4">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Brain className="w-4 h-4 text-blue-600" />
-                      <p className="text-sm font-semibold text-gray-900">
-                        Clinical reasoning
-                      </p>
+                  {selectedReferral.parsed ? (
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-white border border-gray-200 rounded-xl p-4">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Eligibility decision
+                          </p>
+                          <span
+                            className={`mt-3 inline-flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold ${getEligibilityBadgeClasses(
+                              selectedReferral.normalizedEligibility
+                            )}`}
+                          >
+                            {selectedReferral.parsed.eligibility_grade ||
+                              selectedReferral.normalizedEligibility}
+                          </span>
+                        </div>
+                        <div className="bg-white border border-gray-200 rounded-xl p-4">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Priority grading
+                          </p>
+                          <span
+                            className={`mt-3 inline-flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold ${getPriorityBadgeClasses(
+                              selectedReferral.normalizedPriority
+                            )}`}
+                          >
+                            {selectedReferral.parsed.priority_grade ||
+                              selectedReferral.normalizedPriority}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Brain className="w-4 h-4 text-blue-600" />
+                          <p className="text-sm font-semibold text-gray-900">
+                            Clinical reasoning
+                          </p>
+                        </div>
+                        <p className="text-sm leading-relaxed text-gray-700 whitespace-pre-line">
+                          {selectedReferral.parsed.reasoning}
+                        </p>
+                      </div>
+
+                      {(selectedReferral.parsed.criteria_analysis ||
+                        selectedReferral.parsed.missing_information) && (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {selectedReferral.parsed.criteria_analysis && (
+                              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                                <p className="text-sm font-semibold text-gray-900 mb-2">
+                                  Criteria analysis
+                                </p>
+                                <pre className="text-xs text-gray-700 whitespace-pre-wrap max-h-48 overflow-y-auto">
+                                  {typeof selectedReferral.parsed.criteria_analysis === "object"
+                                    ? JSON.stringify(selectedReferral.parsed.criteria_analysis, null, 2)
+                                    : selectedReferral.parsed.criteria_analysis}
+                                </pre>
+                              </div>
+                            )}
+
+                            {selectedReferral.parsed.missing_information && (
+                              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                                <p className="text-sm font-semibold text-amber-900 mb-2">
+                                  Missing information
+                                </p>
+                                <pre className="text-xs text-amber-800 whitespace-pre-wrap max-h-48 overflow-y-auto">
+                                  {typeof selectedReferral.parsed.missing_information === "object"
+                                    ? JSON.stringify(selectedReferral.parsed.missing_information, null, 2)
+                                    : selectedReferral.parsed.missing_information}
+                                </pre>
+                              </div>
+                            )}
+                          </div>
+                        )}
                     </div>
-                    <p className="text-sm leading-relaxed text-gray-700 whitespace-pre-line">
-                      {selectedReferral.parsed.reasoning}
-                    </p>
-                  </div>
-
-                  {(selectedReferral.parsed.criteria_analysis ||
-                    selectedReferral.parsed.missing_information) && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {selectedReferral.parsed.criteria_analysis && (
-                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                          <p className="text-sm font-semibold text-gray-900 mb-2">
-                            Criteria analysis
-                          </p>
-                          <pre className="text-xs text-gray-700 whitespace-pre-wrap max-h-48 overflow-y-auto">
-                            {typeof selectedReferral.parsed.criteria_analysis === "object"
-                              ? JSON.stringify(selectedReferral.parsed.criteria_analysis, null, 2)
-                              : selectedReferral.parsed.criteria_analysis}
-                          </pre>
-                        </div>
-                      )}
-
-                      {selectedReferral.parsed.missing_information && (
-                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                          <p className="text-sm font-semibold text-amber-900 mb-2">
-                            Missing information
-                          </p>
-                          <pre className="text-xs text-amber-800 whitespace-pre-wrap max-h-48 overflow-y-auto">
-                            {typeof selectedReferral.parsed.missing_information === "object"
-                              ? JSON.stringify(selectedReferral.parsed.missing_information, null, 2)
-                              : selectedReferral.parsed.missing_information}
-                          </pre>
-                        </div>
-                      )}
+                  ) : (
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center gap-2 mb-3">
+                        <FileText className="w-4 h-4 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-900">
+                          Raw analysis output
+                        </p>
+                      </div>
+                      <pre className="text-sm text-gray-700 whitespace-pre-wrap max-h-72 overflow-y-auto">
+                        {selectedReferral.log.output || "No output provided"}
+                      </pre>
                     </div>
                   )}
-                </div>
-              ) : (
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <FileText className="w-4 h-4 text-gray-600" />
-                    <p className="text-sm font-semibold text-gray-900">
-                      Raw analysis output
-                    </p>
-                  </div>
-                  <pre className="text-sm text-gray-700 whitespace-pre-wrap max-h-72 overflow-y-auto">
-                    {selectedReferral.log.output || "No output provided"}
-                  </pre>
-                </div>
-              )}
                 </div>
 
                 {/* PDF Viewer Panel */}
                 <div className="h-full">
                   <PDFViewer
                     requestId={selectedReferral.log.request_id}
-                    onClose={() => {}}
+                    onClose={() => { }}
                   />
                 </div>
               </div>
@@ -2491,11 +2491,10 @@ const Dashboard: React.FC = () => {
                         setEditPriority("P3");
                       }
                     }}
-                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 font-medium transition-all ${
-                      editEligibility === "Accept"
-                        ? "border-green-500 bg-green-50 text-green-700"
-                        : "border-gray-200 bg-white text-gray-700 hover:border-green-300"
-                    }`}
+                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 font-medium transition-all ${editEligibility === "Accept"
+                      ? "border-green-500 bg-green-50 text-green-700"
+                      : "border-gray-200 bg-white text-gray-700 hover:border-green-300"
+                      }`}
                   >
                     <CheckCircle className="w-5 h-5" />
                     Accept
@@ -2506,11 +2505,10 @@ const Dashboard: React.FC = () => {
                       setEditEligibility("Decline");
                       setEditPriority("N/A");
                     }}
-                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 font-medium transition-all ${
-                      editEligibility === "Decline"
-                        ? "border-red-500 bg-red-50 text-red-700"
-                        : "border-gray-200 bg-white text-gray-700 hover:border-red-300"
-                    }`}
+                    className={`flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 font-medium transition-all ${editEligibility === "Decline"
+                      ? "border-red-500 bg-red-50 text-red-700"
+                      : "border-gray-200 bg-white text-gray-700 hover:border-red-300"
+                      }`}
                   >
                     <XCircle className="w-5 h-5" />
                     Decline

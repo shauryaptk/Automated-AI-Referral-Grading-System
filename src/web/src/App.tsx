@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { AuthProvider } from './contexts/AuthContext'
 import { useAuth } from './hooks/useAuth'
-import AuthComponent from './components/AuthComponent'
-import Dashboard from './components/Dashboard'
-import ErrorBoundary from './components/ErrorBoundary'
+import AuthComponent from './components/auth/AuthComponent'
+import ErrorBoundary from './components/error-handling/ErrorBoundary'
 import './App.css'
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
 
 const AppContent: React.FC = () => {
   const { user, loading } = useAuth()
@@ -21,7 +22,17 @@ const AppContent: React.FC = () => {
     return <AuthComponent />
   }
 
-  return <Dashboard />
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      }
+    >
+      <Dashboard />
+    </Suspense>
+  )
 }
 
 const App: React.FC = () => {

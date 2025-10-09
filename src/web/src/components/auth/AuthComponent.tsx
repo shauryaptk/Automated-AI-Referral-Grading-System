@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Mail, AlertCircle, Loader2, Send } from 'lucide-react'
-import { supabase } from '../lib/supabase'
-import healthnzLogo from '../assets/healthnz_logo.png'
+import { supabase } from '../../lib/supabase'
+import healthnzLogo from '../../assets/healthnz_logo.png'
 
 const AuthComponent = () => {
   const [email, setEmail] = useState('')
