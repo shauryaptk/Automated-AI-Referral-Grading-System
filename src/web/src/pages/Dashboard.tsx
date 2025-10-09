@@ -560,7 +560,12 @@ const DashboardContent: React.FC = memo(() => {
         </div>
       </main>
 
-      <ReferralDetailsModal referral={selectedReferral} onClose={() => setSelectedReferral(null)} />
+      <ReferralDetailsModal 
+        key={selectedReferral?.log.id || 'empty'}
+        referral={selectedReferral} 
+        onClose={() => setSelectedReferral(null)}
+        onReferralUpdate={fetchData}
+      />
       <ReferralEditModal
         referral={editingReferral}
         onClose={() => setEditingReferral(null)}
