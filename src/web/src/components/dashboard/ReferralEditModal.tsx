@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, CheckCircle, XCircle, Brain } from 'lucide-react';
 import type { ProcessedGradingLog } from '../../types/dashboard.types';
+import { PDFViewer } from '../viewers/PDFViewer';
 
 interface ReferralEditModalProps {
   referral: ProcessedGradingLog | null;
@@ -65,8 +66,8 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
         className="absolute inset-0 bg-gray-900/60"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden">
-        <div className="relative px-6 py-4 border-b border-gray-200 bg-blue-50">
+      <div className="relative z-10 w-full max-w-7xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{height: '85vh', maxHeight: '85vh'}}>
+        <div className="relative px-6 py-4 border-b border-gray-200 bg-blue-50 flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
@@ -88,7 +89,11 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
           </div>
         </div>
 
-        <div className="px-6 py-6 space-y-6 max-h-[70vh] overflow-y-auto">
+        {/* Content */}
+        <div className="flex-1 overflow-hidden" style={{height: 'calc(85vh - 180px)'}}>
+          <div className="h-full grid grid-cols-2 divide-x divide-gray-200">
+            {/* Edit Form Panel */}
+            <div className="px-6 py-6 space-y-6 overflow-y-scroll" style={{height: 'calc(85vh - 180px)'}}>
           {/* Eligibility Selection */}
           <div>
             <label htmlFor="edit-eligibility" className="block text-sm font-semibold text-gray-900 mb-2">
@@ -186,10 +191,20 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
               </p>
             </div>
           )}
+            </div>
+            
+            {/* PDF Viewer Panel */}
+            <div className="h-full">
+              <PDFViewer
+                requestId={referral?.log.request_id || ''}
+                onClose={() => {}}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
+        <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3 flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
