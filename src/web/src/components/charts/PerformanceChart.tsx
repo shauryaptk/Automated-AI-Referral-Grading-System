@@ -1,11 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { format, subDays, subWeeks, subMonths, subYears, startOfDay, endOfDay, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
+import { format, subDays, subWeeks, subMonths, subYears, startOfDay, endOfDay, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 
 import type { ProcessedGradingLog } from '../../types/dashboard.types';
 
 interface PerformanceChartProps {
   processedGradingLogs: ProcessedGradingLog[];
+  fetchGradingLogsForTimeRange: (startDate: Date, endDate: Date) => Promise<ProcessedGradingLog[]>;
   panelClassName?: string;
 }
 
@@ -29,8 +30,60 @@ const TIME_RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
   { value: '1year', label: '1 Year' },
 ];
 
-const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLogs, panelClassName = 'bg-white border border-gray-200 rounded-lg p-4' }) => {
+const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLogs, fetchGradingLogsForTimeRange, panelClassName = 'bg-white border border-gray-200 rounded-lg p-4' }) => {
   const [selectedTimeRange, setSelectedTimeRange] = useState<TimeRange>('1week');
+  const [timeRangeData, setTimeRangeData] = useState<ProcessedGradingLog[]>(processedGradingLogs);
+  const [isLoadingTimeRange, setIsLoadingTimeRange] = useState(false);
+
+  // Fetch data for the selected time range
+  const fetchTimeRangeData = useCallback(async (timeRange: TimeRange) => {
+    setIsLoadingTimeRange(true);
+    try {
+      const now = new Date();
+      let startDate: Date;
+
+      switch (timeRange) {
+        case '1day':
+          startDate = subDays(now, 1);
+          break;
+        case '1week':
+          startDate = subWeeks(now, 1);
+          break;
+        case '1month':
+          startDate = subMonths(now, 1);
+          break;
+        case '1year':
+          startDate = subYears(now, 1);
+          break;
+        default:
+          startDate = subWeeks(now, 1);
+      }
+
+      // For short time ranges, use the existing data to avoid unnecessary API calls
+      if (timeRange === '1day' || timeRange === '1week') {
+        const filteredData = processedGradingLogs.filter(log => {
+          if (!log.log.created_at) return false;
+          const logDate = new Date(log.log.created_at);
+          return logDate >= startDate && logDate <= now;
+        });
+        setTimeRangeData(filteredData);
+      } else {
+        // For longer time ranges, fetch fresh data
+        const data = await fetchGradingLogsForTimeRange(startDate, now);
+        setTimeRangeData(data);
+      }
+    } catch (error) {
+      console.error('Error fetching time range data:', error);
+      setTimeRangeData(processedGradingLogs);
+    } finally {
+      setIsLoadingTimeRange(false);
+    }
+  }, [processedGradingLogs, fetchGradingLogsForTimeRange]);
+
+  // Fetch data when time range changes
+  useEffect(() => {
+    fetchTimeRangeData(selectedTimeRange);
+  }, [selectedTimeRange, fetchTimeRangeData]);
 
   const chartData = useMemo(() => {
     const now = new Date();
@@ -66,21 +119,24 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
         formatPattern = 'MMM dd';
     }
 
-    // Filter logs within the time range
-    const filteredLogs = processedGradingLogs.filter(processedLog => {
-      if (!processedLog.log.created_at) return false;
-      const logDate = new Date(processedLog.log.created_at);
-      return logDate >= startDate && logDate <= now;
-    });
+    // Use timeRangeData
+    const filteredLogs = timeRangeData;
 
     // Group logs by time intervals
     const dataPoints: ChartDataPoint[] = intervals.map(intervalDate => {
-      const intervalStart = selectedTimeRange === '1day' 
-        ? intervalDate 
-        : startOfDay(intervalDate);
-      const intervalEnd = selectedTimeRange === '1day'
-        ? new Date(intervalDate.getTime() + 60 * 60 * 1000) // 1 hour
-        : endOfDay(intervalDate);
+      let intervalStart: Date;
+      let intervalEnd: Date;
+
+      if (selectedTimeRange === '1day') {
+        intervalStart = intervalDate;
+        intervalEnd = new Date(intervalDate.getTime() + 60 * 60 * 1000); // 1 hour
+      } else if (selectedTimeRange === '1year') {
+        intervalStart = startOfMonth(intervalDate);
+        intervalEnd = endOfMonth(intervalDate);
+      } else {
+        intervalStart = startOfDay(intervalDate);
+        intervalEnd = endOfDay(intervalDate);
+      }
 
       const intervalLogs = filteredLogs.filter(processedLog => {
         if (!processedLog.log.created_at) return false;
@@ -123,7 +179,7 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
     });
 
     return dataPoints;
-  }, [processedGradingLogs, selectedTimeRange]);
+  }, [timeRangeData, selectedTimeRange]);
 
   const maxValue = Math.max(...chartData.map(d => d.total));
 
@@ -150,7 +206,14 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
         </div>
       </div>
 
-      {chartData.length === 0 ? (
+      {isLoadingTimeRange ? (
+        <div className="flex items-center justify-center h-64 text-gray-500">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+            <div className="text-sm">Loading data for selected time range...</div>
+          </div>
+        </div>
+      ) : chartData.length === 0 ? (
         <div className="flex items-center justify-center h-64 text-gray-500">
           <div className="text-center">
             <div className="text-sm">No data available for selected time range</div>
@@ -158,7 +221,7 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
           </div>
         </div>
       ) : (
-        <div className="h-64">
+        <div className="h-96">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -229,11 +292,7 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-        <div className="text-center">
-          <div className="font-semibold text-blue-600">{chartData.reduce((sum, d) => sum + d.total, 0)}</div>
-          <div className="text-gray-500">Total</div>
-        </div>
+      <div className="mt-4 flex justify-center gap-20 text-xs">
         <div className="text-center">
           <div className="font-semibold text-green-600">{chartData.reduce((sum, d) => sum + d.accepted, 0)}</div>
           <div className="text-gray-500">Accepted</div>
@@ -245,6 +304,10 @@ const PerformanceChart: React.FC<PerformanceChartProps> = ({ processedGradingLog
         <div className="text-center">
           <div className="font-semibold text-amber-600">{chartData.reduce((sum, d) => sum + d.manual, 0)}</div>
           <div className="text-gray-500">Manual</div>
+        </div>
+        <div className="text-center">
+          <div className="font-semibold text-blue-600">{chartData.reduce((sum, d) => sum + d.total, 0)}</div>
+          <div className="text-gray-500">Total</div>
         </div>
       </div>
     </div>

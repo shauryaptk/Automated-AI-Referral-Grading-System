@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 import type { ProcessedGradingLog } from '../../types/dashboard.types';
 
 interface ModelPerformanceChartProps {
   processedGradingLogs: ProcessedGradingLog[];
+  fetchGradingLogsForTimeRange: (startDate: Date, endDate: Date) => Promise<ProcessedGradingLog[]>;
   panelClassName?: string;
 }
 
@@ -29,13 +30,39 @@ interface ModelStats {
 
 const ModelPerformanceChart: React.FC<ModelPerformanceChartProps> = ({
   processedGradingLogs,
+  fetchGradingLogsForTimeRange,
   panelClassName = 'bg-white border border-gray-200 rounded-lg p-4',
 }) => {
   const [selectedView, setSelectedView] = useState<ViewType>('rates');
+  const [comprehensiveData, setComprehensiveData] = useState<ProcessedGradingLog[]>(processedGradingLogs);
+  const [isLoadingComprehensive, setIsLoadingComprehensive] = useState(false);
+
+  // Fetch comprehensive model data on component mount
+  const fetchComprehensiveData = useCallback(async () => {
+    setIsLoadingComprehensive(true);
+    try {
+      // Fetch data from last 6 months for comprehensive model analysis
+      const sixMonthsAgo = new Date();
+      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+      const now = new Date();
+      
+      const data = await fetchGradingLogsForTimeRange(sixMonthsAgo, now);
+      setComprehensiveData(data.length > 0 ? data : processedGradingLogs);
+    } catch (error) {
+      console.error('Error fetching comprehensive model data:', error);
+      setComprehensiveData(processedGradingLogs);
+    } finally {
+      setIsLoadingComprehensive(false);
+    }
+  }, [fetchGradingLogsForTimeRange, processedGradingLogs]);
+
+  useEffect(() => {
+    fetchComprehensiveData();
+  }, [fetchComprehensiveData]);
 
   const chartData = useMemo(() => {
     // Group logs by model
-    const modelGroups = processedGradingLogs.reduce((acc, log) => {
+    const modelGroups = comprehensiveData.reduce((acc, log) => {
       const model = log.log.model || 'Unknown Model';
       if (!acc[model]) {
         acc[model] = [];
@@ -71,7 +98,7 @@ const ModelPerformanceChart: React.FC<ModelPerformanceChartProps> = ({
 
     // Sort by total volume descending
     return stats.sort((a, b) => b.total - a.total);
-  }, [processedGradingLogs, selectedView]);
+  }, [comprehensiveData, selectedView]);
 
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
@@ -157,20 +184,28 @@ const ModelPerformanceChart: React.FC<ModelPerformanceChartProps> = ({
         </div>
       </div>
 
-      <div className="h-80">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart 
-            data={chartData} 
-            margin={{ top: 5, right: 30, left: 20, bottom: 60 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-            <XAxis
-              dataKey="model"
-              tick={{ fontSize: 11, fill: '#64748b' }}
-              tickLine={{ stroke: '#e2e8f0' }}
-              axisLine={{ stroke: '#e2e8f0' }}
-              angle={-45}
-              textAnchor="end"
+      {isLoadingComprehensive ? (
+        <div className="flex items-center justify-center h-80 text-gray-500">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+            <div className="text-sm">Loading comprehensive model data...</div>
+          </div>
+        </div>
+      ) : (
+        <div className="h-80">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart 
+              data={chartData} 
+              margin={{ top: 5, right: 30, left: 20, bottom: 10 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis
+                dataKey="model"
+                tick={{ fontSize: 11, fill: '#64748b' }}
+                tickLine={{ stroke: '#e2e8f0' }}
+                axisLine={{ stroke: '#e2e8f0' }}
+                angle={-45}
+                textAnchor="end"
               height={80}
             />
             <YAxis
@@ -213,15 +248,10 @@ const ModelPerformanceChart: React.FC<ModelPerformanceChartProps> = ({
             />
           </BarChart>
         </ResponsiveContainer>
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-        <div className="text-center">
-          <div className="font-semibold text-blue-600">
-            {chartData.reduce((sum, s) => sum + s.total, 0)}
-          </div>
-          <div className="text-gray-500">Total Requests</div>
         </div>
+      )}
+
+      <div className="mt-4 flex justify-center gap-15 text-xs">
         <div className="text-center">
           <div className="font-semibold text-green-600">
             {(
@@ -245,6 +275,12 @@ const ModelPerformanceChart: React.FC<ModelPerformanceChartProps> = ({
             ).toFixed(1)}%
           </div>
           <div className="text-gray-500">Avg Manual</div>
+        </div>
+        <div className="text-center">
+          <div className="font-semibold text-blue-600">
+            {chartData.reduce((sum, s) => sum + s.total, 0)}
+          </div>
+          <div className="text-gray-500">Total Requests</div>
         </div>
       </div>
 

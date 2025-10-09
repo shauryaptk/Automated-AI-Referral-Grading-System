@@ -262,7 +262,7 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 text-xs">
+      <div className="mt-4 flex justify-center gap-20 text-xs flex-wrap">
         {chartData.microservices.map((microservice, index) => {
           // Calculate overall average for this microservice across all data points
           const allValues = chartData.data
