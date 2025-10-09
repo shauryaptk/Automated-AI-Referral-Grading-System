@@ -3,6 +3,8 @@ import ProcessingStatus from './ProcessingStatus.jsx';
 import StepTimeline from './StepTimeline.jsx';
 import GradingCard from './GradingCard.jsx';
 import ResultsTabs from './ResultsTabs.jsx';
+import './ResultsSection.css';
+import './shared.css';
 
 const ResultsSection = ({
   showResults,

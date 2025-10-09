@@ -1,0 +1,35 @@
+/* Grading Card Styles */
+.grading-card {
+  border-left: 4px solid #122a4b;
+}
+
+.grading-row {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 1rem;
+}
+
+.grading-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.grading-reasoning details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #122a4b;
+  margin-bottom: 0.5rem;
+}
+
+.reasoning-text {
+  color: rgba(18, 42, 75, 0.8);
+  white-space: pre-wrap;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .grading-row {
+    grid-template-columns: 1fr;
+  }
+}

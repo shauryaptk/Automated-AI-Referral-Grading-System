@@ -1,5 +1,7 @@
 import React from 'react';
 import { parseLlmOutput, getChipClass } from '../utils/processing.js';
+import './GradingCard.css';
+import './shared.css';
 
 const GradingCard = ({ stepOutputs }) => {
   if (!stepOutputs.grading?.llm_output) return null;

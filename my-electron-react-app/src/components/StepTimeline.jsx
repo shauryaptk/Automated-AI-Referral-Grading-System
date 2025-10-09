@@ -1,4 +1,5 @@
 import React from 'react';
+import './StepTimeline.css';
 
 const StepTimeline = ({ stepOrder, stepTimers, getStepDuration, getTotalElapsed }) => {
   // Map step keys to display labels to match the old implementation

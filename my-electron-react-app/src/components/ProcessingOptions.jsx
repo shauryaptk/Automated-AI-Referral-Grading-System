@@ -1,5 +1,7 @@
 import React from 'react';
 import { RULESET_OPTIONS } from '../utils/constants.js';
+import './ProcessingOptions.css';
+import './shared.css';
 
 const ProcessingOptions = ({
   showOptionsPanel,

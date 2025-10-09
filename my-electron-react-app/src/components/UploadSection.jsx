@@ -1,4 +1,6 @@
 import React from 'react';
+import './UploadSection.css';
+import './shared.css';
 
 const UploadSection = ({ demoFiles, selectFile, selectDemoFile }) => {
   return (

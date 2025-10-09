@@ -1,4 +1,5 @@
 import React from 'react';
+import './ProcessingStatus.css';
 
 const ProcessingStatus = ({ isLoading, loadingMessage, currentResults }) => {
   if (isLoading) {

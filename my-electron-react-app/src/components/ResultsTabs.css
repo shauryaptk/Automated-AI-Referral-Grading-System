@@ -1,0 +1,75 @@
+/* Results Tabs Styles */
+.tabs {
+  display: flex;
+  border-bottom: 2px solid rgba(18, 42, 75, 0.2);
+  margin-bottom: 1.5rem;
+}
+
+.tab-btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+  color: rgba(18, 42, 75, 0.7);
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.tab-btn:hover {
+  color: #122a4b;
+  background: #ecfafb;
+}
+
+.tab-btn.active {
+  color: #122a4b;
+  border-bottom-color: #122a4b;
+}
+
+/* Tab Content */
+.tab-content {
+  min-height: 400px;
+}
+
+.tab-pane {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+
+.tab-pane.active {
+  display: block;
+}
+
+/* JSON Viewer */
+.json-viewer {
+  background: #122a4b;
+  border-radius: 8px;
+  padding: 1.5rem;
+  overflow-x: auto;
+  max-height: 600px;
+  overflow-y: auto;
+  border: 1px solid rgba(18, 42, 75, 0.3);
+}
+
+.json-viewer pre {
+  color: #fefff6;
+  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
