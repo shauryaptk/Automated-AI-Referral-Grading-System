@@ -55,6 +55,11 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+    depends_on:
+      rabbitmq: 
+        condition: service_healthy
+      api:
+        condition: service_healthy
 
   tests:
     image: python:3.12-slim
@@ -99,7 +104,7 @@ services:
       rabbitmq:
         condition: service_healthy
       ollama:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "src/app/common/healthcheck.py"]
@@ -189,19 +194,20 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       AMQP_URL: ${AMQP_URL}
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
     volumes:
       - ./tests:/app/tests
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 15s
+      retries: 10
+      start_period: 60s
     depends_on:
       rabbitmq:
         condition: service_healthy
-      extraction:
-        condition: service_started
-      grading:
-        condition: service_started
-      reporting:
-        condition: service_started
     restart: unless-stopped
 
   notifier:
