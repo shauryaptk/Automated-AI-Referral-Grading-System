@@ -2201,7 +2201,7 @@ const Dashboard: React.FC = () => {
           />
           <div className={`relative z-10 w-full ${showPDFViewer ? 'max-w-7xl' : 'max-w-4xl'} bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]`}>
             <div className="relative px-6 py-4 border-b border-gray-200">
-              <div className="absolute right-6 top-4 flex flex-col gap-2">
+              <div className="absolute right-6 top-4 flex flex-col gap-2 items-center">
                 <button
                   type="button"
                   onClick={() => {
