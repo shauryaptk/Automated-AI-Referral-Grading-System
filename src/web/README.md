@@ -40,6 +40,15 @@ pnpm dev
 
 The admin portal will be available at `http://localhost:5173`
 
+## Authentication Setup
+
+In your Supabase dashboard:
+
+1. Go to Authentication > Settings
+2. Configure your site URL (e.g., `http://localhost:5173`)
+3. Set up email authentication
+4. Create admin users through the Supabase dashboard
+
 ## Database Tables Structure
 
 Based on the Python `SupabaseDB` class:
@@ -86,12 +95,3 @@ CREATE TABLE grading (
 - **Supabase** for authentication and database
 - **Lucide React** for icons
 - **date-fns** for date formatting
-
-## Authentication Setup
-
-In your Supabase dashboard:
-
-1. Go to Authentication > Settings
-2. Configure your site URL (e.g., `http://localhost:5173`)
-3. Set up email authentication
-4. Create admin users through the Supabase dashboard
