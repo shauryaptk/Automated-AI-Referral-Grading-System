@@ -269,7 +269,12 @@ const Dashboard: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch requests
+      // Get total requests count for accurate statistics
+      const { count: totalRequestsCount } = await supabase
+        .from("requests")
+        .select("*", { count: 'exact', head: true });
+
+      // Fetch recent requests for UI display
       const { data: requestsData } = await supabase
         .from("requests")
         .select("*")
@@ -278,7 +283,7 @@ const Dashboard: React.FC = () => {
 
       if (requestsData) {
         setRequests(requestsData);
-        setStats((prev) => ({ ...prev, totalRequests: requestsData.length }));
+        setStats((prev) => ({ ...prev, totalRequests: totalRequestsCount || 0 }));
       }
 
       // Fetch microservice logs
