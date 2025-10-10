@@ -25,45 +25,63 @@ const ResultsSection = ({
 
   return (
     <section className="results-section">
-      <h2>📊 Processing Results</h2>
+      <div className="results-header">
+        <h2>Processing Results</h2>
+        <p>View your PDF analysis results and export data</p>
+      </div>
 
-      {/* Processing Status */}
-      <ProcessingStatus 
-        isLoading={isLoading}
-        loadingMessage={loadingMessage}
-        currentResults={currentResults}
-      />
+      <div className="results-content">
+        {/* Processing Status */}
+        <ProcessingStatus 
+          isLoading={isLoading}
+          loadingMessage={loadingMessage}
+          currentResults={currentResults}
+        />
 
-      {/* Live Step Timeline */}
-      <StepTimeline 
-        stepOrder={stepOrder}
-        stepTimers={stepTimers}
-        getStepDuration={getStepDuration}
-        getTotalElapsed={getTotalElapsed}
-      />
+        {/* Results Grid */}
+        <div className="results-grid">
+          {/* Live Step Timeline */}
+          <StepTimeline 
+            stepOrder={stepOrder}
+            stepTimers={stepTimers}
+            getStepDuration={getStepDuration}
+            getTotalElapsed={getTotalElapsed}
+          />
 
-      {/* Grading Result Card */}
-      <GradingCard stepOutputs={stepOutputs} />
-
-      {/* Results Tabs */}
-      <ResultsTabs 
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        stepOutputs={stepOutputs}
-        currentResults={currentResults}
-      />
-
-      {/* Action Buttons */}
-      {currentResults && (
-        <div className="action-buttons">
-          <button className="btn btn-secondary" onClick={resetApp}>
-            📄 Process Another PDF
-          </button>
-          <button className="btn btn-info" onClick={exportResults}>
-            💾 Export Results
-          </button>
+          {/* Grading Result Card */}
+          <GradingCard stepOutputs={stepOutputs} />
         </div>
-      )}
+
+        {/* Results Tabs */}
+        <div className="tabs-container">
+          <ResultsTabs 
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            stepOutputs={stepOutputs}
+            currentResults={currentResults}
+          />
+        </div>
+
+        {/* Action Buttons */}
+        {currentResults && (
+          <div className="action-section">
+            <div className="action-buttons">
+              <button className="btn btn-secondary-modern" onClick={resetApp}>
+                <span className="btn-text">
+                  <strong>Process Another</strong>
+                  <small>Start with new PDF</small>
+                </span>
+              </button>
+              <button className="btn btn-primary-modern" onClick={exportResults}>
+                <span className="btn-text">
+                  <strong>Export Results</strong>
+                  <small>Download analysis data</small>
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 };
