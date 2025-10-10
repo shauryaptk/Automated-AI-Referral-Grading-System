@@ -158,8 +158,9 @@ export const useProcessing = () => {
 
     if (step === "queued") setProcessingStatus(PROCESSING_STATES.PROCESSING);
     if (step === "received") setProcessingStatus(PROCESSING_STATES.EXTRACTING);
-    if (step === "sanitizing") setLoadingMessage("Sanitizing (LLM)...");
+    if (step === "sanitizing") setLoadingMessage("Sanitizing extracted text...");
     if (step === "sanitized") {
+      setLoadingMessage("Sanitization complete");
       setStepOutputs(prev => ({
         ...prev,
         sanitized: {
@@ -168,11 +169,21 @@ export const useProcessing = () => {
         }
       }));
     }
+    if (step === "grading_started") {
+      setLoadingMessage("Grading referral...");
+    }
     if (step === "grading_completed") {
+      setLoadingMessage("Grading complete");
       setStepOutputs(prev => ({
         ...prev,
         grading: { llm_output: evt.llm_output }
       }));
+    }
+    if (step === "reporting_started") {
+      setLoadingMessage("Generating final report...");
+    }
+    if (step === "reporting_completed") {
+      setLoadingMessage("Report generation complete");
     }
     if (step === "completed") {
       setIsLoading(false);
