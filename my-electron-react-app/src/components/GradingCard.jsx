@@ -35,11 +35,6 @@ const GradingCard = ({ stepOutputs }) => {
           </div>
         </div>
       </div>
-      {json && (
-        <div className="json-viewer" style={{ marginTop: "1rem" }}>
-          <pre>{JSON.stringify(json, null, 2)}</pre>
-        </div>
-      )}
     </div>
   );
 };
