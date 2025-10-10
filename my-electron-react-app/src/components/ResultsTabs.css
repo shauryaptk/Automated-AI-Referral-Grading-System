@@ -27,11 +27,7 @@
   border-bottom-color: #122a4b;
 }
 
-/* Tab Content */
-.tab-content {
-  min-height: 400px;
-}
-
+/* Tab Panes */
 .tab-pane {
   display: none;
   animation: fadeIn 0.3s ease;
@@ -50,6 +46,7 @@
   max-height: 600px;
   overflow-y: auto;
   border: 1px solid rgba(18, 42, 75, 0.3);
+  min-height: fit-content;
 }
 
 .json-viewer pre {
