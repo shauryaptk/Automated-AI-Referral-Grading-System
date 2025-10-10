@@ -271,8 +271,23 @@ export const useProcessing = () => {
 
   const getTotalElapsed = useCallback(() => {
     if (!totalStart) return "0.0s";
-    return formatDuration(Date.now() - totalStart);
-  }, [totalStart, timerTick]);
+    
+    // Calculate total as sum of all step durations
+    let totalDuration = 0;
+    Object.values(stepTimers).forEach(timer => {
+      if (timer) {
+        if (timer.end) {
+          // Step is complete, use actual duration
+          totalDuration += (timer.end - timer.start);
+        } else {
+          // Step is still running, use current elapsed time
+          totalDuration += (Date.now() - timer.start);
+        }
+      }
+    });
+    
+    return formatDuration(totalDuration);
+  }, [totalStart, stepTimers, timerTick]);
 
   return {
     // State
