@@ -47,7 +47,6 @@ const UploadSection = ({ demoFiles, selectFile, selectDemoFile, selectedDemoFile
                   }`}
                   onClick={() => selectDemoFile(file.name)}
                 >
-                  <span className="file-icon">📄</span>
                   <span className="file-name">{file.name}</span>
                   {selectedDemoFile === file.name && (
                     <span className="checkmark">✓</span>
