@@ -16,6 +16,14 @@ const GradingCard = ({ stepOutputs }) => {
     <div className="summary-card grading-card">
       <h4>Grading Result</h4>
       <div className="grading-row">
+        <div className="grading-reasoning">
+          <details open>
+            <summary>Reasoning</summary>
+            <div className="reasoning-text">
+              {reasoning || "No reasoning provided."}
+            </div>
+          </details>
+        </div>
         <div className="grading-meta">
           <div>
             <span className="chip chip-muted">Eligibility</span>{" "}
@@ -25,14 +33,6 @@ const GradingCard = ({ stepOutputs }) => {
             <span className="chip chip-muted">Priority</span>{" "}
             <span className={`chip ${getChipClass(priority)}`}>{priority}</span>
           </div>
-        </div>
-        <div className="grading-reasoning">
-          <details open>
-            <summary>Reasoning</summary>
-            <div className="reasoning-text">
-              {reasoning || "No reasoning provided."}
-            </div>
-          </details>
         </div>
       </div>
       {json && (
