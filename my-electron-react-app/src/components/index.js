@@ -8,4 +8,3 @@ export { default as StepTimeline } from './StepTimeline.jsx';
 export { default as GradingCard } from './GradingCard.jsx';
 export { default as ResultsTabs } from './ResultsTabs.jsx';
 export { default as ResultsSection } from './ResultsSection.jsx';
-export { default as Footer } from './Footer.jsx';
