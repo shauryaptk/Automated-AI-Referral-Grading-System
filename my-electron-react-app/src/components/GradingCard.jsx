@@ -14,25 +14,23 @@ const GradingCard = ({ stepOutputs }) => {
 
   return (
     <div className="summary-card grading-card">
-      <h4>Grading Result</h4>
-      <div className="grading-row">
-        <div className="grading-reasoning">
-          <details open>
-            <summary>Reasoning</summary>
-            <div className="reasoning-text">
-              {reasoning || "No reasoning provided."}
-            </div>
-          </details>
-        </div>
-        <div className="grading-meta">
+      <div className="grading-header">
+        <h4>Grading Result</h4>
+        <div className="grading-badges">
           <div>
             <span className="chip chip-muted">Eligibility</span>{" "}
             <span className={`chip ${getChipClass(eligibility)}`}>{eligibility}</span>
           </div>
-          <div style={{ marginTop: "0.5rem" }}>
+          <div>
             <span className="chip chip-muted">Priority</span>{" "}
             <span className={`chip ${getChipClass(priority)}`}>{priority}</span>
           </div>
+        </div>
+      </div>
+      <div className="grading-content">
+        <h5 className="reasoning-title">Reasoning</h5>
+        <div className="reasoning-text">
+          {reasoning || "No reasoning provided."}
         </div>
       </div>
     </div>
