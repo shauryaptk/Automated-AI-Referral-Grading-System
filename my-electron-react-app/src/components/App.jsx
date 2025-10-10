@@ -48,6 +48,8 @@ function App() {
           demoFiles={demoFiles}
           selectFile={selectFile}
           selectDemoFile={selectDemoFile}
+          selectedDemoFile={selectedDemoFile}
+          selectedFile={selectedFile}
         />
 
         <ProcessingOptions 
