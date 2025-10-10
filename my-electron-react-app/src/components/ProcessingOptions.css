@@ -219,28 +219,30 @@
 }
 
 .btn-process {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, #122a4b 0%, rgba(18, 42, 75, 0.9) 100%);
   color: white;
   border: none;
-  border-radius: 12px;
-  padding: 1rem 2rem;
+  border-radius: 8px;
+  padding: 0.75rem 1.5rem;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   display: inline-flex;
   align-items: center;
-  gap: 1rem;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  gap: 0.5rem;
+  box-shadow: 0 2px 4px rgba(18, 42, 75, 0.2);
 }
 
 .btn-process:hover {
+  background: linear-gradient(135deg, rgba(18, 42, 75, 0.95) 0%, rgba(18, 42, 75, 0.85) 100%);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+  box-shadow: 0 4px 8px rgba(18, 42, 75, 0.3);
 }
 
 .btn-process:active {
   transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(18, 42, 75, 0.2);
 }
 
 .btn-text {
