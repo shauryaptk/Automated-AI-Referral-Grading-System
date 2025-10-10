@@ -28,23 +28,6 @@ const UploadSection = ({ demoFiles, selectFile, selectDemoFile, selectedDemoFile
             <p>Drag & drop a PDF here or click to browse</p>
             <button className="btn btn-primary">Browse Files</button>
           </div>
-          
-          {(selectedFile || selectedDemoFile) && (
-            <div className="selected-file-display">
-              <div className="file-info">
-                <span className="file-icon">📄</span>
-                <div className="file-details">
-                  <span className="file-name">
-                    {selectedFile ? selectedFile.split('/').pop() : selectedDemoFile}
-                  </span>
-                  <span className="file-type">
-                    {selectedFile ? "Local File" : "Demo File"}
-                  </span>
-                </div>
-              </div>
-              <span className="checkmark">✓</span>
-            </div>
-          )}
         </div>
 
         {/* Demo Files Dropdown */}
@@ -70,6 +53,24 @@ const UploadSection = ({ demoFiles, selectFile, selectDemoFile, selectedDemoFile
             ))}
           </select>
         </div>
+
+        {/* Selected File Display - Shows final selection */}
+        {(selectedFile || selectedDemoFile) && (
+          <div className="selected-file-display">
+            <div className="file-info">
+              <span className="file-icon">📄</span>
+              <div className="file-details">
+                <span className="file-name">
+                  {selectedFile ? selectedFile.split('/').pop() : selectedDemoFile}
+                </span>
+                <span className="file-type">
+                  {selectedFile ? "Local File" : "Demo File"}
+                </span>
+              </div>
+            </div>
+            <span className="checkmark">✓</span>
+          </div>
+        )}
       </div>
     </section>
   );
