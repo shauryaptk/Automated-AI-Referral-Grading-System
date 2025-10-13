@@ -16,7 +16,7 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import useDashboardData from '../hooks/useDashboardData';
 import { useFilters } from '../contexts/FilterContext';
-import { supabase } from '../lib/supabase';
+import { getDatabase } from '../database';
 import { format } from 'date-fns';
 import { StatCard, EmptyState, StatusIcon } from '../components/ui';
 import { FilterProvider } from '../contexts/FilterContext';
@@ -87,24 +87,16 @@ const DashboardContent: React.FC = memo(() => {
     }
 
     try {
+      const db = getDatabase();
       const updatedResult = {
         eligibility_grade: eligibility,
         priority_grade: priority,
         reasoning: reasoning,
       };
 
-      const { error } = await supabase
-        .from('grading')
-        .update({
-          output: JSON.stringify(updatedResult),
-        })
-        .eq('id', editingReferral.log.id);
-
-      if (error) {
-        console.log('Failed to update changes', error);
-        alert('Failed to save changes');
-        return;
-      }
+      await db.grading.updateGradingLog(parseInt(editingReferral.log.id), {
+        output: JSON.stringify(updatedResult),
+      });
 
       await fetchData();
       setEditingReferral(null);
@@ -425,7 +417,7 @@ const DashboardContent: React.FC = memo(() => {
                         description="Metrics will populate once referrals have been processed by the grading service."
                       />
                     )}
-                    
+
                     {/* Main layout */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                       {/* Stats stacked vertically in single panel */}
@@ -443,7 +435,7 @@ const DashboardContent: React.FC = memo(() => {
                                 {gradingAnalytics.total}
                               </p>
                             </div>
-                            
+
                             <div>
                               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                                 P1 - Urgent Referrals
@@ -455,7 +447,7 @@ const DashboardContent: React.FC = memo(() => {
                                 %
                               </p>
                             </div>
-                            
+
                             <div>
                               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                                 Manual Grading
@@ -503,8 +495,8 @@ const DashboardContent: React.FC = memo(() => {
                       </div>
                     </div>
                     {/* Performance Over Time Chart */}
-                    <PerformanceChart 
-                      processedGradingLogs={processedGradingLogs} 
+                    <PerformanceChart
+                      processedGradingLogs={processedGradingLogs}
                       fetchGradingLogsForTimeRange={fetchGradingLogsForTimeRange}
                       panelClassName={PANEL_LAYOUT_CLASS}
                     />
@@ -563,9 +555,9 @@ const DashboardContent: React.FC = memo(() => {
         </div>
       </main>
 
-      <ReferralDetailsModal 
+      <ReferralDetailsModal
         key={selectedReferral?.log.id || 'empty'}
-        referral={selectedReferral} 
+        referral={selectedReferral}
         onClose={() => setSelectedReferral(null)}
         onReferralUpdate={fetchData}
       />

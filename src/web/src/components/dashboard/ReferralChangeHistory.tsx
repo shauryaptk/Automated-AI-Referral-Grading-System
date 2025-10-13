@@ -38,7 +38,7 @@ interface ChangeGroup {
   changeType: 'edit' | 'revert';
 }
 
-const ReferralChangeHistory: React.FC<ReferralChangeHistoryProps> = ({
+const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
   referralId,
   onRevert,
   className = '',
@@ -111,7 +111,7 @@ const ReferralChangeHistory: React.FC<ReferralChangeHistoryProps> = ({
         // Revert to original state
         await ReferralChangeService.revertToOriginal(
           referralId,
-          user!.email,
+          user?.email || '',
           reason,
           originalData
         );
@@ -120,7 +120,7 @@ const ReferralChangeHistory: React.FC<ReferralChangeHistoryProps> = ({
         await ReferralChangeService.revertReferralChange(
           referralId,
           showReasonModal.changeId,
-          user!.email,
+          user?.email || '',
           reason
         );
       }
@@ -150,7 +150,6 @@ const ReferralChangeHistory: React.FC<ReferralChangeHistoryProps> = ({
 
   // Group changes by timestamp and user
   const groupedChanges = React.useMemo(() => {
-    const groups: ChangeGroup[] = [];
     const groupMap = new Map<string, ChangeGroup>();
 
     history.forEach(change => {
@@ -340,7 +339,7 @@ const ReferralChangeHistory: React.FC<ReferralChangeHistoryProps> = ({
               {isExpanded && (
                 <div className="px-4 py-3">
                   <div className="space-y-3">
-                    {group.changes.map((change, changeIndex) => (
+                    {group.changes.map((change) => (
                       <div
                         key={change.id}
                         className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg"
@@ -413,4 +412,4 @@ const ReferralChangeHistory: React.FC<ReferralChangeHistoryProps> = ({
   );
 };
 
-export default ReferralChangeHistory;
+export default ReferralChangeHistoryComponent;

@@ -10,6 +10,7 @@ export interface ParsedGradingResult {
   eligibility_grade: string;
   priority_grade: string;
   reasoning: string;
+  description?: string;
   total_score?: number;
   criteria_analysis?: string | object;
   missing_information?: string | object;
@@ -24,10 +25,9 @@ export interface ProcessedGradingLog {
   normalizedPriority: string;
 }
 
-// Change history types
 export interface ReferralChange {
   id: string;
-  referral_id: number; // bigint from database
+  referral_id: number;
   changed_by: string;
   change_type: 'edit' | 'revert';
   field_name: 'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description';
@@ -38,7 +38,7 @@ export interface ReferralChange {
 }
 
 export interface ReferralChangeHistory extends ReferralChange {
-  request_id: string; // from the joined grading table
+  request_id: string;
 }
 
 export interface EditFormData {
@@ -65,5 +65,5 @@ export type {
   MicroserviceLog,
   ExtractionLog,
   GradingLog,
-} from '../lib/supabase';
+} from './basic.types';
 

@@ -267,7 +267,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                           </div>
                         </div>
                         <span className="text-xs text-slate-500">
-                          {format(new Date(log.created_at), "MMM dd, HH:mm:ss")}
+                          {log.created_at ? format(new Date(log.created_at), "MMM dd, HH:mm:ss") : "—"}
                         </span>
                       </div>
                     </li>

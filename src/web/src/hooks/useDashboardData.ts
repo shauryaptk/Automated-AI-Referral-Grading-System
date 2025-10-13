@@ -1,14 +1,13 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
-import { useDebouncedCallback } from './useDebouncedCallback';
+import { getDatabase } from '../database';
 import type {
   Request,
   MicroserviceLog,
   ExtractionLog,
-  GradingLog,
   DashboardStats,
   ProcessedGradingLog,
 } from '../types/dashboard.types';
+import type { GradingLog as GradingLogBase } from '../types';
 import {
   parseGradingResult,
   normalizeEligibility,
@@ -27,31 +26,22 @@ const useDashboardData = () => {
   const [requests, setRequests] = useState<Request[]>([]);
   const [microserviceLogs, setMicroserviceLogs] = useState<MicroserviceLog[]>([]);
   const [extractionLogs, setExtractionLogs] = useState<ExtractionLog[]>([]);
-  const [gradingLogs, setGradingLogs] = useState<GradingLog[]>([]);
+  const [gradingLogs, setGradingLogs] = useState<GradingLogBase[]>([]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const { count: totalRequestsCount } = await supabase
-        .from("requests")
-        .select("*", { count: 'exact', head: true });
+      const db = getDatabase();
+      
+      const [totalRequestsCount, requestsData] = await Promise.all([
+        db.requests.getTotalRequestsCount(),
+        db.requests.fetchRequests()
+      ]);
 
-      const { data: requestsData } = await supabase
-        .from("requests")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
+      setRequests(requestsData);
+      setStats((previousStats) => ({ ...previousStats, totalRequests: totalRequestsCount || 0 }));
 
-      if (requestsData) {
-        setRequests(requestsData);
-        setStats((previousStats) => ({ ...previousStats, totalRequests: totalRequestsCount || 0 }));
-      }
-
-      const { data: microserviceData } = await supabase
-        .from("microservices")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(500);
+      const microserviceData = await db.microservices.fetchMicroserviceData();
 
       if (microserviceData) {
         setMicroserviceLogs(microserviceData);
@@ -81,38 +71,16 @@ const useDashboardData = () => {
         }));
       }
 
-      const { data: extractionData } = await supabase
-        .from("extraction")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (extractionData) {
-        setExtractionLogs(extractionData);
-      }
-
-      // Get total grading count for accurate analytics
-      const { count: totalGradingCount } = await supabase
-        .from("grading")
-        .select("*", { count: 'exact', head: true });
-
-      console.log("Total grading count:", totalGradingCount);
-
-      // Fetch recent grading logs for UI display
-      const { data: gradingData } = await supabase
-        .from("grading")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-
+      setExtractionLogs([]);
+      const gradingData: GradingLogBase[] = await db.grading.fetchGradingLogs();
+      
       console.log("UI grading data length:", gradingData?.length);
 
       if (gradingData) {
         setGradingLogs(gradingData);
-        // Store the total count to use in analytics
         setStats((previousStats) => ({ 
           ...previousStats, 
-          totalGradingLogs: totalGradingCount || 0 
+          totalGradingLogs: gradingData.length 
         }));
       }
     } catch (error) {
@@ -122,20 +90,18 @@ const useDashboardData = () => {
     }
   }, []);
 
-  // function to fetch grading logs for specific time ranges
   const fetchGradingLogsForTimeRange = useCallback(async (startDate: Date, endDate: Date): Promise<ProcessedGradingLog[]> => {
-    try {    
-      const { data: gradingData, error } = await supabase
-        .from("grading")
-        .select("*")
-        .gte("created_at", startDate.toISOString())
-        .lte("created_at", endDate.toISOString())
-        .order("created_at", { ascending: false });
+    try {
+      const db = getDatabase();
+      const allGradingData: GradingLogBase[] = await db.grading.fetchGradingLogs();
 
-      if (!gradingData) return [];
+      const filteredData = allGradingData.filter((logEntry) => {
+        if (!logEntry.created_at) return false;
+        const logDate = new Date(logEntry.created_at);
+        return logDate >= startDate && logDate <= endDate;
+      });
 
-      // Process the logs similar to how we process the regular grading logs
-      return gradingData.map((logEntry) => {
+      return filteredData.map((logEntry) => {
         const parsedResult = parseGradingResult(logEntry.output || "");
 
         return {
@@ -153,43 +119,10 @@ const useDashboardData = () => {
     }
   }, []);
 
-  const debouncedFetchData = useDebouncedCallback(fetchData, 1000);
 
   useEffect(() => {
     fetchData();
-    const requestsSubscription = supabase
-      .channel("requests")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "requests" },
-        () => debouncedFetchData()
-      )
-      .subscribe();
-
-    const microservicesSubscription = supabase
-      .channel("microservices")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "microservices" },
-        () => debouncedFetchData()
-      )
-      .subscribe();
-
-    const gradingSubscription = supabase
-      .channel("grading")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "grading" },
-        () => debouncedFetchData()
-      )
-      .subscribe();
-
-    return () => {
-      requestsSubscription.unsubscribe();
-      microservicesSubscription.unsubscribe();
-      gradingSubscription.unsubscribe();
-    };
-  }, [fetchData, debouncedFetchData]);
+  }, [fetchData]);
 
   const processedGradingLogs = useMemo<ProcessedGradingLog[]>(
     () =>
@@ -273,7 +206,7 @@ const useDashboardData = () => {
       total > 0 ? manualEntries.length / total : 0;
 
     return {
-      total: stats.totalGradingLogs || total, // Use DB total for display, but processed total for calculations
+      total: stats.totalGradingLogs || total,
       eligibilityCounts,
       priorityCounts,
       manualReferrals: manualEntries,

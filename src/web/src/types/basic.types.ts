@@ -24,5 +24,6 @@ export interface MicroserviceLog {
 export interface ExtractionLog {
   id: string;
   request_id: string;
+  clean_data?: string;
   created_at?: string;
 }

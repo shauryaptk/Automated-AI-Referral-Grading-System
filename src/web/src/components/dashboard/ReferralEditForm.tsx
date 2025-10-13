@@ -199,7 +199,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
           className="w-full rounded-lg border-2 border-gray-200 px-4 py-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 resize-none"
         />
         <p className="mt-2 text-xs text-gray-500">
-          {formData.description.length} characters
+          {formData.description?.length || 0} characters
         </p>
       </div>
 
