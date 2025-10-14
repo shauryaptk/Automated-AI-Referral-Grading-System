@@ -4,7 +4,6 @@ import Header from './Header.jsx';
 import UploadSection from './UploadSection.jsx';
 import ProcessingOptions from './ProcessingOptions.jsx';
 import ResultsSection from './ResultsSection.jsx';
-import Footer from './Footer.jsx';
 
 function App() {
   const {
@@ -48,6 +47,8 @@ function App() {
           demoFiles={demoFiles}
           selectFile={selectFile}
           selectDemoFile={selectDemoFile}
+          selectedDemoFile={selectedDemoFile}
+          selectedFile={selectedFile}
         />
 
         <ProcessingOptions 
@@ -77,8 +78,6 @@ function App() {
           exportResults={exportResults}
         />
       </main>
-
-      <Footer />
     </div>
   );
 }

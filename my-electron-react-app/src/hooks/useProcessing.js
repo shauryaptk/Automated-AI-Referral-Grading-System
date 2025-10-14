@@ -158,8 +158,9 @@ export const useProcessing = () => {
 
     if (step === "queued") setProcessingStatus(PROCESSING_STATES.PROCESSING);
     if (step === "received") setProcessingStatus(PROCESSING_STATES.EXTRACTING);
-    if (step === "sanitizing") setLoadingMessage("Sanitizing (LLM)...");
+    if (step === "sanitizing") setLoadingMessage("Sanitizing extracted text...");
     if (step === "sanitized") {
+      setLoadingMessage("Sanitization complete");
       setStepOutputs(prev => ({
         ...prev,
         sanitized: {
@@ -168,11 +169,21 @@ export const useProcessing = () => {
         }
       }));
     }
+    if (step === "grading_started") {
+      setLoadingMessage("Grading referral...");
+    }
     if (step === "grading_completed") {
+      setLoadingMessage("Grading complete");
       setStepOutputs(prev => ({
         ...prev,
         grading: { llm_output: evt.llm_output }
       }));
+    }
+    if (step === "reporting_started") {
+      setLoadingMessage("Generating final report...");
+    }
+    if (step === "reporting_completed") {
+      setLoadingMessage("Report generation complete");
     }
     if (step === "completed") {
       setIsLoading(false);
@@ -271,8 +282,23 @@ export const useProcessing = () => {
 
   const getTotalElapsed = useCallback(() => {
     if (!totalStart) return "0.0s";
-    return formatDuration(Date.now() - totalStart);
-  }, [totalStart, timerTick]);
+    
+    // Calculate total as sum of all step durations
+    let totalDuration = 0;
+    Object.values(stepTimers).forEach(timer => {
+      if (timer) {
+        if (timer.end) {
+          // Step is complete, use actual duration
+          totalDuration += (timer.end - timer.start);
+        } else {
+          // Step is still running, use current elapsed time
+          totalDuration += (Date.now() - timer.start);
+        }
+      }
+    });
+    
+    return formatDuration(totalDuration);
+  }, [totalStart, stepTimers, timerTick]);
 
   return {
     // State

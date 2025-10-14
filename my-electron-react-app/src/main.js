@@ -318,13 +318,32 @@ class ElectronApp {
           return { success: false, message: "Demo data directory not found" };
         }
 
-        const files = fs
+        const files = [];
+        
+        // Get PDF files from main directory
+        const mainFiles = fs
           .readdirSync(demoPath)
           .filter((file) => file.toLowerCase().endsWith(".pdf"))
           .map((file) => ({
             name: file,
             path: path.join(demoPath, file),
           }));
+        
+        files.push(...mainFiles);
+        
+        // Get PDF files from Unstructured Referrals subdirectory
+        const unstructuredPath = path.join(demoPath, "Unstructured Referrals");
+        if (fs.existsSync(unstructuredPath)) {
+          const unstructuredFiles = fs
+            .readdirSync(unstructuredPath)
+            .filter((file) => file.toLowerCase().endsWith(".pdf"))
+            .map((file) => ({
+              name: `Unstructured Referrals/${file}`,
+              path: path.join(unstructuredPath, file),
+            }));
+          
+          files.push(...unstructuredFiles);
+        }
 
         return { success: true, files };
       } catch (error) {

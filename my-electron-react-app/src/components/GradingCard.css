@@ -1,0 +1,56 @@
+/* Grading Card Styles */
+.grading-card {
+  border-left: 4px solid #122a4b;
+}
+
+.grading-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+  gap: 1rem;
+}
+
+.grading-header h4 {
+  margin: 0;
+}
+
+.grading-badges {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.grading-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reasoning-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #122a4b;
+  margin: 0;
+}
+
+.reasoning-text {
+  color: rgba(18, 42, 75, 0.8);
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .grading-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .grading-badges {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+}

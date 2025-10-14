@@ -1,4 +1,5 @@
 import React from 'react';
+import './ResultsTabs.css';
 
 const ResultsTabs = ({ activeTab, setActiveTab, stepOutputs, currentResults }) => {
   return (
