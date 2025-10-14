@@ -41,7 +41,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
     setIsSubmitting(true);
     try {
       await ReferralChangeService.saveReferralEdit(
-        referral.log.id,
+        parseInt(referral.log.id),
         referral,
         formData,
         user.email,
@@ -67,7 +67,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
     }
   };
 
-  const handleRevert = async (changeId: string) => {
+  const handleRevert = async () => {
     try {
       // Refresh the data after revert
       if (onReferralUpdate) {
@@ -357,7 +357,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
               {/* History Panel */}
               <div className="overflow-y-scroll px-6 py-6" style={{height: 'calc(85vh - 140px)'}}>
                 <ReferralChangeHistory
-                  referralId={referral.log.id}
+                  referralId={parseInt(referral.log.id)}
                   onRevert={handleRevert}
                   originalData={originalData}
                 />

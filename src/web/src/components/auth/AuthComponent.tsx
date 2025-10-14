@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Mail, AlertCircle, Loader2, Send } from 'lucide-react'
-import { supabase } from '../../lib/supabase'
+import { getDatabase } from '../../database'
 import healthnzLogo from '../../assets/healthnz_logo.png'
 
 const AuthComponent = () => {
@@ -17,28 +17,14 @@ const AuthComponent = () => {
     setMessage(null)
 
     try {
-      // First, check if the email is in the whitelist
-      const { data: approvedEmail, error: checkError } = await supabase
-        .from('approved_emails')
-        .select('email, is_active, role')
-        .eq('email', email.toLowerCase())
-        .eq('is_active', true)
-        .single()
-
-      if (checkError || !approvedEmail) {
-        setError('This email is not authorized to access the admin portal. Please contact your administrator.')
-        return
-      }
-
-      // If email is approved, send the magic link
-      const { error } = await supabase.auth.signInWithOtp({
+      const db = getDatabase();
+      
+      await db.auth.signInWithOtp({
         email,
         options: {
           emailRedirectTo: `${window.location.origin}/dashboard`,
         },
       })
-      
-      if (error) throw error
       
       setEmailSent(true)
       setMessage(`Link sent to ${email}! Check your email and click the link to sign in.`)
@@ -59,27 +45,14 @@ const AuthComponent = () => {
     setError(null)
 
     try {
-      // Check whitelist again before resending
-      const { data: approvedEmail, error: checkError } = await supabase
-        .from('approved_emails')
-        .select('email, is_active')
-        .eq('email', email.toLowerCase())
-        .eq('is_active', true)
-        .single()
-
-      if (checkError || !approvedEmail) {
-        setError('This email is not authorized to access the admin portal.')
-        return
-      }
-
-      const { error } = await supabase.auth.signInWithOtp({
+      const db = getDatabase();
+      
+      await db.auth.signInWithOtp({
         email,
         options: {
           emailRedirectTo: `${window.location.origin}/dashboard`,
         },
       })
-      
-      if (error) throw error
       
       setMessage('New magic link sent! Check your email.')
     } catch (error) {

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { format, subDays, startOfDay, eachDayOfInterval } from 'date-fns';
 
-import type { MicroserviceLog } from '../../lib/supabase';
+import type { MicroserviceLog } from '../../types/dashboard.types';
 
 interface MicroserviceTimingChartProps {
   microserviceLogs: MicroserviceLog[];
@@ -79,7 +79,7 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
     const allDays = eachDayOfInterval({ start: startDate, end: now });
 
     // Filter to only days with data
-    const daysToShow = allDays.filter(day => 
+    const daysToShow = allDays.filter(day =>
       daysWithData.has(format(day, 'yyyy-MM-dd'))
     );
 
@@ -132,7 +132,7 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
   ];
 
   const maxValue = Math.max(
-    ...chartData.data.flatMap(d => 
+    ...chartData.data.flatMap(d =>
       chartData.microservices.map(m => d[m] || 0)
     ),
     10
@@ -150,11 +150,10 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
               <button
                 key={option.value}
                 onClick={() => setSelectedTimeRange(option.value)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                  selectedTimeRange === option.value
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${selectedTimeRange === option.value
                     ? 'bg-white text-gray-900 shadow-sm'
                     : 'text-gray-600 hover:text-gray-900'
-                }`}
+                  }`}
               >
                 {option.label}
               </button>
@@ -187,11 +186,10 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
             <button
               key={option.value}
               onClick={() => setSelectedTimeRange(option.value)}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                selectedTimeRange === option.value
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${selectedTimeRange === option.value
                   ? 'bg-white text-gray-900 shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
-              }`}
+                }`}
             >
               {option.label}
             </button>
@@ -222,11 +220,11 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
                 tickLine={{ stroke: '#e2e8f0' }}
                 axisLine={{ stroke: '#e2e8f0' }}
                 domain={[0, maxValue]}
-                label={{ 
-                  value: 'Time (seconds)', 
-                  angle: -90, 
-                  position: 'insideLeft', 
-                  style: { fontSize: '11px', fill: '#64748b' } 
+                label={{
+                  value: 'Time (seconds)',
+                  angle: -90,
+                  position: 'insideLeft',
+                  style: { fontSize: '11px', fill: '#64748b' }
                 }}
               />
               <Tooltip
@@ -274,8 +272,8 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
 
           return (
             <div key={microservice} className="text-center">
-              <div 
-                className="font-semibold" 
+              <div
+                className="font-semibold"
                 style={{ color: colors[index % colors.length] }}
               >
                 {overallAvg.toFixed(2)}s
