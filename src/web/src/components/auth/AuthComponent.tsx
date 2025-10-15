@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Mail, AlertCircle, Loader2, Send } from 'lucide-react'
 import { getDatabase } from '../../database'
+import { authorizationService } from '../../services/authorizationService'
 import healthnzLogo from '../../assets/healthnz_logo.png'
 
 const AuthComponent = () => {
@@ -15,6 +16,13 @@ const AuthComponent = () => {
     setError(null)
 
     try {
+      const authResult = await authorizationService.validateOtpSigninAttempt(email);
+      
+      if (!authResult.isAuthorized) {
+        setError(authResult.reason || 'Email not authorized for access');
+        return;
+      }
+
       const db = getDatabase();
       
       await db.auth.signInWithOtp({
@@ -42,6 +50,13 @@ const AuthComponent = () => {
     setError(null)
 
     try {
+      const authResult = await authorizationService.validateOtpSigninAttempt(email);
+      
+      if (!authResult.isAuthorized) {
+        setError(authResult.reason || 'Email not authorized for access');
+        return;
+      }
+
       const db = getDatabase();
       
       await db.auth.signInWithOtp({

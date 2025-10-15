@@ -6,6 +6,7 @@ import type {
   IMicroservicesProvider,
   IGradingProvider,
   IReferralChangesProvider,
+  IUserWhitelistProvider,
   AuthUser,
   AuthSession,
   AuthStateChangeCallback
@@ -14,7 +15,7 @@ import { DatabaseError, NotFoundError } from '../interfaces';
 import type { 
   ReferralChangeHistory 
 } from '../../types/dashboard.types';
-import type { Request, GradingLog } from '../../types';
+import type { Request, GradingLog, UserWhitelist } from '../../types';
 
 class SupabaseAuthProvider implements IAuthProvider {
   private client: SupabaseClient;
@@ -228,6 +229,54 @@ class SupabaseReferralChangesProvider implements IReferralChangesProvider {
   }
 }
 
+class SupabaseUserWhitelistProvider implements IUserWhitelistProvider {
+  private client: SupabaseClient;
+  
+  constructor(client: SupabaseClient) {
+    this.client = client;
+  }
+
+  async getUserWhitelist(email: string): Promise<UserWhitelist | null> {
+    const { data, error } = await this.client
+      .from('email_whitelist_management')
+      .select('*')
+      .eq('email', email)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return null;
+      }
+      throw new DatabaseError(`Failed to fetch user whitelist: ${error.message}`, error);
+    }
+
+    return data;
+  }
+
+  async isEmailAuthorized(email: string): Promise<boolean> {
+    const user = await this.getUserWhitelist(email);
+    return user !== null && user.is_active && user.status?.toLowerCase() === 'active';
+  }
+
+  async getUserRole(email: string): Promise<string | null> {
+    const user = await this.getUserWhitelist(email);
+    return user?.role || null;
+  }
+
+  async getAllWhitelistedUsers(): Promise<UserWhitelist[]> {
+    const { data, error } = await this.client
+      .from('email_whitelist_management')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new DatabaseError(`Failed to fetch all whitelisted users: ${error.message}`, error);
+    }
+
+    return data || [];
+  }
+}
+
 export class SupabaseDatabase implements IDatabase {
   private client: SupabaseClient;
   
@@ -236,6 +285,7 @@ export class SupabaseDatabase implements IDatabase {
   public microservices: IMicroservicesProvider;
   public grading: IGradingProvider;
   public referralChanges: IReferralChangesProvider;
+  public whitelist: IUserWhitelistProvider;
 
   constructor(url: string, anonKey: string) {
     this.client = createClient(url, anonKey);
@@ -245,6 +295,7 @@ export class SupabaseDatabase implements IDatabase {
     this.microservices = new SupabaseMicroservicesProvider(this.client);
     this.grading = new SupabaseGradingProvider(this.client);
     this.referralChanges = new SupabaseReferralChangesProvider(this.client);
+    this.whitelist = new SupabaseUserWhitelistProvider(this.client);
   }
 
   getRawClient(): SupabaseClient {

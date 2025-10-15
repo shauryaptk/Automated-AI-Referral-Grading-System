@@ -5,6 +5,7 @@ import type {
   IMicroservicesProvider,
   IGradingProvider,
   IReferralChangesProvider,
+  IUserWhitelistProvider,
   AuthUser,
   AuthSession,
   AuthStateChangeCallback,
@@ -14,7 +15,7 @@ import { NotFoundError } from '../interfaces';
 import type { 
   ReferralChangeHistory 
 } from '../../types/dashboard.types';
-import type { Request, GradingLog } from '../../types';
+import type { Request, GradingLog, UserWhitelist } from '../../types';
 
 const mockUser: AuthUser = {
   id: 'mock-user-123',
@@ -290,6 +291,45 @@ const mockChangeHistory: ReferralChangeHistory[] = [
   },
 ];
 
+const mockWhitelist: UserWhitelist[] = [
+  {
+    id: 1,
+    email: 'quaidsageo@gmail.com',
+    role: 'admin',
+    is_active: true,
+    created_at: '2025-10-01T00:00:00+00:00',
+    notes: 'System administrator',
+    status: 'active'
+  },
+  {
+    id: 2,
+    email: 'youjia.xuu@gmail.com',
+    role: 'clinician',
+    is_active: true,
+    created_at: '2025-10-01T00:00:00+00:00',
+    notes: 'Senior clinician',
+    status: 'active'
+  },
+  {
+    id: 3,
+    email: 'mock@example.com',
+    role: 'clinician',
+    is_active: true,
+    created_at: '2025-10-01T00:00:00+00:00',
+    notes: 'Mock user for testing',
+    status: 'active'
+  },
+  {
+    id: 4,
+    email: 'inactive@example.com',
+    role: 'clinician',
+    is_active: false,
+    created_at: '2025-10-01T00:00:00+00:00',
+    notes: 'Inactive user',
+    status: 'inactive'
+  }
+];
+
 class MockAuthProvider implements IAuthProvider {
   private isSignedIn: boolean = true;
   private callbacks: AuthStateChangeCallback[] = [];
@@ -459,12 +499,48 @@ class MockReferralChangesProvider implements IReferralChangesProvider {
   }
 }
 
+class MockUserWhitelistProvider implements IUserWhitelistProvider {
+  private whitelist: UserWhitelist[] = [...mockWhitelist];
+
+  async getUserWhitelist(email: string): Promise<UserWhitelist | null> {
+    await this.simulateDelay();
+    
+    const user = this.whitelist.find(user => user.email.toLowerCase() === email.toLowerCase());
+    return user || null;
+  }
+
+  async isEmailAuthorized(email: string): Promise<boolean> {
+    await this.simulateDelay();
+    
+    const user = await this.getUserWhitelist(email);
+    return user !== null && user.is_active && user.status?.toLowerCase() === 'active';
+  }
+
+  async getUserRole(email: string): Promise<string | null> {
+    await this.simulateDelay();
+    
+    const user = await this.getUserWhitelist(email);
+    return user?.role || null;
+  }
+
+  async getAllWhitelistedUsers(): Promise<UserWhitelist[]> {
+    await this.simulateDelay();
+    
+    return [...this.whitelist];
+  }
+
+  private async simulateDelay() {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+}
+
 export class MockDatabase implements IDatabase {
   public auth: IAuthProvider;
   public requests: IRequestsProvider;
   public microservices: IMicroservicesProvider;
   public grading: IGradingProvider;
   public referralChanges: IReferralChangesProvider;
+  public whitelist: IUserWhitelistProvider;
 
   constructor() {
     this.auth = new MockAuthProvider();
@@ -472,6 +548,7 @@ export class MockDatabase implements IDatabase {
     this.microservices = new MockMicroservicesProvider();
     this.grading = new MockGradingProvider();
     this.referralChanges = new MockReferralChangesProvider();
+    this.whitelist = new MockUserWhitelistProvider();
   }
 
   reset() {
@@ -480,5 +557,6 @@ export class MockDatabase implements IDatabase {
     this.microservices = new MockMicroservicesProvider();
     this.grading = new MockGradingProvider();
     this.referralChanges = new MockReferralChangesProvider();
+    this.whitelist = new MockUserWhitelistProvider();
   }
 }

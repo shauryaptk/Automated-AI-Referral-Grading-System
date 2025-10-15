@@ -65,5 +65,6 @@ export type {
   MicroserviceLog,
   ExtractionLog,
   GradingLog,
+  UserWhitelist,
 } from './basic.types';
 
