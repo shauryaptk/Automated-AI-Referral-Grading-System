@@ -146,8 +146,8 @@ const AuthComponent = () => {
     <div className="min-h-screen bg-[#122a4b] flex flex-col justify-center py-12 px-6">
       <div className="w-full max-w-md mx-auto">
         {/* Logo and Header */}
-        <div className="text-center mb-12">
-          <div className="mx-auto w-100 h-40 mb-8">
+        <div className="text-center mb-2">
+          <div className="mx-auto w-100 h-40">
             <img
               src={healthnzLogo}
               alt="Health New Zealand Logo"
@@ -155,14 +155,6 @@ const AuthComponent = () => {
             />
           </div>
         </div>
-
-        {/* Error Message */}
-        {error && (
-          <div className="mb-6 p-4 bg-red-500/20 border border-red-500/30 rounded-lg flex items-center space-x-3">
-            <AlertCircle className="h-5 w-5 text-red-300 flex-shrink-0" />
-            <p className="text-red-100">{error}</p>
-          </div>
-        )}
 
         {/* Login Form */}
         <form onSubmit={handleMagicLinkAuth} className="space-y-6">
@@ -202,6 +194,14 @@ const AuthComponent = () => {
                 </button>
               </div>
             </div>
+            
+            {/* Error Message */}
+            {error && (
+              <div className="mt-3 p-4 bg-red-500/20 border border-red-500/30 rounded-lg flex items-center space-x-3">
+                <AlertCircle className="h-5 w-5 text-red-300 flex-shrink-0" />
+                <p className="text-red-100">{error}</p>
+              </div>
+            )}
           </div>
         </form>
 
