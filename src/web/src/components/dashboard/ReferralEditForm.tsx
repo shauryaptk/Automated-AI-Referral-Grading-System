@@ -26,14 +26,45 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
   const [errors, setErrors] = useState<Partial<Record<keyof EditFormData, string>>>({});
 
   useEffect(() => {
-    // Initialize form with current values
-    setFormData({
+    const mapPriorityToFullLabel = (priority: string) => {
+      switch (priority) {
+        case 'P1': return 'P1 - Urgent';
+        case 'P2': return 'P2 - Semi-urgent';
+        case 'P3': return 'P3 - Routine';
+        case 'Other': return 'P3 - Routine';
+        default: return priority.includes(' - ') ? priority : 'P3 - Routine';
+      }
+    };
+    
+    const initialFormData = {
       eligibility_grade: referral.normalizedEligibility === "Manual Review" ? "Accept" : referral.normalizedEligibility,
-      priority_grade: referral.normalizedPriority === "Other" ? "P3" : referral.normalizedPriority,
+      priority_grade: mapPriorityToFullLabel(referral.parsed?.priority_grade || referral.normalizedPriority),
       reasoning: referral.parsed?.reasoning || '',
       description: referral.parsed?.description || '',
       change_reason: ''
-    });
+    };
+    
+    setFormData(initialFormData);
+    
+    // Validate initial form state to set error states correctly
+    const initialErrors: Partial<Record<keyof EditFormData, string>> = {};
+    
+    if (!initialFormData.eligibility_grade) {
+      initialErrors.eligibility_grade = 'Eligibility decision is required';
+    }
+    if (!initialFormData.priority_grade) {
+      initialErrors.priority_grade = 'Priority level is required';
+    }
+    if (!initialFormData.reasoning.trim()) {
+      initialErrors.reasoning = 'Reasoning is required';
+    } else if (initialFormData.reasoning.trim().length < 10) {
+      initialErrors.reasoning = 'Reasoning must be at least 10 characters';
+    }
+    if (!initialFormData.change_reason?.trim()) {
+      initialErrors.change_reason = 'Please provide a reason for this change';
+    }
+    
+    setErrors(initialErrors);
   }, [referral]);
 
   const validateForm = (): boolean => {
@@ -70,11 +101,50 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
       return;
     }
 
-    try {
-      await onSave(formData);
-    } catch (error) {
-      console.error('Failed to save changes:', error);
+    await onSave(formData);
+  };
+
+  const validateField = (field: keyof EditFormData, value: string) => {
+    const newErrors = { ...errors };
+    
+    switch (field) {
+      case 'eligibility_grade':
+        if (!value) {
+          newErrors.eligibility_grade = 'Eligibility decision is required';
+        } else {
+          delete newErrors.eligibility_grade;
+        }
+        break;
+      case 'priority_grade':
+        if (!value) {
+          newErrors.priority_grade = 'Priority level is required';
+        } else {
+          delete newErrors.priority_grade;
+        }
+        break;
+      case 'reasoning':
+        if (!value.trim()) {
+          newErrors.reasoning = 'Reasoning is required';
+        } else if (value.trim().length < 10) {
+          newErrors.reasoning = 'Reasoning must be at least 10 characters';
+        } else {
+          delete newErrors.reasoning;
+        }
+        break;
+      case 'change_reason':
+        if (!value?.trim()) {
+          newErrors.change_reason = 'Please provide a reason for this change';
+        } else {
+          delete newErrors.change_reason;
+        }
+        break;
+      default:
+        // For description and other optional fields, clear any existing errors
+        delete newErrors[field];
+        break;
     }
+    
+    setErrors(newErrors);
   };
 
   const handleFieldChange = <K extends keyof EditFormData>(
@@ -83,19 +153,19 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
   ) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
+    // Validate the field in real-time
+    validateField(field, value as string);
 
     // Auto-set priority to N/A when eligibility is Decline
     if (field === 'eligibility_grade' && value === 'Decline') {
       setFormData(prev => ({ ...prev, priority_grade: 'N/A' }));
+      validateField('priority_grade', 'N/A');
     }
 
     // Reset priority from N/A when eligibility changes from Decline
     if (field === 'eligibility_grade' && value !== 'Decline' && formData.priority_grade === 'N/A') {
-      setFormData(prev => ({ ...prev, priority_grade: 'P3' }));
+      setFormData(prev => ({ ...prev, priority_grade: 'P3 - Routine' }));
+      validateField('priority_grade', 'P3 - Routine');
     }
   };
 
@@ -107,7 +177,18 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
 
   const hasChanges = () => {
     const currentEligibility = referral.normalizedEligibility === "Manual Review" ? "Accept" : referral.normalizedEligibility;
-    const currentPriority = referral.normalizedPriority === "Other" ? "P3" : referral.normalizedPriority;
+    
+    const mapPriorityToFullLabel = (priority: string) => {
+      switch (priority) {
+        case 'P1': return 'P1 - Urgent';
+        case 'P2': return 'P2 - Semi-urgent';
+        case 'P3': return 'P3 - Routine';
+        case 'Other': return 'P3 - Routine';
+        default: return priority.includes(' - ') ? priority : 'P3 - Routine';
+      }
+    };
+    
+    const currentPriority = mapPriorityToFullLabel(referral.parsed?.priority_grade || referral.normalizedPriority);
     const currentReasoning = referral.parsed?.reasoning || '';
     const currentDescription = referral.parsed?.description || '';
 
@@ -170,9 +251,9 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
           disabled={formData.eligibility_grade === 'Decline'}
           className="w-full rounded-lg border-2 border-gray-200 px-4 py-3 text-sm font-medium bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:bg-gray-50 disabled:text-gray-500"
         >
-          <option value="P1">P1 - Urgent</option>
-          <option value="P2">P2 - Semi-urgent</option>
-          <option value="P3">P3 - Routine</option>
+          <option value="P1 - Urgent">P1 - Urgent</option>
+          <option value="P2 - Semi-urgent">P2 - Semi-urgent</option>
+          <option value="P3 - Routine">P3 - Routine</option>
           <option value="N/A">N/A</option>
         </select>
         {formData.eligibility_grade === 'Decline' && (

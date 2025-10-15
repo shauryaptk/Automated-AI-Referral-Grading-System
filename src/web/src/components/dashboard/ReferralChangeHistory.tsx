@@ -22,12 +22,6 @@ interface ReferralChangeHistoryProps {
   referralId: number;
   onRevert?: (changeId: string) => void;
   className?: string;
-  originalData?: {
-    eligibility_grade?: string;
-    priority_grade?: string;
-    reasoning?: string;
-    description?: string;
-  };
 }
 
 interface ChangeGroup {
@@ -41,8 +35,7 @@ interface ChangeGroup {
 const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
   referralId,
   onRevert,
-  className = '',
-  originalData
+  className = ''
 }) => {
   const { user } = useAuth();
   const [history, setHistory] = useState<ReferralChangeHistory[]>([]);
@@ -50,8 +43,6 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [reverting, setReverting] = useState<string | null>(null);
-  
-  // Modal states
   const [showConfirmRevert, setShowConfirmRevert] = useState<{
     isOpen: boolean;
     changeId: string;
@@ -108,15 +99,12 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
       setShowReasonModal({ isOpen: false, changeId: '', isOriginal: false });
       
       if (showReasonModal.isOriginal) {
-        // Revert to original state
         await ReferralChangeService.revertToOriginal(
           referralId,
           user?.email || '',
-          reason,
-          originalData
+          reason
         );
       } else {
-        // Revert to specific change
         await ReferralChangeService.revertReferralChange(
           referralId,
           showReasonModal.changeId,
@@ -125,10 +113,8 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
         );
       }
 
-      // Reload history
       await loadHistory();
       
-      // Notify parent component
       onRevert?.(showReasonModal.changeId);
       
     } catch (err) {
@@ -148,12 +134,10 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     setExpandedGroups(newExpanded);
   };
 
-  // Group changes by timestamp and user
   const groupedChanges = React.useMemo(() => {
     const groupMap = new Map<string, ChangeGroup>();
 
     history.forEach(change => {
-      // Group by timestamp (to nearest minute) and user
       const groupKey = `${change.created_at.substring(0, 16)}-${change.changed_by}-${change.change_type}`;
       
       if (!groupMap.has(groupKey)) {
@@ -194,7 +178,6 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
   const getValueDisplayColor = (value: string | null, isOld = false) => {
     if (value === null) return 'text-gray-400';
     
-    // Color code based on content type
     if (value === 'Accept' || value === 'Eligible') return 'text-green-700';
     if (value === 'Decline' || value === 'Not Eligible') return 'text-red-700';
     if (value.startsWith('P1')) return 'text-red-600';
