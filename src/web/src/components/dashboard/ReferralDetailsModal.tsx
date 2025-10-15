@@ -130,14 +130,14 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
     setActiveTab("details");
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         onClose();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [localReferral, onClose]);
 
@@ -154,7 +154,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
   const isCloudModel = (model?: string) => {
     if (!model) return false;
     const m = model.toLowerCase();
-    return m.includes('gpt') || m.includes('openai') || m.includes('gemini');
+    return m.includes("gpt") || m.includes("openai") || m.includes("gemini");
   };
 
   return (
@@ -176,7 +176,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
           </button>
           <div className="text-center pr-12">
             <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-              Referral {localReferral.log.request_id || '—'}
+              Referral {localReferral.log.request_id || "—"}
             </p>
             <h3 className="text-lg font-semibold text-gray-900 mt-1">
               {activeTab === "edit"
@@ -254,8 +254,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                         Source
                       </p>
                       <p className="mt-2 font-medium text-gray-900">
-                        {localReferral.log.model &&
-                        localReferral.log.model.includes("gemini")
+                        {isCloudModel(localReferral.log.model)
                           ? "Cloud LLM"
                           : "Local LLM"}
                       </p>
