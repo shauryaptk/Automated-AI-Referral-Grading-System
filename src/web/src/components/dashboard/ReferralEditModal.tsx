@@ -66,7 +66,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
         className="absolute inset-0 bg-gray-900/60"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-7xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{height: '85vh', maxHeight: '85vh'}}>
+      <div className="relative z-10 w-full bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{height: '85vh', maxHeight: '85vh'}}>
         <div className="relative px-6 py-4 border-b border-gray-200 bg-blue-50 flex-shrink-0">
           <button
             type="button"
