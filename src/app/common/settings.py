@@ -19,9 +19,9 @@ class Settings(BaseSettings):
     ollama_model: str = os.getenv("DEEPSEEK_MODEL", "qwen2.5:3b")
     ollama_context_length: int = 16384  # Increased from 4096
 
-    # Gemini LLM settings (Cloud)
-    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    # OpenAI LLM settings (Cloud)
+    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
+    openai_model: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 
     # LLM Provider settings
     # Default provider for sanitization (extraction) - use local for privacy

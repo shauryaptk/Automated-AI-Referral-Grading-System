@@ -13,16 +13,14 @@ from enum import Enum
 # Import for local LLM
 import ollama
 
-# Import for cloud LLM (Gemini)
+# Import for cloud LLM (OpenAI)
 try:
-    import google.generativeai as genai
+    from openai import OpenAI
 
-    GEMINI_AVAILABLE = True
+    OPENAI_AVAILABLE = True
 except ImportError:
-    GEMINI_AVAILABLE = False
-    print(
-        "Warning: google-generativeai not available. Cloud LLM functionality will be disabled."
-    )
+    OPENAI_AVAILABLE = False
+    print("Warning: openai not available. Cloud LLM functionality will be disabled.")
 
 
 class LLMProvider(Enum):
@@ -81,24 +79,23 @@ class OllamaClient(BaseLLMClient):
             raise RuntimeError(f"Error generating response from local LLM: {e}")
 
 
-class GeminiClient(BaseLLMClient):
-    """Cloud LLM client using Gemini API."""
+class OpenAIClient(BaseLLMClient):
+    """Cloud LLM client using OpenAI API."""
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash"):
+    def __init__(self, api_key: str, model: str = "gpt-4o-mini"):
         self.api_key = api_key
         self.model = model
         self.client = None
         self._available = False
 
     async def initialize(self):
-        """Initialize the Gemini client."""
-        if not GEMINI_AVAILABLE:
-            print("Gemini client not available - google-generativeai not installed")
+        """Initialize the OpenAI client."""
+        if not OPENAI_AVAILABLE:
+            print("OpenAI client not available - openai not installed")
             return
 
         try:
-            genai.configure(api_key=self.api_key)
-            self.client = genai.GenerativeModel(self.model)
+            self.client = OpenAI(api_key=self.api_key)
             self._available = True
             print(f"Cloud LLM initialized: {self.model}")
         except Exception as e:
@@ -110,31 +107,17 @@ class GeminiClient(BaseLLMClient):
         return self._available and self.client is not None
 
     async def generate_response(self, messages: List[Dict[str, str]], **kwargs) -> str:
-        """Generate response using Gemini API."""
+        """Generate response using OpenAI API."""
         if not await self.is_available():
             raise RuntimeError("Cloud LLM is not available")
 
         try:
-            # Convert messages format to Gemini format
-            conversation = ""
-            for msg in messages:
-                role = msg.get("role", "")
-                content = msg.get("content", "")
-                if role == "user":
-                    conversation += f"User: {content}\n"
-                elif role == "assistant":
-                    conversation += f"Assistant: {content}\n"
-                else:
-                    conversation += f"{role}: {content}\n"
+            print(
+                f"[DEBUG] OpenAI prompt length: {len(messages[0].get('content', ''))} characters"
+            )
 
-            # Add final user message if not already added
-            if messages and messages[-1]["role"] != "user":
-                conversation += f"User: {messages[-1].get('content', '')}\n"
-
-            print(f"[DEBUG] Gemini prompt length: {len(conversation)} characters")
-
-            # Debug: Log the first part of the conversation to see what's being sent
-            prompt_preview = conversation[:500].replace("\n", "\\n")
+            # Debug: Log the first part of the prompt
+            prompt_preview = messages[0].get("content", "")[:500].replace("\n", "\\n")
             print(
                 f"[DEBUG] Prompt preview (first 500 chars): {prompt_preview}...",
                 flush=True,
@@ -145,101 +128,28 @@ class GeminiClient(BaseLLMClient):
 
             start_time = time.time()
 
-            # Configure safety settings to allow medical content processing
-            # This is for educational/research purposes with synthetic data
-            # Note: Only using valid Gemini API safety categories
-            safety_settings = [
-                {
-                    "category": "HARM_CATEGORY_HARASSMENT",
-                    "threshold": "BLOCK_NONE",
-                },
-                {
-                    "category": "HARM_CATEGORY_HATE_SPEECH",
-                    "threshold": "BLOCK_NONE",
-                },
-                {
-                    "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-                    "threshold": "BLOCK_NONE",
-                },
-                {
-                    "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
-                    "threshold": "BLOCK_NONE",
-                },
-            ]
-
-            # Use async generate_content if available, fallback to sync
-            if hasattr(self.client, "generate_content_async"):
-                response = await self.client.generate_content_async(
-                    conversation,
-                    generation_config=genai.types.GenerationConfig(
-                        temperature=0.2,
-                        max_output_tokens=2048,
-                        top_p=0.8,
-                    ),
-                    safety_settings=safety_settings,
-                )
-            else:
-                response = self.client.generate_content(
-                    conversation,
-                    generation_config=genai.types.GenerationConfig(
-                        temperature=0.2,
-                        max_output_tokens=2048,
-                        top_p=0.8,
-                    ),
-                    safety_settings=safety_settings,
-                )
+            # Make the API call
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=0.2,
+                max_tokens=2048,
+                top_p=0.8,
+            )
 
             end_time = time.time()
-            print(f"[DEBUG] Gemini API call took: {end_time - start_time:.2f} seconds")
+            print(f"[DEBUG] OpenAI API call took: {end_time - start_time:.2f} seconds")
 
-            # Extract text from response - check for candidates first
-            if hasattr(response, "candidates") and response.candidates:
-                candidate = response.candidates[0]
-
-                # Check finish reason first
-                if hasattr(candidate, "finish_reason"):
-                    finish_reason = candidate.finish_reason
-                    if finish_reason == 2:  # SAFETY - request blocked
-                        print(
-                            f"[WARNING] Gemini API blocked request due to safety filters (finish_reason={finish_reason})",
-                            flush=True,
-                        )
-                        raise RuntimeError(
-                            "Request blocked by Gemini safety filters. This is legitimate medical document processing."
-                        )
-                    elif finish_reason == 1:  # STOP - generation completed
-                        if hasattr(candidate, "content") and candidate.content:
-                            if (
-                                hasattr(candidate.content, "parts")
-                                and candidate.content.parts
-                            ):
-                                return candidate.content.parts[0].text.strip()
-                            else:
-                                print(
-                                    f"[WARNING] Candidate has no parts in content: {candidate.content}",
-                                    flush=True,
-                                )
-                                return ""
-                        else:
-                            print("[WARNING] Candidate has no content", flush=True)
-                            return ""
-                    else:
-                        print(
-                            f"[WARNING] Unexpected finish_reason={finish_reason}: {candidate}",
-                            flush=True,
-                        )
-                        return ""
-
-            # Fallback: try old response format
-            if hasattr(response, "text"):
-                return response.text.strip()
-            elif hasattr(response, "parts") and response.parts:
-                return response.parts[0].text.strip()
+            # Extract text from response
+            if response.choices and len(response.choices) > 0:
+                choice = response.choices[0]
+                if hasattr(choice, "message") and choice.message:
+                    return choice.message.content.strip()
+                else:
+                    print("[WARNING] No message content in response", flush=True)
+                    return ""
             else:
-                print(
-                    f"[ERROR] No valid content found in Gemini response: {response}",
-                    flush=True,
-                )
+                print("[WARNING] No choices in response", flush=True)
                 return ""
 
         except Exception as e:
@@ -253,7 +163,7 @@ class UnifiedLLMService:
 
     def __init__(self):
         self.local_client: Optional[OllamaClient] = None
-        self.cloud_client: Optional[GeminiClient] = None
+        self.cloud_client: Optional[OpenAIClient] = None
         self.current_provider: LLMProvider = LLMProvider.LOCAL
 
     async def initialize(self):
@@ -265,14 +175,14 @@ class UnifiedLLMService:
         await self.local_client.initialize()
 
         # Initialize cloud client if API key is available
-        gemini_api_key = os.getenv("GEMINI_API_KEY")
-        if gemini_api_key:
-            cloud_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-            self.cloud_client = GeminiClient(api_key=gemini_api_key, model=cloud_model)
+        openai_api_key = os.getenv("OPENAI_API_KEY")
+        if openai_api_key:
+            cloud_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+            self.cloud_client = OpenAIClient(api_key=openai_api_key, model=cloud_model)
             await self.cloud_client.initialize()
         else:
             print(
-                "No GEMINI_API_KEY found in environment. Cloud LLM will be unavailable."
+                "No OPENAI_API_KEY found in environment. Cloud LLM will be unavailable."
             )
 
     def set_provider(self, provider: LLMProvider):

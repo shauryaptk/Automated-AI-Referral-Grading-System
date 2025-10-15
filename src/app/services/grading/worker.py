@@ -343,7 +343,7 @@ async def process_with_enhanced_llm(data: ExtractedPayload, ruleset_id: str = ""
         )
 
         print(
-            f"{tag} Processing with {provider.value} LLM using model: {settings.gemini_model if provider == LLMProvider.CLOUD else settings.ollama_model}",
+            f"{tag} Processing with {provider.value} LLM using model: {settings.openai_model if provider == LLMProvider.CLOUD else settings.ollama_model}",
             flush=True,
         )
         print(
