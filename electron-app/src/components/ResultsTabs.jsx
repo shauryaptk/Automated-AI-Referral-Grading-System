@@ -1,22 +1,27 @@
-import React from 'react';
-import './ResultsTabs.css';
+import React from "react";
+import "./ResultsTabs.css";
 
-const ResultsTabs = ({ activeTab, setActiveTab, stepOutputs, currentResults }) => {
+const ResultsTabs = ({
+  activeTab,
+  setActiveTab,
+  stepOutputs,
+  currentResults,
+}) => {
   return (
     <>
       {/* Results Tabs */}
       <div className="tabs">
-        <button 
+        <button
           className={`tab-btn ${activeTab === "raw" ? "active" : ""}`}
           onClick={() => setActiveTab("raw")}
         >
           Raw LLM Output
         </button>
-        <button 
+        <button
           className={`tab-btn ${activeTab === "sanitized" ? "active" : ""}`}
           onClick={() => setActiveTab("sanitized")}
         >
-          Sanitized Data
+          Sanitised Data
         </button>
       </div>
 
@@ -25,18 +30,26 @@ const ResultsTabs = ({ activeTab, setActiveTab, stepOutputs, currentResults }) =
         <div className={`tab-pane ${activeTab === "raw" ? "active" : ""}`}>
           <div className="json-viewer">
             <pre>
-              {stepOutputs.grading?.llm_output || 
-               (currentResults ? JSON.stringify(currentResults, null, 2) : "Processing...")}
+              {stepOutputs.grading?.llm_output ||
+                (currentResults
+                  ? JSON.stringify(currentResults, null, 2)
+                  : "Processing...")}
             </pre>
           </div>
         </div>
 
-        <div className={`tab-pane ${activeTab === "sanitized" ? "active" : ""}`}>
+        <div
+          className={`tab-pane ${activeTab === "sanitized" ? "active" : ""}`}
+        >
           <div className="json-viewer">
             <pre>
-              {stepOutputs.sanitized?.sanitized_content ? 
-               JSON.stringify(stepOutputs.sanitized.sanitized_content, null, 2) :
-               "Processing..."}
+              {stepOutputs.sanitized?.sanitized_content
+                ? JSON.stringify(
+                    stepOutputs.sanitized.sanitized_content,
+                    null,
+                    2
+                  )
+                : "Processing..."}
             </pre>
           </div>
         </div>
