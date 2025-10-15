@@ -240,10 +240,10 @@ const DashboardContent: React.FC = memo(() => {
               ].map((tabConfig) => {
                 const TabIcon = tabConfig.icon;
                 const isActive = activeTab === tabConfig.id;
-                const baseClasses = 'flex flex-1 items-center justify-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500';
+                const baseClasses = 'flex flex-1 items-center justify-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-[#122a4b]';
                 const stateClasses = isActive
-                  ? 'border-blue-500 bg-white text-blue-600'
-                  : 'border-transparent text-slate-500 hover:bg-white/70 hover:text-blue-600';
+                  ? 'border-[#122a4b] bg-white text-[#122a4b]'
+                  : 'border-transparent text-slate-500 hover:bg-white/70 hover:text-[#122a4b]';
                 const hiddenClasses = tabConfig.hidden ? 'hidden' : '';
 
                 return (
@@ -361,7 +361,7 @@ const DashboardContent: React.FC = memo(() => {
                       <div>
                         <button
                           onClick={() => setSelectedRequestId(null)}
-                          className="mb-4 text-blue-600 hover:text-blue-800 text-sm font-medium"
+                          className="mb-4 text-[#122a4b] hover:text-[#122a4b]/80 text-sm font-medium"
                         >
                           ← Back to requests list
                         </button>
@@ -433,7 +433,7 @@ const DashboardContent: React.FC = memo(() => {
                               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                                 Total referrals processed
                               </p>
-                              <p className="mt-1 text-xl font-bold text-blue-600">
+                              <p className="mt-1 text-xl font-bold text-[#122a4b]">
                                 {gradingAnalytics.total}
                               </p>
                             </div>
