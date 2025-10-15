@@ -7,14 +7,12 @@ const AuthComponent = () => {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
   const [emailSent, setEmailSent] = useState(false)
 
   const handleMagicLinkAuth = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    setMessage(null)
 
     try {
       const db = getDatabase();
@@ -27,7 +25,6 @@ const AuthComponent = () => {
       })
       
       setEmailSent(true)
-      setMessage(`Link sent to ${email}! Check your email and click the link to sign in.`)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'An unexpected error occurred')
     } finally {
@@ -54,7 +51,6 @@ const AuthComponent = () => {
         },
       })
       
-      setMessage('New magic link sent! Check your email.')
     } catch (error) {
       setError(error instanceof Error ? error.message : 'An unexpected error occurred')
     } finally {
@@ -67,8 +63,8 @@ const AuthComponent = () => {
       <div className="min-h-screen bg-[#122a4b] flex flex-col justify-center py-12 px-6">
         <div className="w-full max-w-md mx-auto">
           {/* Logo */}
-          <div className="text-center mb-12">
-            <div className="mx-auto w-80 h-28 mb-8">
+          <div className="text-center mb-8">
+            <div className="mx-auto w-100 h-20">
               <img
               src={healthnzLogo}
               alt="Health New Zealand Logo"
@@ -79,26 +75,16 @@ const AuthComponent = () => {
 
           {/* Success Content */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Mail className="h-8 w-8 text-white" />
-            </div>
-            <h1 className="text-4xl font-bold text-white mb-4">
-              Check Your Email
-            </h1>
-            <p className="text-white/80 text-lg mb-2">
-              We've sent a magic link to
+            <p className="text-white/90 text-lg mb-2">
+              Link sent to
             </p>
-            <p className="text-white font-semibold text-lg">
+            <p className="text-white font-semibold text-xl mb-6">
               {email}
             </p>
+            <p className="text-white/70 text-sm">
+              Check your email and click the link to sign in
+            </p>
           </div>
-
-          {/* Message */}
-          {message && (
-            <div className="mb-6 p-4 bg-green-500/20 border border-green-500/30 rounded-lg">
-              <p className="text-green-100 text-center">{message}</p>
-            </div>
-          )}
 
           {/* Error */}
           {error && (
@@ -109,17 +95,17 @@ const AuthComponent = () => {
           )}
 
           {/* Actions */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <button
               onClick={handleResendLink}
               disabled={loading}
-              className="w-full flex justify-center items-center space-x-3 py-4 px-6 bg-white/10 border border-white/20 rounded-lg text-white font-medium hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              className="w-full flex justify-center items-center space-x-2 py-3 px-6 bg-white/10 border border-white/20 rounded-lg text-white text-sm font-medium hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
             >
               {loading ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
                 <>
-                  <Send className="h-5 w-5" />
+                  <Send className="h-4 w-4" />
                   <span>Resend Link</span>
                 </>
               )}
@@ -128,13 +114,12 @@ const AuthComponent = () => {
             <button
               onClick={() => {
                 setEmailSent(false);
-                setMessage(null);
                 setError(null);
                 setEmail("");
               }}
-              className="w-full text-white/70 hover:text-white transition-colors text-center py-2"
+              className="w-full text-white/60 hover:text-white/90 transition-colors text-center py-2 text-sm"
             >
-              Use a different email address
+              Use a different email
             </button>
           </div>
         </div>
@@ -146,8 +131,8 @@ const AuthComponent = () => {
     <div className="min-h-screen bg-[#122a4b] flex flex-col justify-center py-12 px-6">
       <div className="w-full max-w-md mx-auto">
         {/* Logo and Header */}
-        <div className="text-center mb-2">
-          <div className="mx-auto w-100 h-40">
+        <div className="text-center mb-8">
+          <div className="mx-auto w-100 h-20">
             <img
               src={healthnzLogo}
               alt="Health New Zealand Logo"

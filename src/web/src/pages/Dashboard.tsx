@@ -170,7 +170,7 @@ const DashboardContent: React.FC = memo(() => {
               <img 
               src={healthnzLogo} 
               alt="Health New Zealand Logo" 
-              className="h-18 w-auto object-contain"
+              className="h-18 w-auto object-contain p-4"
               />
             </div>
             <div className="flex items-center space-x-4">
