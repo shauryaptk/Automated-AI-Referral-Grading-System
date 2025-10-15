@@ -10,15 +10,13 @@ import {
   BarChart,
   Check,
   Wrench,
-  CheckCircle,
-  XCircle,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import useDashboardData from '../hooks/useDashboardData';
 import { useFilters } from '../contexts/FilterContext';
 import { getDatabase } from '../database';
 import { format } from 'date-fns';
-import { StatCard, EmptyState, StatusIcon } from '../components/ui';
+import { EmptyState, StatusIcon } from '../components/ui';
 import { FilterProvider } from '../contexts/FilterContext';
 import healthnzLogo from '../assets/healthnz_logo.png';
 import {
@@ -51,7 +49,6 @@ const DashboardContent: React.FC = memo(() => {
 
   const {
     loading,
-    stats,
     requests,
     microserviceLogs,
     extractionLogs,
@@ -199,33 +196,6 @@ const DashboardContent: React.FC = memo(() => {
       </header>
 
       <main className="mx-auto max-w-375 px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
-          <StatCard
-            title="Total Requests"
-            value={stats.totalRequests}
-            icon={<FileText className="w-6 h-6" />}
-            color="text-blue-600"
-          />
-          <StatCard
-            title="Active Requests"
-            value={stats.activeRequests}
-            icon={<Activity className="w-6 h-6" />}
-            color="text-yellow-600"
-          />
-          <StatCard
-            title="Completed"
-            value={stats.completedRequests}
-            icon={<CheckCircle className="w-6 h-6" />}
-            color="text-green-600"
-          />
-          <StatCard
-            title="Failed"
-            value={stats.failedRequests}
-            icon={<XCircle className="w-6 h-6" />}
-            color="text-red-600"
-          />
-        </div>
-
         <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden p-0`}>
           <div className="border-b border-slate-200 bg-slate-50/70">
             <nav className="-mb-px flex flex-wrap">
