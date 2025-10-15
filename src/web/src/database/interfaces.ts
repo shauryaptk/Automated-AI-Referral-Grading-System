@@ -59,7 +59,7 @@ export interface IReferralChangesProvider {
   insertChanges(changes: Array<{
     referral_id: number;
     changed_by: string;
-    change_type: 'edit';
+    change_type: 'edit' | 'revert';
     field_name: 'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description';
     old_value: string | null;
     new_value: string | null;

@@ -49,7 +49,7 @@ const ReferralTable: React.FC<ReferralTableProps> = ({
 
           return (
             <div
-              key={log.id}
+              key={`${log.id}-${log.output?.length || 0}-${parsed?.eligibility_grade || ''}-${parsed?.priority_grade || ''}`}
               className="w-full grid grid-cols-1 gap-2 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3 text-left hover:bg-blue-50/40 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500 md:grid-cols-[1.1fr_1.8fr_1fr_1fr_1.1fr] md:gap-4 md:items-center cursor-pointer"
               onClick={() => {
                 // If in manual tab and it's a manual review, open edit modal
@@ -71,7 +71,7 @@ const ReferralTable: React.FC<ReferralTableProps> = ({
                     normalizedEligibility
                   )}`}
                 >
-                  {parsed?.eligibility_grade || normalizedEligibility}
+                  {normalizedEligibility}
                 </span>
               </span>
               <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
@@ -80,7 +80,7 @@ const ReferralTable: React.FC<ReferralTableProps> = ({
                     normalizedPriority
                   )}`}
                 />
-                {parsed?.priority_grade || normalizedPriority}
+                {normalizedPriority}
               </span>
               <span className="text-sm text-slate-700 truncate">
                 {log.model || "—"}

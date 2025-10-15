@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { X, Brain, FileText, Edit3, History, Eye } from 'lucide-react';
 import type { ProcessedGradingLog, EditFormData } from '../../types/dashboard.types';
-import { getEligibilityBadgeClasses, getPriorityBadgeClasses } from '../../utils/dashboard.utils';
+import { getEligibilityBadgeClasses, getPriorityBadgeClasses, normalizeEligibility, normalizePriority, parseGradingResult } from '../../utils/dashboard.utils';
+import { getDatabase } from '../../database';
 import { PDFViewer } from '../viewers/PDFViewer';
 import ReferralEditForm from './ReferralEditForm';
 import ReferralChangeHistory from './ReferralChangeHistory';
@@ -13,7 +14,7 @@ import { ConfirmationModal } from '../ui';
 interface ReferralDetailsModalProps {
   referral: ProcessedGradingLog | null;
   onClose: () => void;
-  onReferralUpdate?: () => void; // Callback when referral is updated
+  onReferralUpdate?: (updatedReferral: ProcessedGradingLog) => void;
 }
 
 type TabType = 'details' | 'edit' | 'history';
@@ -27,77 +28,92 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
   const [activeTab, setActiveTab] = useState<TabType>('details');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [originalData, setOriginalData] = useState<{
-    eligibility_grade?: string;
-    priority_grade?: string;
-    reasoning?: string;
-    description?: string;
-  } | undefined>();
+  const [localReferral, setLocalReferral] = useState<ProcessedGradingLog | null>(referral);
   const handleSave = async (formData: EditFormData) => {
-    if (!referral || !user?.email) {
+    if (!localReferral || !user?.email) {
       throw new Error('Missing referral data or user information');
     }
 
     setIsSubmitting(true);
     try {
       await ReferralChangeService.saveReferralEdit(
-        parseInt(referral.log.id),
-        referral,
+        parseInt(localReferral.log.id),
+        localReferral,
         formData,
         user.email,
         formData.change_reason
       );
       
-      // Notify parent component to refresh data FIRST
+      const updatedOutput = {
+        eligibility_grade: formData.eligibility_grade,
+        priority_grade: formData.priority_grade,
+        reasoning: formData.reasoning,
+        description: formData.description || localReferral.parsed?.description || ''
+      };
+      
+      const updatedReferral: ProcessedGradingLog = {
+        ...localReferral,
+        log: {
+          ...localReferral.log,
+          output: JSON.stringify(updatedOutput)
+        },
+        parsed: updatedOutput,
+        normalizedEligibility: normalizeEligibility(formData.eligibility_grade),
+        normalizedPriority: normalizePriority(formData.priority_grade)
+      };
+      
+      setLocalReferral(updatedReferral);
+      
       if (onReferralUpdate) {
-        await onReferralUpdate();
+        onReferralUpdate(updatedReferral);
       }
       
-      // Show success modal
-      setShowSuccessModal(false);
-      
-      // Switch back to details tab after successful save and data refresh
       setActiveTab('details');
       
-    } catch (error) {
-      console.error('Failed to save changes:', error);
-      throw error;
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleRevert = async () => {
+    if (!localReferral || !onReferralUpdate) {
+      return;
+    }
+    
     try {
-      // Refresh the data after revert
-      if (onReferralUpdate) {
-        await onReferralUpdate();
-      }
+      const db = getDatabase();
+      const updatedLog = await db.grading.getGradingLogById(parseInt(localReferral.log.id));
       
-      // Switch to details tab to show updated data
+      const parsedResult = parseGradingResult(updatedLog.output || "");
+      
+      const updatedReferral: ProcessedGradingLog = {
+        log: { ...updatedLog },
+        parsed: parsedResult,
+        normalizedEligibility: normalizeEligibility(parsedResult?.eligibility_grade),
+        normalizedPriority: normalizePriority(parsedResult?.priority_grade),
+      };
+      
+      setLocalReferral(updatedReferral);
+      onReferralUpdate(updatedReferral);
       setActiveTab('details');
-    } catch (error) {
-      console.error('Failed to refresh data after revert:', error);
+    } catch {
+      setActiveTab('details');
     }
   };
 
   useEffect(() => {
-    if (!referral) {
+    setLocalReferral(referral);
+    if (referral) {
+      setActiveTab('details');
+    }
+  }, [referral]);
+  
+  useEffect(() => {
+    if (!localReferral) {
       return;
     }
     
-    // Reset tab to details when modal opens
     setActiveTab('details');
-    
-    // Capture original data for revert functionality
-    if (referral.parsed) {
-      setOriginalData({
-        eligibility_grade: referral.parsed.eligibility_grade,
-        priority_grade: referral.parsed.priority_grade,
-        reasoning: referral.parsed.reasoning,
-        description: referral.parsed.description
-      });
-    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -109,9 +125,9 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [referral, onClose]);
+  }, [localReferral, onClose]);
 
-  if (!referral) {
+  if (!localReferral) {
     return null;
   }
 
@@ -128,7 +144,6 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
         onClick={onClose}
       />
       <div className="relative z-10 w-full max-w-7xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{height: '85vh', maxHeight: '85vh'}}>
-        {/* Header */}
         <div className="relative px-6 py-4 border-b border-gray-200 flex-shrink-0">
           <button
             type="button"
@@ -140,18 +155,17 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
           </button>
           <div className="text-center pr-12">
             <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-              Referral {referral.log.request_id || "—"}
+              Referral {localReferral.log.request_id || "—"}
             </p>
             <h3 className="text-lg font-semibold text-gray-900 mt-1">
               {activeTab === 'edit' ? 'Edit Referral' : activeTab === 'history' ? 'Change History' : 'Referral Details'}
             </h3>
             <p className="text-sm text-gray-500 mt-1">
-              Processed {referral.log.created_at ? format(new Date(referral.log.created_at), "MMM dd, yyyy HH:mm") : "—"}
+              Processed {localReferral.log.created_at ? format(new Date(localReferral.log.created_at), "MMM dd, yyyy HH:mm") : "—"}
             </p>
           </div>
         </div>
 
-        {/* Tabs */}
         <div className="border-b border-gray-200 flex-shrink-0">
           <nav className="flex space-x-8 px-6" aria-label="Tabs">
             {tabs.map((tab) => {
@@ -186,7 +200,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                       Model
                     </p>
                     <p className="mt-2 font-medium text-gray-900">
-                      {referral.log.model || "—"}
+                      {localReferral.log.model || "—"}
                     </p>
                   </div>
                   <div className="bg-gray-50 rounded-lg p-4">
@@ -194,7 +208,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                       Ruleset
                     </p>
                     <p className="mt-2 font-medium text-gray-900">
-                      {referral.log.ruleset || "Default"}
+                      {localReferral.log.ruleset || "Default"}
                     </p>
                   </div>
                   <div className="bg-gray-50 rounded-lg p-4">
@@ -202,7 +216,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                       Source
                     </p>
                     <p className="mt-2 font-medium text-gray-900">
-                      {referral.log.model && referral.log.model.includes("gemini")
+                      {localReferral.log.model && localReferral.log.model.includes("gemini")
                         ? "Cloud LLM"
                         : "Local LLM"}
                     </p>
@@ -212,12 +226,12 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                       Format detected
                     </p>
                     <p className="mt-2 font-medium text-gray-900">
-                      {referral.parsed ? "Structured" : "Unstructured"}
+                      {localReferral.parsed ? "Structured" : "Unstructured"}
                     </p>
                   </div>
                 </div>
 
-                {referral.parsed ? (
+                {localReferral.parsed ? (
                   <div className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="bg-white border border-gray-200 rounded-xl p-4">
@@ -226,11 +240,10 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                         </p>
                         <span
                           className={`mt-3 inline-flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold ${getEligibilityBadgeClasses(
-                            referral.normalizedEligibility
+                            localReferral.normalizedEligibility
                           )}`}
                         >
-                          {referral.parsed.eligibility_grade ||
-                            referral.normalizedEligibility}
+                          {localReferral.normalizedEligibility}
                         </span>
                       </div>
                       <div className="bg-white border border-gray-200 rounded-xl p-4">
@@ -239,16 +252,15 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                         </p>
                         <span
                           className={`mt-3 inline-flex items-center justify-center rounded-full px-3 py-1.5 text-sm font-semibold ${getPriorityBadgeClasses(
-                            referral.normalizedPriority
+                            localReferral.normalizedPriority
                           )}`}
                         >
-                          {referral.parsed.priority_grade ||
-                            referral.normalizedPriority}
+                          {localReferral.normalizedPriority}
                         </span>
                       </div>
                     </div>
 
-                    {referral.parsed.description && (
+                    {localReferral.parsed.description && (
                       <div className="bg-white border border-gray-200 rounded-lg p-4">
                         <div className="flex items-center gap-2 mb-3">
                           <FileText className="w-4 h-4 text-blue-600" />
@@ -257,7 +269,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                           </p>
                         </div>
                         <p className="text-sm leading-relaxed text-gray-700 whitespace-pre-line">
-                          {referral.parsed.description}
+                          {localReferral.parsed.description}
                         </p>
                       </div>
                     )}
@@ -270,35 +282,35 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                         </p>
                       </div>
                       <p className="text-sm leading-relaxed text-gray-700 whitespace-pre-line">
-                        {referral.parsed.reasoning}
+                        {localReferral.parsed.reasoning}
                       </p>
                     </div>
 
-                    {(referral.parsed.criteria_analysis ||
-                      referral.parsed.missing_information) && (
+                    {(localReferral.parsed.criteria_analysis ||
+                      localReferral.parsed.missing_information) && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {referral.parsed.criteria_analysis && (
+                        {localReferral.parsed.criteria_analysis && (
                           <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
                             <p className="text-sm font-semibold text-gray-900 mb-2">
                               Criteria analysis
                             </p>
                             <pre className="text-xs text-gray-700 whitespace-pre-wrap max-h-48 overflow-y-auto">
-                              {typeof referral.parsed.criteria_analysis === "object"
-                                ? JSON.stringify(referral.parsed.criteria_analysis, null, 2)
-                                : referral.parsed.criteria_analysis}
+                              {typeof localReferral.parsed.criteria_analysis === "object"
+                                ? JSON.stringify(localReferral.parsed.criteria_analysis, null, 2)
+                                : localReferral.parsed.criteria_analysis}
                             </pre>
                           </div>
                         )}
 
-                        {referral.parsed.missing_information && (
+                        {localReferral.parsed.missing_information && (
                           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
                             <p className="text-sm font-semibold text-amber-900 mb-2">
                               Missing information
                             </p>
                             <pre className="text-xs text-amber-800 whitespace-pre-wrap max-h-48 overflow-y-auto">
-                              {typeof referral.parsed.missing_information === "object"
-                                ? JSON.stringify(referral.parsed.missing_information, null, 2)
-                                : referral.parsed.missing_information}
+                              {typeof localReferral.parsed.missing_information === "object"
+                                ? JSON.stringify(localReferral.parsed.missing_information, null, 2)
+                                : localReferral.parsed.missing_information}
                             </pre>
                           </div>
                         )}
@@ -314,7 +326,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                       </p>
                     </div>
                     <pre className="text-sm text-gray-700 whitespace-pre-wrap max-h-72 overflow-y-auto">
-                      {referral.log.output || "No output provided"}
+                      {localReferral.log.output || "No output provided"}
                     </pre>
                   </div>
                 )}
@@ -323,7 +335,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
               {/* PDF Viewer Panel */}
               <div className="h-full">
                 <PDFViewer
-                  requestId={referral.log.request_id || ''}
+                  requestId={localReferral.log.request_id || ''}
                   onClose={() => {}}
                 />
               </div>
@@ -335,7 +347,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
               {/* Edit Form Panel */}
               <div className="overflow-y-scroll" style={{height: 'calc(85vh - 140px)'}}>
                 <ReferralEditForm
-                  referral={referral}
+                  referral={localReferral}
                   onSave={handleSave}
                   onCancel={() => setActiveTab('details')}
                   isSubmitting={isSubmitting}
@@ -345,7 +357,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
               {/* PDF Viewer Panel */}
               <div className="h-full">
                 <PDFViewer
-                  requestId={referral.log.request_id || ''}
+                  requestId={localReferral.log.request_id || ''}
                   onClose={() => {}}
                 />
               </div>
@@ -357,16 +369,15 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
               {/* History Panel */}
               <div className="overflow-y-scroll px-6 py-6" style={{height: 'calc(85vh - 140px)'}}>
                 <ReferralChangeHistory
-                  referralId={parseInt(referral.log.id)}
+                  referralId={parseInt(localReferral.log.id)}
                   onRevert={handleRevert}
-                  originalData={originalData}
                 />
               </div>
                 
               {/* PDF Viewer Panel */}
               <div className="h-full">
                 <PDFViewer
-                  requestId={referral.log.request_id || ''}
+                  requestId={localReferral.log.request_id || ''}
                   onClose={() => {}}
                 />
               </div>

@@ -48,12 +48,8 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
       return;
     }
 
-    try {
-      await onSave(eligibility, priority, reasoning);
-      onClose();
-    } catch (error) {
-      console.error("Failed to save referral:", error);
-    }
+    await onSave(eligibility, priority, reasoning);
+    onClose();
   };
 
   if (!referral) {
