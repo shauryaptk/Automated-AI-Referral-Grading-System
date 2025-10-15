@@ -118,46 +118,6 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
         # Parse LLM response and create graded payload
         graded_payload = parse_llm_response(data.ref_id, llm_output)
 
-        # Store referral version in database with detailed audit information
-        try:
-            # Build detailed change message with LLM, ruleset, and output info
-            llm_provider = settings.grading_llm_provider.upper()
-            prompt_template = (
-                "enhanced_evaluation_v1.0" if ruleset_id else "standard_evaluation_v1.0"
-            )
-
-            # Base message with LLM and prompt info
-            change_message = f"Referral graded using [{llm_provider} LLM] with model [{model_name}] using prompt version [{prompt_template}]"
-
-            # Add ruleset information if used
-            if ruleset_id:
-                change_message += f" with [{ruleset_id}] ruleset"
-
-            # Add grading results summary
-            change_message += (
-                f". Result: Eligibility [{graded_payload.eligibility_grade}], "
-                f"Priority [{graded_payload.priority_grade or 'N/A'}]"
-            )
-
-            if graded_payload.total_score:
-                change_message += f", Score [{graded_payload.total_score}]"
-
-            # Store the version with full LLM output in reasoning field
-            db.record_referral_version(
-                request_id=data.ref_id,
-                priority=graded_payload.priority_grade,
-                eligibility=graded_payload.eligibility_grade,
-                reasoning=graded_payload.reasoning or llm_output[:1000],
-                change_message=change_message,
-                is_active=True,
-            )
-            print(f"{tag} Logged grading completion for {data.ref_id}", flush=True)
-        except Exception as e:
-            print(
-                f"{tag} Error logging grading version for {data.ref_id}: {e}",
-                flush=True,
-            )
-
         # Route based on eligibility decision
         if (
             graded_payload.eligibility_grade == "Decline"
@@ -224,31 +184,6 @@ async def handle_referral(worker: BaseWorker, data: ExtractedPayload):
             ruleset_id or "",
             f"Error: {str(e)}",
         )
-
-        # Store referral version for error case with detailed error information
-        try:
-            llm_provider = settings.grading_llm_provider.upper()
-            error_message = str(e)[:200]  # Truncate long error messages
-
-            change_message = (
-                f"Referral grading FAILED using [{llm_provider} LLM] with model [{model_name}]. "
-                f"Error: {error_message}. Flagged for manual review."
-            )
-
-            db.record_referral_version(
-                request_id=data.ref_id,
-                priority=None,
-                eligibility="Manual Review",
-                reasoning=f"Error occurred during LLM processing: {str(e)}",
-                change_message=change_message,
-                is_active=True,
-            )
-            print(f"{tag} Logged grading error for {data.ref_id}", flush=True)
-        except Exception as version_error:
-            print(
-                f"{tag} Error logging grading error version for {data.ref_id}: {version_error}",
-                flush=True,
-            )
 
         await worker.bus.publish(settings.q_structured, error_payload.model_dump())
 
