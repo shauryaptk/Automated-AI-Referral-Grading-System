@@ -20,6 +20,7 @@ import { getDatabase } from '../database';
 import { format } from 'date-fns';
 import { StatCard, EmptyState, StatusIcon } from '../components/ui';
 import { FilterProvider } from '../contexts/FilterContext';
+import healthnzLogo from '../assets/healthnz_logo.png';
 import {
   AllReferralsFilters,
   GradedReferralsFilters,
@@ -162,31 +163,32 @@ const DashboardContent: React.FC = memo(() => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-white text-slate-900">
-      <header className="bg-white/70 backdrop-blur border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <header className="bg-[#122a4b] border-b border-[#122a4b]/20 shadow-sm">
+        <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <Database className="w-8 h-8 text-blue-600" />
-              <h1 className="text-2xl font-semibold text-slate-900">
-                Referral Admin Portal
-              </h1>
+            <div className="flex items-center space-x-6">
+              <img 
+              src={healthnzLogo} 
+              alt="Health New Zealand Logo" 
+              className="h-18 w-auto object-contain"
+              />
             </div>
             <div className="flex items-center space-x-4">
               <button
                 onClick={fetchData}
-                className="flex items-center space-x-2 rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                className="flex items-center space-x-2 rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-white/15 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white/30"
                 disabled={loading}
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
               </button>
-              <div className="flex items-center space-x-2 rounded-full border border-slate-200 bg-white/70 px-3 py-2 text-sm text-slate-600 shadow-sm">
-                <Users className="w-4 h-4 text-blue-500" />
+              <div className="flex items-center space-x-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-sm text-white shadow-sm">
+                <Users className="w-4 h-4" />
                 <span className="font-medium">{user?.email}</span>
               </div>
               <button
                 onClick={signOut}
-                className="flex items-center space-x-2 rounded-xl bg-slate-900 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-slate-800"
+                className="flex items-center space-x-2 rounded-xl bg-white text-[#122a4b] px-3 py-2 text-sm font-medium shadow-sm transition-all hover:bg-white/95 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white/30"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>
@@ -196,7 +198,7 @@ const DashboardContent: React.FC = memo(() => {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <main className="mx-auto max-w-375 px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
           <StatCard
             title="Total Requests"
