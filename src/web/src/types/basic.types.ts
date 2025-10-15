@@ -27,3 +27,13 @@ export interface ExtractionLog {
   clean_data?: string;
   created_at?: string;
 }
+
+export interface UserWhitelist {
+  id: number;
+  email: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
+  notes?: string;
+  status: string;
+}
