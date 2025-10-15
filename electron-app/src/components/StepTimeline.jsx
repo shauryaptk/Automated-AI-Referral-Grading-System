@@ -20,11 +20,22 @@ const StepTimeline = ({
     completed: "Completed",
   };
 
+  // Filter to only show "started" steps and exclude completed ones
+  const filteredSteps = stepOrder.filter((step) => {
+    // Keep queued, received, and all "started" steps
+    return (
+      step === "queued" ||
+      step === "received" ||
+      step.includes("started") ||
+      step === "sanitizing"
+    ); // sanitizing is the "started" version of sanitization
+  });
+
   return (
     <div className="summary-card">
       <h4>Pipeline Steps</h4>
       <div>
-        {stepOrder.map((step) => {
+        {filteredSteps.map((step) => {
           const timer = stepTimers[step];
           if (!timer) return null;
 
