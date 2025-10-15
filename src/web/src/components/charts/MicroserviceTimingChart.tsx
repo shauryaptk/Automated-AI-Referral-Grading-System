@@ -1,8 +1,17 @@
-import React, { useMemo, useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { format, subDays, startOfDay, eachDayOfInterval } from 'date-fns';
+import React, { useMemo, useState } from "react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from "recharts";
+import { format, subDays, startOfDay, eachDayOfInterval } from "date-fns";
 
-import type { MicroserviceLog } from '../../types/dashboard.types';
+import type { MicroserviceLog } from "../../types/dashboard.types";
 
 interface MicroserviceTimingChartProps {
   microserviceLogs: MicroserviceLog[];
@@ -12,16 +21,16 @@ interface MicroserviceTimingChartProps {
 type TimeRange = 7 | 14 | 30 | 60 | 90;
 
 const TIME_RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
-  { value: 7, label: '1 Week' },
-  { value: 30, label: '1 Month' },
-  { value: 90, label: '90 Days' },
+  { value: 7, label: "1 Week" },
+  { value: 30, label: "1 Month" },
+  { value: 90, label: "90 Days" },
 ];
 
 const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
   microserviceLogs,
-  panelClassName = 'bg-white border border-gray-200 rounded-lg p-4',
+  panelClassName = "bg-white border border-gray-200 rounded-lg p-4",
 }) => {
-  const [selectedTimeRange, setSelectedTimeRange] = useState<TimeRange>(7);
+  const [selectedTimeRange, setSelectedTimeRange] = useState<TimeRange>(30);
 
   const chartData = useMemo(() => {
     const now = new Date();
@@ -45,8 +54,8 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
     }> = [];
 
     Object.entries(logsByRequest).forEach(([, logs]) => {
-      const enterLog = logs.find(log => log.status === '[ENTERING]');
-      const leaveLog = logs.find(log => log.status === '[LEAVING]');
+      const enterLog = logs.find((log) => log.status === "[ENTERING]");
+      const leaveLog = logs.find((log) => log.status === "[LEAVING]");
 
       // Only process if we have both entering and leaving
       if (enterLog && leaveLog && enterLog.created_at && leaveLog.created_at) {
@@ -67,25 +76,25 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
 
     // Get all unique microservices
     const allMicroservices = Array.from(
-      new Set(durations.map(d => d.microservice))
+      new Set(durations.map((d) => d.microservice))
     ).sort();
 
     // Only include days that have data
     const daysWithData = new Set(
-      durations.map(d => format(d.date, 'yyyy-MM-dd'))
+      durations.map((d) => format(d.date, "yyyy-MM-dd"))
     );
 
     // Get all days in the interval
     const allDays = eachDayOfInterval({ start: startDate, end: now });
 
     // Filter to only days with data
-    const daysToShow = allDays.filter(day =>
-      daysWithData.has(format(day, 'yyyy-MM-dd'))
+    const daysToShow = allDays.filter((day) =>
+      daysWithData.has(format(day, "yyyy-MM-dd"))
     );
 
     // Group by date and microservice, calculate averages
     const groupedByDate = durations.reduce((acc, item) => {
-      const dateKey = format(item.date, 'yyyy-MM-dd');
+      const dateKey = format(item.date, "yyyy-MM-dd");
       if (!acc[dateKey]) {
         acc[dateKey] = {};
       }
@@ -97,15 +106,15 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
     }, {} as Record<string, Record<string, number[]>>);
 
     // Create data points for each day with data
-    const data = daysToShow.map(date => {
-      const dateKey = format(date, 'yyyy-MM-dd');
+    const data = daysToShow.map((date) => {
+      const dateKey = format(date, "yyyy-MM-dd");
       const dataPoint: any = {
-        date: format(date, 'MMM dd'),
+        date: format(date, "MMM dd"),
         fullDate: dateKey,
       };
 
       // Calculate average for each microservice on this day
-      allMicroservices.forEach(microservice => {
+      allMicroservices.forEach((microservice) => {
         const values = groupedByDate[dateKey]?.[microservice] || [];
         if (values.length > 0) {
           const avg = values.reduce((sum, val) => sum + val, 0) / values.length;
@@ -121,19 +130,19 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
 
   // Color palette for different microservices
   const colors = [
-    '#3b82f6', // blue
-    '#10b981', // green
-    '#f59e0b', // amber
-    '#ef4444', // red
-    '#8b5cf6', // purple
-    '#ec4899', // pink
-    '#14b8a6', // teal
-    '#f97316', // orange
+    "#3b82f6", // blue
+    "#10b981", // green
+    "#f59e0b", // amber
+    "#ef4444", // red
+    "#8b5cf6", // purple
+    "#ec4899", // pink
+    "#14b8a6", // teal
+    "#f97316", // orange
   ];
 
   const maxValue = Math.max(
-    ...chartData.data.flatMap(d =>
-      chartData.microservices.map(m => d[m] || 0)
+    ...chartData.data.flatMap((d) =>
+      chartData.microservices.map((m) => d[m] || 0)
     ),
     10
   );
@@ -150,10 +159,11 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
               <button
                 key={option.value}
                 onClick={() => setSelectedTimeRange(option.value)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${selectedTimeRange === option.value
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                  selectedTimeRange === option.value
+                    ? "bg-white text-gray-900 shadow-sm"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
               >
                 {option.label}
               </button>
@@ -162,8 +172,12 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
         </div>
         <div className="flex items-center justify-center h-64 text-gray-500">
           <div className="text-center">
-            <div className="text-sm">No completed microservice requests to display</div>
-            <div className="text-xs mt-1">Data will appear once requests complete their microservice flow</div>
+            <div className="text-sm">
+              No completed microservice requests to display
+            </div>
+            <div className="text-xs mt-1">
+              Data will appear once requests complete their microservice flow
+            </div>
           </div>
         </div>
       </div>
@@ -186,10 +200,11 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
             <button
               key={option.value}
               onClick={() => setSelectedTimeRange(option.value)}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${selectedTimeRange === option.value
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
-                }`}
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                selectedTimeRange === option.value
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
             >
               {option.label}
             </button>
@@ -200,48 +215,55 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
       {chartData.data.length === 0 ? (
         <div className="flex items-center justify-center h-64 text-gray-500">
           <div className="text-center">
-            <div className="text-sm">No data available for selected time range</div>
-            <div className="text-xs mt-1">Try selecting a different time period</div>
+            <div className="text-sm">
+              No data available for selected time range
+            </div>
+            <div className="text-xs mt-1">
+              Try selecting a different time period
+            </div>
           </div>
         </div>
       ) : (
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData.data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+            <LineChart
+              data={chartData.data}
+              margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis
                 dataKey="date"
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                tickLine={{ stroke: '#e2e8f0' }}
-                axisLine={{ stroke: '#e2e8f0' }}
+                tick={{ fontSize: 11, fill: "#64748b" }}
+                tickLine={{ stroke: "#e2e8f0" }}
+                axisLine={{ stroke: "#e2e8f0" }}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                tickLine={{ stroke: '#e2e8f0' }}
-                axisLine={{ stroke: '#e2e8f0' }}
+                tick={{ fontSize: 11, fill: "#64748b" }}
+                tickLine={{ stroke: "#e2e8f0" }}
+                axisLine={{ stroke: "#e2e8f0" }}
                 domain={[0, maxValue]}
                 label={{
-                  value: 'Time (seconds)',
+                  value: "Time (seconds)",
                   angle: -90,
-                  position: 'insideLeft',
-                  style: { fontSize: '11px', fill: '#64748b' }
+                  position: "insideLeft",
+                  style: { fontSize: "11px", fill: "#64748b" },
                 }}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'white',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-                  fontSize: '12px'
+                  backgroundColor: "white",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "8px",
+                  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
+                  fontSize: "12px",
                 }}
-                labelStyle={{ color: '#374151', fontWeight: 'medium' }}
-                formatter={(value: any, name: string) => [`${Number(value).toFixed(2)}s`, name]}
+                labelStyle={{ color: "#374151", fontWeight: "medium" }}
+                formatter={(value: any, name: string) => [
+                  `${Number(value).toFixed(2)}s`,
+                  name,
+                ]}
               />
-              <Legend
-                wrapperStyle={{ fontSize: '11px' }}
-                iconType="line"
-              />
+              <Legend wrapperStyle={{ fontSize: "11px" }} iconType="line" />
               {chartData.microservices.map((microservice, index) => (
                 <Line
                   key={microservice}
@@ -250,8 +272,17 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
                   stroke={colors[index % colors.length]}
                   strokeWidth={2}
                   name={microservice}
-                  dot={{ fill: colors[index % colors.length], strokeWidth: 2, r: 3 }}
-                  activeDot={{ r: 4, stroke: colors[index % colors.length], strokeWidth: 2, fill: 'white' }}
+                  dot={{
+                    fill: colors[index % colors.length],
+                    strokeWidth: 2,
+                    r: 3,
+                  }}
+                  activeDot={{
+                    r: 4,
+                    stroke: colors[index % colors.length],
+                    strokeWidth: 2,
+                    fill: "white",
+                  }}
                   connectNulls
                 />
               ))}
@@ -264,11 +295,12 @@ const MicroserviceTimingChart: React.FC<MicroserviceTimingChartProps> = ({
         {chartData.microservices.map((microservice, index) => {
           // Calculate overall average for this microservice across all data points
           const allValues = chartData.data
-            .map(d => d[microservice])
+            .map((d) => d[microservice])
             .filter((v): v is number => v !== undefined && v !== null);
-          const overallAvg = allValues.length > 0
-            ? allValues.reduce((sum, val) => sum + val, 0) / allValues.length
-            : 0;
+          const overallAvg =
+            allValues.length > 0
+              ? allValues.reduce((sum, val) => sum + val, 0) / allValues.length
+              : 0;
 
           return (
             <div key={microservice} className="text-center">

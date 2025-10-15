@@ -33,7 +33,7 @@ const useDashboardData = () => {
     setLoading(true);
     try {
       const db = getDatabase();
-      
+
       const [totalRequestsCount, requestsData] = await Promise.all([
         db.requests.getTotalRequestsCount(),
         db.requests.fetchRequests()
@@ -74,12 +74,12 @@ const useDashboardData = () => {
 
       setExtractionLogs([]);
       const gradingData: GradingLogBase[] = await db.grading.fetchGradingLogs();
-      
+
       if (gradingData) {
         setGradingLogs(gradingData);
-        setStats((previousStats) => ({ 
-          ...previousStats, 
-          totalGradingLogs: gradingData.length 
+        setStats((previousStats) => ({
+          ...previousStats,
+          totalGradingLogs: gradingData.length
         }));
       }
     } catch (error) {
@@ -123,8 +123,8 @@ const useDashboardData = () => {
       const updated = prev.map(log => {
         const currentLogId = typeof log.id === 'string' ? parseInt(log.id) : log.id;
         if (currentLogId === logId) {
-          return { 
-            ...log, 
+          return {
+            ...log,
             output: updatedOutput,
             updated_at: new Date().toISOString()
           };
@@ -135,12 +135,12 @@ const useDashboardData = () => {
       return updated;
     });
   }, []);
-  
+
   const refreshGradingLog = useCallback(async (logId: number) => {
     try {
       const db = getDatabase();
       const updatedLog = await db.grading.getGradingLogById(logId);
-      
+
       setGradingLogs(prev => prev.map(log => {
         const currentLogId = typeof log.id === 'string' ? parseInt(log.id) : log.id;
         return currentLogId === logId ? updatedLog : log;
@@ -168,7 +168,7 @@ const useDashboardData = () => {
           ),
           normalizedPriority: normalizePriority(parsedResult?.priority_grade),
         };
-        
+
         return processedLog;
       });
     },
@@ -221,10 +221,14 @@ const useDashboardData = () => {
 
       let priorityKey: keyof typeof priorityCounts;
       switch (referralEntry.normalizedPriority) {
-        case "P1":
-        case "P2":
-        case "P3":
-          priorityKey = referralEntry.normalizedPriority as keyof typeof priorityCounts;
+        case "P1 - Urgent":
+          priorityKey = "P1";
+          break;
+        case "P2 - Semi-urgent":
+          priorityKey = "P2";
+          break;
+        case "P3 - Routine":
+          priorityKey = "P3";
           break;
         default:
           priorityKey = "Other";
