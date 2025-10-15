@@ -64,70 +64,78 @@ const AuthComponent = () => {
 
   if (emailSent) {
     return (
-      <div className="min-h-screen bg-[#ecfafb] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-[#fefff6] py-8 px-4 shadow-xl sm:rounded-lg sm:px-10 border border-[#122a4b]/20">
-            {/* Success Header */}
-            <div className="mb-8 text-center">
-              <div className="mx-auto h-16 w-48 bg-[#fefff6] rounded-full flex items-center justify-center mb-4 p-2">
-                <img
-                  src={healthnzLogo}
-                  alt="HealthNZ Logo"
-                  className="h-16 w-48 object-contain"
-                />
-              </div>
-              <h2 className="text-3xl font-bold text-[#122a4b] mb-2">
-                Check Your Email
-              </h2>
-              <p className="text-[#122a4b]/70">
-                We've sent a link to <strong>{email}</strong>
-              </p>
+      <div className="min-h-screen bg-[#122a4b] flex flex-col justify-center py-12 px-6">
+        <div className="w-full max-w-md mx-auto">
+          {/* Logo */}
+          <div className="text-center mb-12">
+            <div className="mx-auto w-80 h-28 mb-8">
+              <img
+              src={healthnzLogo}
+              alt="Health New Zealand Logo"
+              className="w-full h-full object-contain"
+              />
             </div>
+          </div>
 
-            {/* Message */}
-            {message && (
-              <div className="mb-4 p-3 bg-[#ecfafb] border border-[#122a4b]/30 rounded-md">
-                <p className="text-sm text-[#122a4b]">{message}</p>
-              </div>
-            )}
-
-            {/* Error */}
-            {error && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md flex items-center space-x-2">
-                <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
-                <p className="text-sm text-red-700">{error}</p>
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="space-y-4">
-              <button
-                onClick={handleResendLink}
-                disabled={loading}
-                className="w-full flex justify-center items-center space-x-2 py-2 px-4 border border-[#122a4b]/30 rounded-md shadow-sm text-sm font-medium text-[#122a4b] bg-[#fefff6] hover:bg-[#ecfafb] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#122a4b] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    <span>Resend Link</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                onClick={() => {
-                  setEmailSent(false);
-                  setMessage(null);
-                  setError(null);
-                  setEmail("");
-                }}
-                className="w-full text-sm text-[#122a4b] hover:text-[#122a4b]/80 transition-colors"
-              >
-                Use a different email address
-              </button>
+          {/* Success Content */}
+          <div className="text-center mb-8">
+            <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Mail className="h-8 w-8 text-white" />
             </div>
+            <h1 className="text-4xl font-bold text-white mb-4">
+              Check Your Email
+            </h1>
+            <p className="text-white/80 text-lg mb-2">
+              We've sent a magic link to
+            </p>
+            <p className="text-white font-semibold text-lg">
+              {email}
+            </p>
+          </div>
+
+          {/* Message */}
+          {message && (
+            <div className="mb-6 p-4 bg-green-500/20 border border-green-500/30 rounded-lg">
+              <p className="text-green-100 text-center">{message}</p>
+            </div>
+          )}
+
+          {/* Error */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-500/20 border border-red-500/30 rounded-lg flex items-center space-x-3">
+              <AlertCircle className="h-5 w-5 text-red-300 flex-shrink-0" />
+              <p className="text-red-100">{error}</p>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="space-y-4">
+            <button
+              onClick={handleResendLink}
+              disabled={loading}
+              className="w-full flex justify-center items-center space-x-3 py-4 px-6 bg-white/10 border border-white/20 rounded-lg text-white font-medium hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+            >
+              {loading ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <>
+                  <Send className="h-5 w-5" />
+                  <span>Resend Link</span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={() => {
+                setEmailSent(false);
+                setMessage(null);
+                setError(null);
+                setEmail("");
+              }}
+              className="w-full text-white/70 hover:text-white transition-colors text-center py-2"
+            >
+              Use a different email address
+            </button>
           </div>
         </div>
       </div>
@@ -135,82 +143,75 @@ const AuthComponent = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#ecfafb] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#fefff6] py-8 px-4 shadow-xl sm:rounded-lg sm:px-10 border border-[#122a4b]/20">
-          {/* Header */}
-          <div className="mb-8 text-center">
-            <div className="mx-auto h-16 w-48 bg-[#fefff6] rounded-full flex items-center justify-center mb-4 p-2">
-              <img src={healthnzLogo} alt="HealthNZ Logo" className="h-16 w-48 object-contain" />
-            </div>
-            <h2 className="text-3xl font-bold text-[#122a4b] mb-2">
-              Admin Portal
-            </h2>
-            <p className="text-[#122a4b]/70">
-              Enter your email to receive a URL which will be used to sign in
-            </p>
+    <div className="min-h-screen bg-[#122a4b] flex flex-col justify-center py-12 px-6">
+      <div className="w-full max-w-md mx-auto">
+        {/* Logo and Header */}
+        <div className="text-center mb-12">
+          <div className="mx-auto w-100 h-40 mb-8">
+            <img
+              src={healthnzLogo}
+              alt="Health New Zealand Logo"
+              className="w-full h-full object-contain"
+            />
           </div>
+        </div>
 
-          {/* Messages */}
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md flex items-center space-x-2">
-              <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-          )}
+        {/* Error Message */}
+        {error && (
+          <div className="mb-6 p-4 bg-red-500/20 border border-red-500/30 rounded-lg flex items-center space-x-3">
+            <AlertCircle className="h-5 w-5 text-red-300 flex-shrink-0" />
+            <p className="text-red-100">{error}</p>
+          </div>
+        )}
 
-          {/* Form */}
-          <form onSubmit={handleMagicLinkAuth} className="space-y-6">
-            {/* Email Field */}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-[#122a4b] mb-2">
-                Email address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-4 w-4 text-[#122a4b]/50" />
-                </div>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-2 border border-[#122a4b]/30 rounded-md shadow-sm placeholder-[#122a4b]/50 bg-[#fefff6] text-[#122a4b] focus:outline-none focus:ring-2 focus:ring-[#122a4b] focus:border-[#122a4b]"
-                  placeholder="Enter your email"
-                />
+        {/* Login Form */}
+        <form onSubmit={handleMagicLinkAuth} className="space-y-6">
+          {/* Email Field */}
+          <div>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <Mail className="h-5 w-5 text-white/50" />
               </div>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="block w-full pl-12 pr-4 py-4 bg-white/10 border border-white/20 rounded-lg placeholder-white/50 text-white focus:outline-none focus:ring-2 focus:ring-white/30 focus:border-white/40 transition-all duration-200"
+                placeholder="Enter your email address"
+              />
             </div>
-
-            {/* Submit Button */}
-            <div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex justify-center items-center space-x-2 py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#122a4b] hover:bg-[#122a4b]/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#122a4b] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    <span>Send Link</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-
-          {/* Info Section */}
-          <div className="mt-6 p-4 bg-[#ecfafb] border border-[#122a4b]/30 rounded-md">
-            <h3 className="text-sm font-medium text-[#122a4b] mb-2">Please make sure your email has been registered as a clinician email or admin email</h3>
           </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full flex justify-center items-center space-x-3 py-4 px-6 bg-white text-[#122a4b] rounded-lg font-semibold hover:bg-white/95 focus:outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+          >
+            {loading ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <>
+                <Send className="h-5 w-5" />
+                <span>Send Login Link</span>
+              </>
+            )}
+          </button>
+        </form>
+
+        {/* Info Section */}
+        <div className="mt-8 p-4 bg-white/5 border border-white/10 rounded-lg">
+          <p className="text-white/70 text-center text-sm">
+            Please ensure your email is registered as a clinician or admin email
+          </p>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export default AuthComponent
