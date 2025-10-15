@@ -10,16 +10,15 @@ import {
   BarChart,
   Check,
   Wrench,
-  CheckCircle,
-  XCircle,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import useDashboardData from '../hooks/useDashboardData';
 import { useFilters } from '../contexts/FilterContext';
 import { getDatabase } from '../database';
 import { format } from 'date-fns';
-import { StatCard, EmptyState, StatusIcon } from '../components/ui';
+import { EmptyState, StatusIcon } from '../components/ui';
 import { FilterProvider } from '../contexts/FilterContext';
+import healthnzLogo from '../assets/healthnz_logo.png';
 import {
   AllReferralsFilters,
   GradedReferralsFilters,
@@ -54,7 +53,6 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(({ dashboardData 
 
   const {
     loading,
-    stats,
     requests,
     microserviceLogs,
     extractionLogs,
@@ -200,31 +198,32 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(({ dashboardData 
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-white text-slate-900">
-      <header className="bg-white/70 backdrop-blur border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <header className="bg-[#122a4b] border-b border-[#122a4b]/20 shadow-sm">
+        <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <Database className="w-8 h-8 text-blue-600" />
-              <h1 className="text-2xl font-semibold text-slate-900">
-                Referral Admin Portal
-              </h1>
+            <div className="flex items-center space-x-6">
+              <img 
+              src={healthnzLogo} 
+              alt="Health New Zealand Logo" 
+              className="h-18 w-auto object-contain p-4"
+              />
             </div>
             <div className="flex items-center space-x-4">
               <button
                 onClick={fetchData}
-                className="flex items-center space-x-2 rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                className="flex items-center space-x-2 rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-white/15 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white/30"
                 disabled={loading}
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
               </button>
-              <div className="flex items-center space-x-2 rounded-full border border-slate-200 bg-white/70 px-3 py-2 text-sm text-slate-600 shadow-sm">
-                <Users className="w-4 h-4 text-blue-500" />
+              <div className="flex items-center space-x-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-sm text-white shadow-sm">
+                <Users className="w-4 h-4" />
                 <span className="font-medium">{user?.email}</span>
               </div>
               <button
                 onClick={signOut}
-                className="flex items-center space-x-2 rounded-xl bg-slate-900 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-slate-800"
+                className="flex items-center space-x-2 rounded-xl bg-white text-[#122a4b] px-3 py-2 text-sm font-medium shadow-sm transition-all hover:bg-white/95 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white/30"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>
@@ -234,34 +233,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(({ dashboardData 
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
-          <StatCard
-            title="Total Requests"
-            value={stats.totalRequests}
-            icon={<FileText className="w-6 h-6" />}
-            color="text-blue-600"
-          />
-          <StatCard
-            title="Active Requests"
-            value={stats.activeRequests}
-            icon={<Activity className="w-6 h-6" />}
-            color="text-yellow-600"
-          />
-          <StatCard
-            title="Completed"
-            value={stats.completedRequests}
-            icon={<CheckCircle className="w-6 h-6" />}
-            color="text-green-600"
-          />
-          <StatCard
-            title="Failed"
-            value={stats.failedRequests}
-            icon={<XCircle className="w-6 h-6" />}
-            color="text-red-600"
-          />
-        </div>
-
+      <main className="mx-auto max-w-375 px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden p-0`}>
           <div className="border-b border-slate-200 bg-slate-50/70">
             <nav className="-mb-px flex flex-wrap">
@@ -276,10 +248,10 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(({ dashboardData 
               ].map((tabConfig) => {
                 const TabIcon = tabConfig.icon;
                 const isActive = activeTab === tabConfig.id;
-                const baseClasses = 'flex flex-1 items-center justify-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-500';
+                const baseClasses = 'flex flex-1 items-center justify-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-[#122a4b]';
                 const stateClasses = isActive
-                  ? 'border-blue-500 bg-white text-blue-600'
-                  : 'border-transparent text-slate-500 hover:bg-white/70 hover:text-blue-600';
+                  ? 'border-[#122a4b] bg-white text-[#122a4b]'
+                  : 'border-transparent text-slate-500 hover:bg-white/70 hover:text-[#122a4b]';
                 const hiddenClasses = tabConfig.hidden ? 'hidden' : '';
 
                 return (
@@ -397,7 +369,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(({ dashboardData 
                       <div>
                         <button
                           onClick={() => setSelectedRequestId(null)}
-                          className="mb-4 text-blue-600 hover:text-blue-800 text-sm font-medium"
+                          className="mb-4 text-[#122a4b] hover:text-[#122a4b]/80 text-sm font-medium"
                         >
                           ← Back to requests list
                         </button>
@@ -469,7 +441,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(({ dashboardData 
                               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                                 Total referrals processed
                               </p>
-                              <p className="mt-1 text-xl font-bold text-blue-600">
+                              <p className="mt-1 text-xl font-bold text-[#122a4b]">
                                 {gradingAnalytics.total}
                               </p>
                             </div>

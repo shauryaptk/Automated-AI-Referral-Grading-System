@@ -1,5 +1,5 @@
 import type { ReferralChangeHistory } from '../types/dashboard.types';
-import type { Request, GradingLog } from '../types';
+import type { Request, GradingLog, UserWhitelist } from '../types';
 export interface AuthUser {
   id: string;
   email?: string;
@@ -68,12 +68,20 @@ export interface IReferralChangesProvider {
   getReferralChangeHistory(referralId: number): Promise<ReferralChangeHistory[]>;
 }
 
+export interface IUserWhitelistProvider {
+  getUserWhitelist(email: string): Promise<UserWhitelist | null>;
+  isEmailAuthorized(email: string): Promise<boolean>;
+  getUserRole(email: string): Promise<string | null>;
+  getAllWhitelistedUsers(): Promise<UserWhitelist[]>;
+}
+
 export interface IDatabase {
   auth: IAuthProvider;
   requests: IRequestsProvider;
   microservices: IMicroservicesProvider;
   grading: IGradingProvider;
   referralChanges: IReferralChangesProvider;
+  whitelist: IUserWhitelistProvider;
 }
 
 export interface DatabaseConfig {
