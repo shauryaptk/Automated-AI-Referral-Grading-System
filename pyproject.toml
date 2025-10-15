@@ -20,7 +20,7 @@ dependencies = [
     "uvicorn>=0.30.6",
     "python-multipart>=0.0.9",
     "supabase",
-    "google-generativeai>=0.8.0",
+    "openai>=1.0.0",
     "pytest",
     "spacy>=3.8.7,<3.9",
     "medspacy>=1.3.1",

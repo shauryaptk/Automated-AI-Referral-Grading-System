@@ -30,7 +30,7 @@ services:
       retries: 5
       start_period: 30s
     depends_on:
-      rabbitmq: 
+      rabbitmq:
         condition: service_healthy
       api:
         condition: service_healthy
@@ -61,7 +61,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
     volumes:
       - ./tests:/app/tests
@@ -85,7 +85,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
     volumes:
       - ./output:/app/output
@@ -108,7 +108,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
     volumes:
       - ./tests:/app/tests
@@ -124,14 +124,15 @@ services:
 
   api:
     build: .
-    command: ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    command:
+      ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_KEY: ${SUPABASE_KEY}
       AMQP_URL: ${AMQP_URL}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
     volumes:
       - ./tests:/app/tests
     ports:

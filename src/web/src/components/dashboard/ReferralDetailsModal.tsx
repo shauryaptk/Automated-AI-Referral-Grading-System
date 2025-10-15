@@ -130,14 +130,14 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
     setActiveTab("details");
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         onClose();
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [localReferral, onClose]);
 
@@ -150,6 +150,12 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
     { id: "edit" as const, label: "Edit", icon: Edit3 },
     { id: "history" as const, label: "History", icon: History },
   ];
+
+  const isCloudModel = (model?: string) => {
+    if (!model) return false;
+    const m = model.toLowerCase();
+    return m.includes('gpt') || m.includes('openai') || m.includes('gemini');
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
@@ -170,7 +176,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
           </button>
           <div className="text-center pr-12">
             <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-              Referral {localReferral.log.request_id || "—"}
+              Referral {localReferral.log.request_id || '—'}
             </p>
             <h3 className="text-lg font-semibold text-gray-900 mt-1">
               {activeTab === "edit"
@@ -199,7 +205,7 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
+                  className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition-colours ${
                     activeTab === tab.id
                       ? "border-blue-500 text-blue-600"
                       : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
