@@ -72,7 +72,7 @@ export const FilterProvider: React.FC<FilterProviderProps> = ({
     manualFilters.setManualPriorityFilter('');
     manualFilters.setManualSortOrder('newest');
   }, [manualFilters]);
-
+  
   const value = useMemo(() => ({
     allFilters,
     filteredAllReferrals,

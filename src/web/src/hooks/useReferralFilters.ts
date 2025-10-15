@@ -70,8 +70,8 @@ const useReferralFilters = () => {
           setManualSortOrder(saved.manual.sortOrder);
         }
       }
-    } catch (error) {
-      console.warn("Failed to restore dashboard filter state", error);
+    } catch {
+      // Silently handle localStorage errors
     }
   }, []);
 
@@ -102,8 +102,8 @@ const useReferralFilters = () => {
 
     try {
       localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(payload));
-    } catch (error) {
-      console.warn("Failed to persist dashboard filter state", error);
+    } catch {
+      // Silently handle localStorage errors
     }
   }, [
     gradingSearchTerm,
@@ -155,8 +155,8 @@ export const useFilteredReferrals = (
     sortOrder: 'newest' | 'oldest';
   }
 ) => {
-  const searchableData = useMemo(() => 
-    referrals.map(referralEntry => ({
+  const searchableData = useMemo(() => {
+    return referrals.map(referralEntry => ({
       entry: referralEntry,
       searchableText: [
         referralEntry.log?.request_id,
@@ -170,9 +170,8 @@ export const useFilteredReferrals = (
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
-    })), 
-    [referrals]
-  );
+    }));
+  }, [referrals]);
 
   return useMemo(() => {
     const searchQuery = filters.searchTerm.trim().toLowerCase();

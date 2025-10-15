@@ -31,7 +31,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({ requestId, onClose }) => {
         const data = await response.json();
         setPdfUrl(data.signed_url);
       } catch (err) {
-        console.error('Error loading PDF:', err);
+        // Silently handle PDF loading errors
         setError(err instanceof Error ? err.message : 'Failed to load PDF');
       } finally {
         setLoading(false);

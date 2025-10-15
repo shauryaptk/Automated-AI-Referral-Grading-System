@@ -1,4 +1,4 @@
-import React, { useState, memo, useCallback } from 'react';
+import React, { useState, memo, useCallback, useEffect } from 'react';
 import {
   LogOut,
   Database,
@@ -40,7 +40,11 @@ import {
   ModelPerformanceChart,
 } from '../components/charts';
 
-const DashboardContent: React.FC = memo(() => {
+interface DashboardContentProps {
+  dashboardData: ReturnType<typeof useDashboardData>;
+}
+
+const DashboardContent: React.FC<DashboardContentProps> = memo(({ dashboardData }) => {
   const { user, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState('all-referrals');
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
@@ -57,7 +61,9 @@ const DashboardContent: React.FC = memo(() => {
     gradingAnalytics,
     fetchData,
     fetchGradingLogsForTimeRange,
-  } = useDashboardData();
+    updateGradingLogInState,
+    stateVersion,
+  } = dashboardData;
 
   const {
     allFilters,
@@ -90,19 +96,21 @@ const DashboardContent: React.FC = memo(() => {
         eligibility_grade: eligibility,
         priority_grade: priority,
         reasoning: reasoning,
+        description: editingReferral.parsed?.description || '',
       };
 
+      const updatedOutput = JSON.stringify(updatedResult);
+      
       await db.grading.updateGradingLog(parseInt(editingReferral.log.id), {
-        output: JSON.stringify(updatedResult),
+        output: updatedOutput,
       });
 
-      await fetchData();
+      updateGradingLogInState(parseInt(editingReferral.log.id), updatedOutput);
       setEditingReferral(null);
-    } catch (error) {
-      console.log('Unable to save changes', error);
+    } catch {
       alert('An error occurred while saving. Please try again');
     }
-  }, [editingReferral, fetchData]);
+  }, [editingReferral, updateGradingLogInState]);
 
   const handleResetAllFiltersWithClear = useCallback(() => {
     handleResetAllFilters();
@@ -118,6 +126,36 @@ const DashboardContent: React.FC = memo(() => {
     handleResetManualFilters();
     setSelectedReferral(null);
   }, [handleResetManualFilters]);
+
+  const handleReferralUpdate = useCallback(async (updatedReferral: ProcessedGradingLog) => {
+    updateGradingLogInState(parseInt(updatedReferral.log.id), updatedReferral.log.output || '');
+    setSelectedReferral(updatedReferral);
+  }, [updateGradingLogInState]);
+
+  useEffect(() => {
+    if (selectedReferral && processedGradingLogs.length > 0) {
+      const updatedReferral = processedGradingLogs.find(
+        referral => referral.log.id === selectedReferral.log.id
+      );
+      
+      if (updatedReferral) {
+        const hasDataChanges = (
+          updatedReferral.parsed?.eligibility_grade !== selectedReferral.parsed?.eligibility_grade ||
+          updatedReferral.parsed?.priority_grade !== selectedReferral.parsed?.priority_grade ||
+          updatedReferral.parsed?.reasoning !== selectedReferral.parsed?.reasoning ||
+          updatedReferral.parsed?.description !== selectedReferral.parsed?.description ||
+          updatedReferral.normalizedEligibility !== selectedReferral.normalizedEligibility ||
+          updatedReferral.normalizedPriority !== selectedReferral.normalizedPriority
+        );
+        
+        const hasObjectReferenceChange = updatedReferral !== selectedReferral;
+        
+        if (hasDataChanges || hasObjectReferenceChange) {
+          setSelectedReferral(updatedReferral);
+        }
+      }
+    }
+  }, [processedGradingLogs, selectedReferral?.log.id]);
 
   const renderLoadingState = () => {
     if (activeTab === 'overview') {
@@ -528,10 +566,10 @@ const DashboardContent: React.FC = memo(() => {
       </main>
 
       <ReferralDetailsModal
-        key={selectedReferral?.log.id || 'empty'}
+        key={selectedReferral?.log.id ? `${selectedReferral.log.id}-${stateVersion}` : 'empty'}
         referral={selectedReferral}
         onClose={() => setSelectedReferral(null)}
-        onReferralUpdate={fetchData}
+        onReferralUpdate={handleReferralUpdate}
       />
       <ReferralEditModal
         referral={editingReferral}
@@ -543,19 +581,22 @@ const DashboardContent: React.FC = memo(() => {
 });
 
 const DashboardPage: React.FC = () => {
+  const dashboardData = useDashboardData();
   const {
     processedGradingLogs,
     gradedReferrals,
     manualReferrals,
-  } = useDashboardData();
+    stateVersion,
+  } = dashboardData;
 
   return (
     <FilterProvider
+      key={`filter-provider-${stateVersion}`}
       processedGradingLogs={processedGradingLogs}
       gradedReferrals={gradedReferrals}
       manualReferrals={manualReferrals}
     >
-      <DashboardContent />
+      <DashboardContent key={`dashboard-content-${stateVersion}`} dashboardData={dashboardData} />
     </FilterProvider>
   );
 };

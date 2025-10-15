@@ -111,16 +111,21 @@ export const normalizePriority = (priorityValue?: string | null) => {
 
   const upperValue = priorityValue.trim().toUpperCase();
 
+  // Handle both short and full labels - return full labels for consistency
   if (upperValue.includes("P1")) {
-    return "P1";
+    return "P1 - Urgent";
   }
 
   if (upperValue.includes("P2")) {
-    return "P2";
+    return "P2 - Semi-urgent";
   }
 
   if (upperValue.includes("P3")) {
-    return "P3";
+    return "P3 - Routine";
+  }
+
+  if (upperValue.includes("N/A")) {
+    return "N/A";
   }
 
   return "Other";
@@ -140,29 +145,35 @@ export const getEligibilityBadgeClasses = (eligibilityValue: string) => {
 };
 
 export const getPriorityBadgeClasses = (priorityValue: string) => {
-  switch (priorityValue) {
-    case "P1":
-      return "bg-red-100 text-red-700";
-    case "P2":
-      return "bg-yellow-100 text-yellow-700";
-    case "P3":
-      return "bg-green-100 text-green-700";
-    default:
-      return "bg-gray-100 text-gray-700";
+  if (priorityValue?.includes('P1')) {
+    return "bg-red-100 text-red-700";
   }
+  if (priorityValue?.includes('P2')) {
+    return "bg-yellow-100 text-yellow-700";
+  }
+  if (priorityValue?.includes('P3')) {
+    return "bg-green-100 text-green-700";
+  }
+  if (priorityValue?.includes('N/A')) {
+    return "bg-slate-100 text-slate-700";
+  }
+  return "bg-gray-100 text-gray-700";
 };
 
 export const getPriorityDotClass = (priorityValue: string) => {
-  switch (priorityValue) {
-    case "P1":
-      return "bg-red-500";
-    case "P2":
-      return "bg-yellow-500";
-    case "P3":
-      return "bg-green-500";
-    default:
-      return "bg-gray-400";
+  if (priorityValue?.includes('P1')) {
+    return "bg-red-500";
   }
+  if (priorityValue?.includes('P2')) {
+    return "bg-yellow-500";
+  }
+  if (priorityValue?.includes('P3')) {
+    return "bg-green-500";
+  }
+  if (priorityValue?.includes('N/A')) {
+    return "bg-slate-400";
+  }
+  return "bg-gray-400";
 };
 
 export const getStatusColor = (statusValue: string) => {

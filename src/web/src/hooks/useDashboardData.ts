@@ -27,6 +27,7 @@ const useDashboardData = () => {
   const [microserviceLogs, setMicroserviceLogs] = useState<MicroserviceLog[]>([]);
   const [extractionLogs, setExtractionLogs] = useState<ExtractionLog[]>([]);
   const [gradingLogs, setGradingLogs] = useState<GradingLogBase[]>([]);
+  const [stateVersion, setStateVersion] = useState(0);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -74,8 +75,6 @@ const useDashboardData = () => {
       setExtractionLogs([]);
       const gradingData: GradingLogBase[] = await db.grading.fetchGradingLogs();
       
-      console.log("UI grading data length:", gradingData?.length);
-
       if (gradingData) {
         setGradingLogs(gradingData);
         setStats((previousStats) => ({ 
@@ -119,26 +118,61 @@ const useDashboardData = () => {
     }
   }, []);
 
+  const updateGradingLogInState = useCallback((logId: number, updatedOutput: string) => {
+    setGradingLogs(prev => {
+      const updated = prev.map(log => {
+        const currentLogId = typeof log.id === 'string' ? parseInt(log.id) : log.id;
+        if (currentLogId === logId) {
+          return { 
+            ...log, 
+            output: updatedOutput,
+            updated_at: new Date().toISOString()
+          };
+        }
+        return log;
+      });
+      setStateVersion(prev => prev + 1);
+      return updated;
+    });
+  }, []);
+  
+  const refreshGradingLog = useCallback(async (logId: number) => {
+    try {
+      const db = getDatabase();
+      const updatedLog = await db.grading.getGradingLogById(logId);
+      
+      setGradingLogs(prev => prev.map(log => {
+        const currentLogId = typeof log.id === 'string' ? parseInt(log.id) : log.id;
+        return currentLogId === logId ? updatedLog : log;
+      }));
+    } catch (error) {
+      console.error("Error refreshing grading log:", error);
+      await fetchData();
+    }
+  }, [fetchData]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
   const processedGradingLogs = useMemo<ProcessedGradingLog[]>(
-    () =>
-      gradingLogs.map((logEntry) => {
+    () => {
+      return gradingLogs.map((logEntry) => {
         const parsedResult = parseGradingResult(logEntry.output || "");
 
-        return {
-          log: logEntry,
+        const processedLog: ProcessedGradingLog = {
+          log: { ...logEntry },
           parsed: parsedResult,
           normalizedEligibility: normalizeEligibility(
             parsedResult?.eligibility_grade
           ),
           normalizedPriority: normalizePriority(parsedResult?.priority_grade),
         };
-      }),
-    [gradingLogs]
+        
+        return processedLog;
+      });
+    },
+    [gradingLogs, stateVersion]
   );
 
   const gradedReferrals = useMemo(
@@ -228,6 +262,9 @@ const useDashboardData = () => {
     gradingAnalytics,
     fetchData,
     fetchGradingLogsForTimeRange,
+    updateGradingLogInState,
+    refreshGradingLog,
+    stateVersion,
   };
 };
 
