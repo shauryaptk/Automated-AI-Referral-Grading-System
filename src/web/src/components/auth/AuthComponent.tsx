@@ -180,27 +180,29 @@ const AuthComponent = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="block w-full pl-12 pr-4 py-4 bg-white/10 border border-white/20 rounded-lg placeholder-white/50 text-white focus:outline-none focus:ring-2 focus:ring-white/30 focus:border-white/40 transition-all duration-200"
+                className="block w-full pl-12 pr-16 py-4 bg-white/10 border border-white/20 rounded-lg placeholder-white/50 text-white focus:outline-none focus:ring-2 focus:ring-white/30 focus:border-white/40 transition-all duration-200"
                 placeholder="Enter your email address"
+                style={{
+                  WebkitTextFillColor: 'white',
+                  WebkitBoxShadow: '0 0 0 1000px rgba(255, 255, 255, 0.1) inset',
+                  WebkitBackgroundClip: 'text',
+                } as React.CSSProperties}
               />
+              <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="text-white/70 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {loading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Send className="h-5 w-5" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
-
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex justify-center items-center space-x-3 py-4 px-6 bg-white text-[#122a4b] rounded-lg font-semibold hover:bg-white/95 focus:outline-none focus:ring-2 focus:ring-white/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-          >
-            {loading ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
-              <>
-                <Send className="h-5 w-5" />
-                <span>Send Login Link</span>
-              </>
-            )}
-          </button>
         </form>
 
         {/* Info Section */}
