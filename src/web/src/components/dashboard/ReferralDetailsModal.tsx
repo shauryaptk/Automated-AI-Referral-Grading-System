@@ -133,9 +133,10 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
       <div className="absolute inset-0 bg-gray-900/60" onClick={onClose} />
       <div
-        className="relative z-10 w-full max-w-7xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col"
-        style={{ height: "85vh", maxHeight: "85vh" }}
-      >
+        className="absolute inset-0 bg-gray-900/60"
+        onClick={onClose}
+      />
+      <div className="relative z-10 w-full bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{height: '85vh', maxHeight: '85vh'}}>
         {/* Header */}
         <div className="relative px-6 py-4 border-b border-gray-200 flex-shrink-0">
           <button
