@@ -7,7 +7,6 @@ import {
   Users,
   RefreshCw,
   BarChart,
-  Check,
   Wrench,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
@@ -20,7 +19,6 @@ import { FilterProvider } from "../contexts/FilterContext";
 import healthnzLogo from "../assets/healthnz_logo.png";
 import {
   AllReferralsFilters,
-  GradedReferralsFilters,
   ManualReferralsFilters,
 } from "../components/dashboard/ReferralFilters";
 import ReferralTable from "../components/dashboard/ReferralTable";
@@ -66,9 +64,6 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
       allFilters,
       filteredAllReferrals,
       handleResetAllFilters,
-      gradedFilters,
-      filteredGradedReferrals,
-      handleResetGradedFilters,
       manualFilters,
       filteredManualReferrals,
       handleResetManualFilters,
@@ -122,11 +117,6 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
       handleResetAllFilters();
       setSelectedReferral(null);
     }, [handleResetAllFilters]);
-
-    const handleResetGradedFiltersWithClear = useCallback(() => {
-      handleResetGradedFilters();
-      setSelectedReferral(null);
-    }, [handleResetGradedFilters]);
 
     const handleResetManualFiltersWithClear = useCallback(() => {
       handleResetManualFilters();
@@ -262,11 +252,6 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                 {[
                   { id: "all-referrals", name: "All Referrals", icon: Brain },
                   {
-                    id: "graded-referrals",
-                    name: "Graded Referrals",
-                    icon: Check,
-                  },
-                  {
                     id: "manual-referrals",
                     name: "Manual Referrals",
                     icon: Wrench,
@@ -349,41 +334,6 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                         <ReferralTable
                           entries={filteredAllReferrals}
                           emptyMessage="No referrals match the current filters."
-                          onSelectReferral={handleSelectReferral}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {activeTab === "graded-referrals" && (
-                    <div className="space-y-6">
-                      <div className="flex items-center justify-between">
-                        <h2 className="text-xl font-semibold text-gray-900">
-                          Graded Referrals
-                        </h2>
-                        <p className="text-xs text-gray-500 hidden sm:block">
-                          Referrals automatically resolved by the model.
-                        </p>
-                      </div>
-                      <div className="space-y-4">
-                        <GradedReferralsFilters
-                          searchTerm={gradedFilters.gradedSearchTerm}
-                          onSearchChange={gradedFilters.setGradedSearchTerm}
-                          priorityFilter={gradedFilters.gradedPriorityFilter}
-                          onPriorityChange={
-                            gradedFilters.setGradedPriorityFilter
-                          }
-                          decisionFilter={gradedFilters.gradedDecisionFilter}
-                          onDecisionChange={
-                            gradedFilters.setGradedDecisionFilter
-                          }
-                          sortOrder={gradedFilters.gradedSortOrder}
-                          onSortOrderChange={gradedFilters.setGradedSortOrder}
-                          onReset={handleResetGradedFiltersWithClear}
-                        />
-                        <ReferralTable
-                          entries={filteredGradedReferrals}
-                          emptyMessage="No graded referrals are available yet."
                           onSelectReferral={handleSelectReferral}
                         />
                       </div>
@@ -644,18 +594,12 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
 
 const DashboardPage: React.FC = () => {
   const dashboardData = useDashboardData();
-  const {
-    processedGradingLogs,
-    gradedReferrals,
-    manualReferrals,
-    stateVersion,
-  } = dashboardData;
+  const { processedGradingLogs, manualReferrals, stateVersion } = dashboardData;
 
   return (
     <FilterProvider
       key={`filter-provider-${stateVersion}`}
       processedGradingLogs={processedGradingLogs}
-      gradedReferrals={gradedReferrals}
       manualReferrals={manualReferrals}
     >
       <DashboardContent

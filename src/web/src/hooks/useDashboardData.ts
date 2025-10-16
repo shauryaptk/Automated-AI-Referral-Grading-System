@@ -175,13 +175,6 @@ const useDashboardData = () => {
     [gradingLogs, stateVersion]
   );
 
-  const gradedReferrals = useMemo(
-    () =>
-      processedGradingLogs.filter((referralEntry) =>
-        ["Accept", "Decline"].includes(referralEntry.normalizedEligibility)
-      ),
-    [processedGradingLogs]
-  );
 
   const manualReferrals = useMemo(
     () =>
@@ -261,7 +254,6 @@ const useDashboardData = () => {
     extractionLogs,
     gradingLogs,
     processedGradingLogs,
-    gradedReferrals,
     manualReferrals,
     gradingAnalytics,
     fetchData,
