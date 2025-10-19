@@ -6,7 +6,15 @@ import type {
   ProcessedGradingLog 
 } from '../types/dashboard.types';
 
+/**
+ * Service for managing referral changes with full audit trail support.
+ * Tracks all edits and reverts with user attribution and change history.
+ */
 export class ReferralChangeService {
+  /**
+   * Save a referral edit with change tracking.
+   * Compares current and new data to identify changes, updates the grading log, and records audit trail.
+   */
   static async saveReferralEdit(
     referralId: number,
     currentData: ProcessedGradingLog,
@@ -14,12 +22,14 @@ export class ReferralChangeService {
     userId: string,
     changeReason?: string
   ): Promise<void> {
+    // Track all field changes
     const changes: Array<{
       field_name: 'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description';
       old_value: string | null;
       new_value: string | null;
     }> = [];
 
+    // Check eligibility grade change
     const oldEligibility = currentData.parsed?.eligibility_grade || currentData.normalizedEligibility;
     if (oldEligibility !== newData.eligibility_grade) {
       changes.push({
@@ -28,6 +38,8 @@ export class ReferralChangeService {
         new_value: newData.eligibility_grade
       });
     }
+    
+    // Check priority grade change (normalize both values for comparison)
     const oldPriority = currentData.parsed?.priority_grade || currentData.normalizedPriority;
     
     const normalizedOldPriority = normalizePriority(oldPriority);
@@ -41,6 +53,7 @@ export class ReferralChangeService {
       });
     }
 
+    // Check reasoning change
     const oldReasoning = currentData.parsed?.reasoning || '';
     if (oldReasoning !== newData.reasoning) {
       changes.push({
@@ -49,6 +62,8 @@ export class ReferralChangeService {
         new_value: newData.reasoning
       });
     }
+    
+    // Check description change (optional field)
     if (newData.description !== undefined) {
       const oldDescription = currentData.parsed?.description || '';
       if (oldDescription !== newData.description) {
@@ -60,12 +75,14 @@ export class ReferralChangeService {
       }
     }
 
+    // No changes detected, nothing to save
     if (changes.length === 0) {
       return;
     }
 
     const db = getDatabase();
     
+    // Build updated result preserving other fields
     const updatedResult = {
       eligibility_grade: newData.eligibility_grade,
       priority_grade: normalizePriority(newData.priority_grade),
@@ -76,10 +93,12 @@ export class ReferralChangeService {
       ...(currentData.parsed?.missing_information && { missing_information: currentData.parsed.missing_information })
     };
 
+    // Update grading log in database
     await db.grading.updateGradingLog(referralId, {
       output: JSON.stringify(updatedResult)
     });
 
+    // Record all changes in audit trail
     const changeRecords = changes.map(change => ({
       referral_id: referralId,
       changed_by: userId,
@@ -93,11 +112,18 @@ export class ReferralChangeService {
     await db.referralChanges.insertChanges(changeRecords);
   }
 
+  /**
+   * Get complete change history for a referral ordered by creation date (newest first).
+   */
   static async getReferralChangeHistory(referralId: number): Promise<ReferralChangeHistory[]> {
     const db = getDatabase();
     return await db.referralChanges.getReferralChangeHistory(referralId);
   }
 
+  /**
+   * Revert referral to a specific historical change point.
+   * Restores field values to their state at the target change.
+   */
   static async revertReferralChange(
     referralId: number,
     targetChangeId: string,
@@ -106,6 +132,7 @@ export class ReferralChangeService {
   ): Promise<void> {
     const history = await this.getReferralChangeHistory(referralId);
     
+    // Find the target change in history
     const targetChangeIndex = history.findIndex(change => change.id === targetChangeId);
     if (targetChangeIndex === -1) {
       throw new Error('Target change not found');
@@ -116,6 +143,7 @@ export class ReferralChangeService {
 
     const currentParsed = JSON.parse(currentGrading.output || '{}');
 
+    // Track fields that need reverting
     const revertChanges: Array<{
       field_name: 'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description';
       old_value: string | null;
@@ -124,10 +152,12 @@ export class ReferralChangeService {
 
     const fieldsToRevert: Array<'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description'> = ['eligibility_grade', 'priority_grade', 'reasoning', 'description'];
     
+    // For each field, find the value at the target change point
     for (const fieldName of fieldsToRevert) {
       const currentValue = currentParsed[fieldName];
       let revertValue: string | null = null;
       
+      // Check if target change modified this field
       const targetFieldChange = history
         .slice(targetChangeIndex)
         .find(change => change.field_name === fieldName && change.id === targetChangeId);
@@ -135,6 +165,7 @@ export class ReferralChangeService {
       if (targetFieldChange) {
         revertValue = targetFieldChange.new_value;
       } else {
+        // Find the last change for this field before the target
         const changesBeforeTarget = history.slice(targetChangeIndex + 1);
         const lastChangeForField = changesBeforeTarget.find(change => change.field_name === fieldName);
         
@@ -143,6 +174,7 @@ export class ReferralChangeService {
         }
       }
       
+      // Only revert if value actually changed
       if (revertValue !== null && currentValue !== revertValue) {
         revertChanges.push({
           field_name: fieldName,
@@ -152,10 +184,12 @@ export class ReferralChangeService {
       }
     }
 
+    // No changes needed
     if (revertChanges.length === 0) {
       return;
     }
 
+    // Build updated result with reverted values
     const updatedResult = { ...currentParsed };
     revertChanges.forEach(change => {
       if (change.new_value === null) {
@@ -165,10 +199,12 @@ export class ReferralChangeService {
       }
     });
 
+    // Update grading log
     await db.grading.updateGradingLog(referralId, {
       output: JSON.stringify(updatedResult)
     });
 
+    // Record revert in audit trail
     const revertRecords = revertChanges.map(change => ({
       referral_id: referralId,
       changed_by: userId,
@@ -182,6 +218,10 @@ export class ReferralChangeService {
     await db.referralChanges.insertChanges(revertRecords);
   }
 
+  /**
+   * Revert referral back to original AI-generated values.
+   * Finds the original values from the first edit changes in history.
+   */
   static async revertToOriginal(
     referralId: number,
     userId: string,
@@ -191,7 +231,7 @@ export class ReferralChangeService {
     const currentGrading = await db.grading.getGradingLogById(referralId);
     const currentParsed = JSON.parse(currentGrading.output || '{}');
 
-    // Always fetch original values from change history to get true original AI values
+    // Fetch change history to determine original AI values
     const allChanges = await db.referralChanges.getReferralChangeHistory(referralId);
     let originalValues: {
       eligibility_grade?: string;
@@ -217,6 +257,7 @@ export class ReferralChangeService {
         ['eligibility_grade', 'priority_grade', 'reasoning', 'description'];
       
       for (const fieldName of fieldsToRevert) {
+        // Find the first edit for each field to get original AI value
         const firstEditChange = oldestEditChanges.find(change => change.field_name === fieldName);
         if (firstEditChange && firstEditChange.old_value !== null) {
           // Use the old_value from the first EDIT change - this is the original AI value
@@ -228,6 +269,7 @@ export class ReferralChangeService {
       }
     }
 
+    // Build list of changes needed to restore original values
     const revertChanges: Array<{
       field_name: 'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description';
       old_value: string | null;
@@ -240,6 +282,7 @@ export class ReferralChangeService {
       const currentValue = currentParsed[fieldName];
       const originalValue = originalValues?.[fieldName as keyof typeof originalValues] || null;
       
+      // Only revert if value differs from original
       if (currentValue !== originalValue) {
         revertChanges.push({
           field_name: fieldName,
@@ -249,10 +292,12 @@ export class ReferralChangeService {
       }
     }
 
+    // No changes needed
     if (revertChanges.length === 0) {
       return;
     }
 
+    // Apply original values
     const updatedResult = { ...currentParsed };
     revertChanges.forEach(change => {
       if (change.new_value === null) {
@@ -262,10 +307,12 @@ export class ReferralChangeService {
       }
     });
 
+    // Update grading log
     await db.grading.updateGradingLog(referralId, {
       output: JSON.stringify(updatedResult)
     });
 
+    // Record revert in audit trail
     const revertRecords = revertChanges.map(change => ({
       referral_id: referralId,
       changed_by: userId,
@@ -279,6 +326,10 @@ export class ReferralChangeService {
     await db.referralChanges.insertChanges(revertRecords);
   }
 
+  /**
+   * Get summary statistics for referral changes within optional date range.
+   * Returns total changes, breakdown by field, and breakdown by user.
+   */
   static async getChangesSummary(
     referralId: number,
     fromDate?: string,
@@ -291,6 +342,7 @@ export class ReferralChangeService {
     const db = getDatabase();
     const allChanges = await db.referralChanges.getReferralChangeHistory(referralId);
     
+    // Filter changes by date range if provided
     let filteredChanges = allChanges;
     if (fromDate || toDate) {
       filteredChanges = allChanges.filter(change => {
@@ -304,6 +356,7 @@ export class ReferralChangeService {
       });
     }
 
+    // Aggregate changes by field and by user
     const changesByField: Record<string, number> = {};
     const changesByUser: Record<string, number> = {};
 

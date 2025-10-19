@@ -40,12 +40,18 @@ interface DashboardContentProps {
   dashboardData: ReturnType<typeof useDashboardData>;
 }
 
+/**
+ * Main dashboard content component with tab navigation and referral management.
+ * Memoized to prevent unnecessary re-renders when parent state changes.
+ */
 const DashboardContent: React.FC<DashboardContentProps> = memo(
   ({ dashboardData }) => {
     const { user, signOut } = useAuth();
     const [activeTab, setActiveTab] = useState("all-referrals");
+    // Selected referral for viewing details
     const [selectedReferral, setSelectedReferral] =
       useState<ProcessedGradingLog | null>(null);
+    // Referral being edited in simplified modal (for manual reviews)
     const [editingReferral, setEditingReferral] =
       useState<ProcessedGradingLog | null>(null);
 
@@ -60,6 +66,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
       stateVersion,
     } = dashboardData;
 
+    // Get filter state and handlers from context
     const {
       allFilters,
       filteredAllReferrals,
@@ -69,6 +76,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
       handleResetManualFilters,
     } = useFilters();
 
+    // Open referral details modal
     const handleSelectReferral = useCallback(
       (referral: ProcessedGradingLog) => {
         setSelectedReferral(referral);
@@ -76,10 +84,12 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
       []
     );
 
+    // Open edit modal for manual review
     const handleEditReferral = useCallback((referral: ProcessedGradingLog) => {
       setEditingReferral(referral);
     }, []);
 
+    // Save edits from simple edit modal
     const handleSaveEdit = useCallback(
       async (eligibility: string, priority: string, reasoning: string) => {
         if (!editingReferral) {
@@ -88,6 +98,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
 
         try {
           const db = getDatabase();
+          // Reconstruct grading result with updated values
           const updatedResult = {
             eligibility_grade: eligibility,
             priority_grade: priority,
@@ -97,10 +108,12 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
 
           const updatedOutput = JSON.stringify(updatedResult);
 
+          // Update in database
           await db.grading.updateGradingLog(parseInt(editingReferral.log.id), {
             output: updatedOutput,
           });
 
+          // Update local state optimistically
           updateGradingLogInState(
             parseInt(editingReferral.log.id),
             updatedOutput
@@ -113,16 +126,19 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
       [editingReferral, updateGradingLogInState]
     );
 
+    // Reset all referrals filters and clear selection
     const handleResetAllFiltersWithClear = useCallback(() => {
       handleResetAllFilters();
       setSelectedReferral(null);
     }, [handleResetAllFilters]);
 
+    // Reset manual referrals filters and clear selection
     const handleResetManualFiltersWithClear = useCallback(() => {
       handleResetManualFilters();
       setSelectedReferral(null);
     }, [handleResetManualFilters]);
 
+    // Handle referral update from details modal (after save or revert)
     const handleReferralUpdate = useCallback(
       async (updatedReferral: ProcessedGradingLog) => {
         updateGradingLogInState(
@@ -134,6 +150,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
       [updateGradingLogInState]
     );
 
+    // Sync selected referral with latest data when processedGradingLogs updates
     useEffect(() => {
       if (selectedReferral && processedGradingLogs.length > 0) {
         const updatedReferral = processedGradingLogs.find(
@@ -141,6 +158,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
         );
 
         if (updatedReferral) {
+          // Check if any data fields changed
           const hasDataChanges =
             updatedReferral.parsed?.eligibility_grade !==
               selectedReferral.parsed?.eligibility_grade ||
@@ -157,6 +175,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
 
           const hasObjectReferenceChange = updatedReferral !== selectedReferral;
 
+          // Update selected referral if data changed
           if (hasDataChanges || hasObjectReferenceChange) {
             setSelectedReferral(updatedReferral);
           }
@@ -164,10 +183,12 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
       }
     }, [processedGradingLogs, selectedReferral?.log.id]);
 
+    // Render loading skeleton based on active tab
     const renderLoadingState = () => {
       if (activeTab === "overview") {
         return (
           <div className="space-y-4">
+            {/* Overview skeleton: activity log items */}
             {Array.from({ length: 5 }).map((_, skeletonIndex) => (
               <div
                 key={`overview-skeleton-${skeletonIndex}`}
@@ -187,6 +208,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
         );
       }
 
+      // Default skeleton: filter dropdowns
       return (
         <div className="space-y-4">
           <div className="rounded-lg border border-gray-200 bg-white p-4">
@@ -208,6 +230,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-white text-slate-900">
+        {/* Header with logo, refresh button, user info, and sign out */}
         <header className="bg-[#122a4b] border-b border-[#122a4b]/20 shadow-sm">
           <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center py-4">
@@ -219,6 +242,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                 />
               </div>
               <div className="flex items-center space-x-4">
+                {/* Refresh button with loading spinner */}
                 <button
                   onClick={fetchData}
                   className="flex items-center space-x-2 rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-white/15 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white/30"
@@ -229,10 +253,12 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                   />
                   <span>Refresh</span>
                 </button>
+                {/* User email display */}
                 <div className="flex items-center space-x-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-sm text-white shadow-sm">
                   <Users className="w-4 h-4" />
                   <span className="font-medium">{user?.email}</span>
                 </div>
+                {/* Sign out button */}
                 <button
                   onClick={signOut}
                   className="flex items-center space-x-2 rounded-xl bg-white text-[#122a4b] px-3 py-2 text-sm font-medium shadow-sm transition-all hover:bg-white/95 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white/30"
@@ -247,6 +273,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
 
         <main className="mx-auto max-w-375 px-4 sm:px-6 lg:px-8 py-10 space-y-8">
           <div className={`${PANEL_CONTAINER_CLASS} overflow-hidden p-0`}>
+            {/* Tab navigation */}
             <div className="border-b border-slate-200 bg-slate-50/70">
               <nav className="-mb-px flex flex-wrap">
                 {[
@@ -299,11 +326,13 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
               </nav>
             </div>
 
+            {/* Tab content */}
             <div className="p-6">
               {loading ? (
                 renderLoadingState()
               ) : (
                 <>
+                  {/* All Referrals Tab */}
                   {activeTab === "all-referrals" && (
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
@@ -316,6 +345,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                         </p>
                       </div>
                       <div className="space-y-4">
+                        {/* Filters with search, priority, eligibility, and sort */}
                         <AllReferralsFilters
                           searchTerm={allFilters.gradingSearchTerm}
                           onSearchChange={allFilters.setGradingSearchTerm}
@@ -331,6 +361,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                           onSortOrderChange={allFilters.setGradingSortOrder}
                           onReset={handleResetAllFiltersWithClear}
                         />
+                        {/* Table showing all referrals */}
                         <ReferralTable
                           entries={filteredAllReferrals}
                           emptyMessage="No referrals match the current filters."
@@ -340,6 +371,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                     </div>
                   )}
 
+                  {/* Manual Referrals Tab */}
                   {activeTab === "manual-referrals" && (
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
@@ -351,6 +383,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                         </p>
                       </div>
                       <div className="space-y-4">
+                        {/* Filters without eligibility (all are Manual Review) */}
                         <ManualReferralsFilters
                           searchTerm={manualFilters.manualSearchTerm}
                           onSearchChange={manualFilters.setManualSearchTerm}
@@ -362,6 +395,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                           onSortOrderChange={manualFilters.setManualSortOrder}
                           onReset={handleResetManualFiltersWithClear}
                         />
+                        {/* Table with edit button for Manual Review items */}
                         <ReferralTable
                           entries={filteredManualReferrals}
                           emptyMessage="There are currently no referrals requiring manual review."
@@ -373,6 +407,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                     </div>
                   )}
 
+                  {/* Performance Metrics Tab */}
                   {activeTab === "performance-metrics" && (
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
@@ -383,6 +418,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                           Monitor performance of automation over time.
                         </p>
                       </div>
+                      {/* Show empty state if no data */}
                       {gradingAnalytics.total === 0 && (
                         <EmptyState
                           icon={<BarChart className="w-5 h-5" />}
@@ -391,15 +427,16 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                         />
                       )}
 
-                      {/* Main layout */}
+                      {/* Main metrics layout: Key metrics + Priority distribution */}
                       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        {/* Stats stacked vertically in single panel */}
+                        {/* Key metrics panel */}
                         <div className="lg:col-span-1">
                           <div className={PANEL_LAYOUT_CLASS}>
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">
                               Key Metrics
                             </h3>
                             <div className="space-y-3">
+                              {/* Total referrals processed */}
                               <div>
                                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                                   Total referrals processed
@@ -409,6 +446,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                                 </p>
                               </div>
 
+                              {/* P1 urgent referrals percentage */}
                               <div>
                                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                                   P1 - Urgent Referrals
@@ -425,6 +463,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                                 </p>
                               </div>
 
+                              {/* Manual review rate */}
                               <div>
                                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                                   Manual Grading
@@ -440,7 +479,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                           </div>
                         </div>
 
-                        {/* Priority Distribution with Lines */}
+                        {/* Priority distribution panel with progress bars */}
                         <div className="lg:col-span-2">
                           <div className={PANEL_LAYOUT_CLASS}>
                             <h3 className="text-lg font-semibold text-gray-900 mb-4">
@@ -480,6 +519,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                                       <span>{item.label}</span>
                                       <span>{percentage}%</span>
                                     </div>
+                                    {/* Progress bar */}
                                     <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
                                       <div
                                         className={`h-full ${item.classes}`}
@@ -498,7 +538,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                           </div>
                         </div>
                       </div>
-                      {/* Performance Over Time Chart */}
+                      {/* Performance charts */}
                       <PerformanceChart
                         processedGradingLogs={processedGradingLogs}
                         fetchGradingLogsForTimeRange={
@@ -520,6 +560,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                     </div>
                   )}
 
+                  {/* Overview Tab (hidden) - shows recent microservice activity */}
                   {activeTab === "overview" && (
                     <div className="space-y-6">
                       <h2 className="text-xl font-semibold text-gray-900">
@@ -533,6 +574,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                         />
                       ) : (
                         <div className="space-y-4">
+                          {/* Show latest 10 microservice log entries */}
                           {microserviceLogs.slice(0, 10).map((activityLog) => (
                             <div
                               key={activityLog.id}
@@ -543,6 +585,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                                 <span className="font-medium">
                                   {activityLog.microservice}
                                 </span>
+                                {/* Status badge with color coding */}
                                 <span
                                   className={`rounded-full px-2 py-1 text-xs ${getStatusColor(
                                     activityLog.status
@@ -551,6 +594,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
                                   {activityLog.status}
                                 </span>
                               </div>
+                              {/* Request ID and timestamp */}
                               <div className="text-sm text-slate-500">
                                 Request: {activityLog.request_id} •{" "}
                                 {activityLog.created_at
@@ -572,6 +616,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
           </div>
         </main>
 
+        {/* Referral details modal - uses key to force re-render on state changes */}
         <ReferralDetailsModal
           key={
             selectedReferral?.log.id
@@ -582,6 +627,7 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
           onClose={() => setSelectedReferral(null)}
           onReferralUpdate={handleReferralUpdate}
         />
+        {/* Simple edit modal for manual reviews */}
         <ReferralEditModal
           referral={editingReferral}
           onClose={() => setEditingReferral(null)}
@@ -592,16 +638,22 @@ const DashboardContent: React.FC<DashboardContentProps> = memo(
   }
 );
 
+/**
+ * Dashboard page wrapper that provides filter context to DashboardContent.
+ * Uses state version to force re-mount when data changes.
+ */
 const DashboardPage: React.FC = () => {
   const dashboardData = useDashboardData();
   const { processedGradingLogs, manualReferrals, stateVersion } = dashboardData;
 
   return (
+    // FilterProvider wraps dashboard with filter state management
     <FilterProvider
       key={`filter-provider-${stateVersion}`}
       processedGradingLogs={processedGradingLogs}
       manualReferrals={manualReferrals}
     >
+      {/* Force re-render when state version changes */}
       <DashboardContent
         key={`dashboard-content-${stateVersion}`}
         dashboardData={dashboardData}
