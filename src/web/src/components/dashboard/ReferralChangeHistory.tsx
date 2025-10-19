@@ -20,7 +20,7 @@ import { ConfirmationModal, TextInputModal } from '../ui';
 
 interface ReferralChangeHistoryProps {
   referralId: number;
-  onRevert?: (changeId: string) => void;
+  onRevert?: (changeId: string, isOriginal: boolean) => Promise<void>; // Make it async
   className?: string;
 }
 
@@ -115,7 +115,10 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
 
       await loadHistory();
       
-      onRevert?.(showReasonModal.changeId);
+      // Wait for parent to refresh before considering the operation complete
+      if (onRevert) {
+        await onRevert(showReasonModal.changeId, showReasonModal.isOriginal);
+      }
       
     } catch (err) {
       console.error('Failed to revert changes:', err);
