@@ -4,18 +4,27 @@ import { getDatabase } from '../../database'
 import { authorizationService } from '../../services/authorizationService'
 import healthnzLogo from '../../assets/healthnz_logo.png'
 
+/**
+ * Authentication component that handles magic link login for clinicians and admins.
+ * Validates user authorization before sending OTP email.
+ */
 const AuthComponent = () => {
+  // Form state management
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [emailSent, setEmailSent] = useState(false)
 
+  /**
+   * Handle magic link authentication submission
+   */
   const handleMagicLinkAuth = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
 
     try {
+      // Validate user is authorized (clinician or admin) before sending OTP
       const authResult = await authorizationService.validateOtpSigninAttempt(email);
       
       if (!authResult.isAuthorized) {
@@ -23,8 +32,10 @@ const AuthComponent = () => {
         return;
       }
 
+      // Get Supabase database instance
       const db = getDatabase();
       
+      // Send magic link via email with redirect to dashboard
       await db.auth.signInWithOtp({
         email,
         options: {
@@ -32,6 +43,7 @@ const AuthComponent = () => {
         },
       })
       
+      // Show success screen
       setEmailSent(true)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'An unexpected error occurred')
@@ -40,6 +52,9 @@ const AuthComponent = () => {
     }
   }
 
+  /**
+   * Resend magic link to the same email address
+   */
   const handleResendLink = async () => {
     if (!email) {
       setError('Please enter your email address')
@@ -50,6 +65,7 @@ const AuthComponent = () => {
     setError(null)
 
     try {
+      // Revalidate authorization before resending
       const authResult = await authorizationService.validateOtpSigninAttempt(email);
       
       if (!authResult.isAuthorized) {
@@ -59,6 +75,7 @@ const AuthComponent = () => {
 
       const db = getDatabase();
       
+      // Resend OTP magic link
       await db.auth.signInWithOtp({
         email,
         options: {
@@ -73,6 +90,7 @@ const AuthComponent = () => {
     }
   }
 
+  // Show success screen after email is sent
   if (emailSent) {
     return (
       <div className="min-h-screen bg-[#122a4b] flex flex-col justify-center py-12 px-6">
@@ -88,7 +106,7 @@ const AuthComponent = () => {
             </div>
           </div>
 
-          {/* Success Content */}
+          {/* Success Content - Confirm email sent and provide instructions */}
           <div className="text-center mb-8">
             <p className="text-white/90 text-lg mb-2">
               Link sent to
@@ -111,6 +129,7 @@ const AuthComponent = () => {
 
           {/* Actions */}
           <div className="space-y-3">
+            {/* Resend magic link button */}
             <button
               onClick={handleResendLink}
               disabled={loading}
@@ -126,6 +145,7 @@ const AuthComponent = () => {
               )}
             </button>
 
+            {/* Reset form to try different email */}
             <button
               onClick={() => {
                 setEmailSent(false);
@@ -142,6 +162,7 @@ const AuthComponent = () => {
     );
   }
 
+  // Main login form screen
   return (
     <div className="min-h-screen bg-[#122a4b] flex flex-col justify-center py-12 px-6">
       <div className="w-full max-w-md mx-auto">
@@ -158,12 +179,14 @@ const AuthComponent = () => {
 
         {/* Login Form */}
         <form onSubmit={handleMagicLinkAuth} className="space-y-6">
-          {/* Email Field */}
+          {/* Email Field with inline submit button */}
           <div>
             <div className="relative">
+              {/* Email icon */}
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <Mail className="h-5 w-5 text-white/50" />
               </div>
+              {/* Email input with custom styling for autofill */}
               <input
                 id="email"
                 name="email"
@@ -180,6 +203,7 @@ const AuthComponent = () => {
                   WebkitBackgroundClip: 'text',
                 } as React.CSSProperties}
               />
+              {/* Inline submit button */}
               <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
                 <button
                   type="submit"
@@ -205,7 +229,7 @@ const AuthComponent = () => {
           </div>
         </form>
 
-        {/* Info Section */}
+        {/* Info Section - Authorization requirement notice */}
         <div className="mt-8 p-4 bg-white/5 border border-white/10 rounded-lg">
           <p className="text-white/70 text-center text-sm">
             Please ensure your email is registered as a clinician or admin email
