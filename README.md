@@ -1,5 +1,5 @@
 <div align="center">
-  <h1 align="center">~📜 Referral Automation 📜~</h1>
+  <h1 align="center">Referral Automation</h1>
   <p align="center">
     Automated referral grading, reporting, and monitoring using Python microservices
   </p>

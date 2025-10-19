@@ -2,7 +2,7 @@
 
 This folder contains sample referral documents used for testing and development purposes.
 
-## ⚠️ Important Notice
+## Important Notice
 
 **All referrals in this folder are DUMMY DATA and NOT real patient referrals.** These documents are synthetic examples created for testing the referral grading system and do not contain any actual patient information.
 
