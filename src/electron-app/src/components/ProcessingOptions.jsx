@@ -3,6 +3,10 @@ import { RULESET_OPTIONS } from '../utils/constants.js';
 import './ProcessingOptions.css';
 import './shared.css';
 
+/**
+ * Processing configuration panel for selecting mode and ruleset.
+ * Allows user to choose between full processing or extract-only mode.
+ */
 const ProcessingOptions = ({
   showOptionsPanel,
   extractOnly,
@@ -13,6 +17,7 @@ const ProcessingOptions = ({
   selectedDemoFile,
   processSelectedFile
 }) => {
+  // Hide panel until file is selected
   if (!showOptionsPanel) return null;
 
   return (
@@ -23,7 +28,7 @@ const ProcessingOptions = ({
       </div>
 
       <div className="options-content">
-        {/* Selected File Display */}
+        {/* Display selected file name and type */}
         <div className="selected-file-display">
           <div className="file-details">
             <h4>{selectedFile ? selectedFile.split('/').pop() : selectedDemoFile}</h4>
@@ -33,8 +38,9 @@ const ProcessingOptions = ({
           </div>
         </div>
 
-        {/* Processing Options Grid */}
+        {/* Processing options: mode toggle and ruleset selector */}
         <div className="options-grid">
+          {/* Processing mode toggle (Full/Extract-only) */}
           <div className="option-card">
             <div className="option-header">
               <label className="option-title">Processing Mode</label>
@@ -49,6 +55,7 @@ const ProcessingOptions = ({
                     Extract Only
                   </span>
                 </div>
+                {/* Toggle switch for processing mode */}
                 <div className="toggle-switch" onClick={() => setExtractOnly(!extractOnly)}>
                   <div className={`toggle-slider ${extractOnly ? 'right' : 'left'}`}></div>
                 </div>
@@ -62,6 +69,7 @@ const ProcessingOptions = ({
             </div>
           </div>
 
+          {/* Ruleset selection dropdown */}
           <div className="option-card">
             <div className="option-header">
               <label className="option-title" htmlFor="ruleset-select">Ruleset</label>
@@ -73,6 +81,7 @@ const ProcessingOptions = ({
                 onChange={(e) => setSelectedRuleset(e.target.value)}
                 className="modern-select"
               >
+                {/* Render all available ruleset options */}
                 {RULESET_OPTIONS.map(option => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -86,7 +95,7 @@ const ProcessingOptions = ({
           </div>
         </div>
 
-        {/* Action Button */}
+        {/* Process button to start PDF processing */}
         <div className="action-section">
           <button className="btn btn-process" onClick={processSelectedFile}>
             <span className="btn-text">
