@@ -9,15 +9,21 @@ interface ReferralEditModalProps {
   onSave: (eligibility: string, priority: string, reasoning: string) => Promise<void>;
 }
 
+/**
+ * Modal for manual review and editing of referral decisions.
+ * Provides side-by-side PDF viewing with eligibility/priority editing form.
+ */
 const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
   referral,
   onClose,
   onSave,
 }) => {
+  // Form state for eligibility decision, priority level, and clinician reasoning
   const [eligibility, setEligibility] = useState("");
   const [priority, setPriority] = useState("");
   const [reasoning, setReasoning] = useState("");
 
+  // Initialize form with referral data, converting Manual Review to Accept and Other to P3
   useEffect(() => {
     if (referral) {
       setEligibility(referral.normalizedEligibility === "Manual Review" ? "Accept" : referral.normalizedEligibility);
@@ -26,6 +32,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
     }
   }, [referral]);
 
+  // Set up keyboard shortcut to close modal on Escape key
   useEffect(() => {
     if (!referral) {
       return;
@@ -43,6 +50,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
     };
   }, [referral, onClose]);
 
+  // Save decision if all required fields are filled
   const handleSave = async () => {
     if (!eligibility || !priority || !reasoning.trim()) {
       return;
@@ -52,17 +60,21 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
     onClose();
   };
 
+  // Don't render if no referral data
   if (!referral) {
     return null;
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+      {/* Backdrop overlay */}
       <div
         className="absolute inset-0 bg-gray-900/60"
         onClick={onClose}
       />
+      {/* Modal container with 85% viewport height */}
       <div className="relative z-10 w-full bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col" style={{height: '85vh', maxHeight: '85vh'}}>
+        {/* Header section with blue background */}
         <div className="relative px-6 py-4 border-b border-gray-200 bg-blue-50 flex-shrink-0">
           <button
             type="button"
@@ -72,6 +84,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
             <span className="sr-only">Close editor</span>
             <X className="w-5 h-5" />
           </button>
+          {/* Header content with referral ID */}
           <div className="text-center">
             <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
               Referral {referral?.log.request_id || "—"}
@@ -85,17 +98,18 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
           </div>
         </div>
 
-        {/* Content */}
+        {/* Main content area with two-column layout */}
         <div className="flex-1 overflow-hidden" style={{height: 'calc(85vh - 180px)'}}>
           <div className="h-full grid grid-cols-2 divide-x divide-gray-200">
-            {/* Edit Form Panel */}
+            {/* Left panel: Edit form */}
             <div className="px-6 py-6 space-y-6 overflow-y-scroll" style={{height: 'calc(85vh - 180px)'}}>
-          {/* Eligibility Selection */}
+          {/* Eligibility Selection - Accept/Decline buttons */}
           <div>
             <label htmlFor="edit-eligibility" className="block text-sm font-semibold text-gray-900 mb-2">
               Eligibility Decision *
             </label>
             <div className="grid grid-cols-2 gap-3">
+              {/* Accept button - resets priority from N/A if selected */}
               <button
                 type="button"
                 onClick={() => {
@@ -113,6 +127,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
                 <CheckCircle className="w-5 h-5" />
                 Accept
               </button>
+              {/* Decline button - automatically sets priority to N/A */}
               <button
                 type="button"
                 onClick={() => {
@@ -131,7 +146,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
             </div>
           </div>
 
-          {/* Priority Selection */}
+          {/* Priority Selection - Disabled when Decline is selected */}
           <div>
             <label htmlFor="edit-priority" className="block text-sm font-semibold text-gray-900 mb-2">
               Priority Level *
@@ -148,6 +163,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
               <option value="P3">P3 - Routine</option>
               <option value="N/A">N/A</option>
             </select>
+            {/* Show helper text when priority is auto-set to N/A */}
             {eligibility === "Decline" && (
               <p className="mt-2 text-xs text-gray-500">
                 Priority is automatically set to N/A for declined referrals
@@ -155,7 +171,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
             )}
           </div>
 
-          {/* Reasoning Textarea */}
+          {/* Reasoning Textarea - Required field */}
           <div>
             <label htmlFor="edit-reasoning" className="block text-sm font-semibold text-gray-900 mb-2">
               Clinician Reasoning *
@@ -173,7 +189,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
             </p>
           </div>
 
-          {/* Original AI Reasoning Reference */}
+          {/* Original AI Reasoning - Show for reference */}
           {referral?.parsed?.reasoning && (
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
               <div className="flex items-center gap-2 mb-2">
@@ -189,7 +205,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
           )}
             </div>
             
-            {/* PDF Viewer Panel */}
+            {/* Right panel: Persistent PDF viewer */}
             <div className="h-full">
               <PDFViewer
                 requestId={referral?.log.request_id || ''}
@@ -199,7 +215,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons */}
+        {/* Action Buttons - Cancel and Save */}
         <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3 flex-shrink-0">
           <button
             type="button"
@@ -208,6 +224,7 @@ const ReferralEditModal: React.FC<ReferralEditModalProps> = ({
           >
             Cancel
           </button>
+          {/* Save button - disabled if any required field is empty */}
           <button
             type="button"
             onClick={handleSave}

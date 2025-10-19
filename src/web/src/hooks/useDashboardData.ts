@@ -14,6 +14,10 @@ import {
   normalizePriority,
 } from '../utils/dashboard.utils';
 
+/**
+ * Main dashboard data hook that manages all dashboard state and data fetching.
+ * Provides processed grading logs, statistics, and CRUD operations.
+ */
 const useDashboardData = () => {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<DashboardStats>({
@@ -27,13 +31,16 @@ const useDashboardData = () => {
   const [microserviceLogs, setMicroserviceLogs] = useState<MicroserviceLog[]>([]);
   const [extractionLogs, setExtractionLogs] = useState<ExtractionLog[]>([]);
   const [gradingLogs, setGradingLogs] = useState<GradingLogBase[]>([]);
+  // Version counter to force re-computation of memoized values after updates
   const [stateVersion, setStateVersion] = useState(0);
 
+  // Fetch all dashboard data from database
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const db = getDatabase();
 
+      // Fetch requests data and count in parallel
       const [totalRequestsCount, requestsData] = await Promise.all([
         db.requests.getTotalRequestsCount(),
         db.requests.fetchRequests()
@@ -42,22 +49,27 @@ const useDashboardData = () => {
       setRequests(requestsData);
       setStats((previousStats) => ({ ...previousStats, totalRequests: totalRequestsCount || 0 }));
 
+      // Fetch microservice logs and calculate request status counts
       const microserviceData = await db.microservices.fetchMicroserviceData();
 
       if (microserviceData) {
         setMicroserviceLogs(microserviceData);
+        
+        // Count unique request IDs with ENTERING status
         const uniqueActiveRequests = new Set(
           (microserviceData || [])
             .filter((logEntry) => logEntry.status === "[ENTERING]")
             .map((logEntry) => logEntry.request_id)
         ).size;
 
+        // Count unique request IDs with FAILED status
         const uniqueFailedRequests = new Set(
           (microserviceData || [])
             .filter((logEntry) => logEntry.status === "[FAILED]")
             .map((logEntry) => logEntry.request_id)
         ).size;
 
+        // Count unique request IDs with LEAVING status
         const uniqueCompletedRequests = new Set(
           (microserviceData || [])
             .filter((logEntry) => logEntry.status === "[LEAVING]")
@@ -72,7 +84,10 @@ const useDashboardData = () => {
         }));
       }
 
+      // Extraction logs currently unused
       setExtractionLogs([]);
+      
+      // Fetch grading logs and update stats
       const gradingData: GradingLogBase[] = await db.grading.fetchGradingLogs();
 
       if (gradingData) {
@@ -89,17 +104,20 @@ const useDashboardData = () => {
     }
   }, []);
 
+  // Fetch grading logs within a specific date range for charts
   const fetchGradingLogsForTimeRange = useCallback(async (startDate: Date, endDate: Date): Promise<ProcessedGradingLog[]> => {
     try {
       const db = getDatabase();
       const allGradingData: GradingLogBase[] = await db.grading.fetchGradingLogs();
 
+      // Filter logs by date range
       const filteredData = allGradingData.filter((logEntry) => {
         if (!logEntry.created_at) return false;
         const logDate = new Date(logEntry.created_at);
         return logDate >= startDate && logDate <= endDate;
       });
 
+      // Parse and normalize each log entry
       return filteredData.map((logEntry) => {
         const parsedResult = parseGradingResult(logEntry.output || "");
 
@@ -118,9 +136,11 @@ const useDashboardData = () => {
     }
   }, []);
 
+  // Update grading log in local state without refetching (optimistic update)
   const updateGradingLogInState = useCallback((logId: number, updatedOutput: string) => {
     setGradingLogs(prev => {
       const updated = prev.map(log => {
+        // Handle both string and number IDs
         const currentLogId = typeof log.id === 'string' ? parseInt(log.id) : log.id;
         if (currentLogId === logId) {
           return {
@@ -131,30 +151,36 @@ const useDashboardData = () => {
         }
         return log;
       });
+      // Increment version to trigger re-computation of memoized values
       setStateVersion(prev => prev + 1);
       return updated;
     });
   }, []);
 
+  // Refresh single grading log from database (after revert or external changes)
   const refreshGradingLog = useCallback(async (logId: number) => {
     try {
       const db = getDatabase();
       const updatedLog = await db.grading.getGradingLogById(logId);
 
+      // Update only the specific log in state
       setGradingLogs(prev => prev.map(log => {
         const currentLogId = typeof log.id === 'string' ? parseInt(log.id) : log.id;
         return currentLogId === logId ? updatedLog : log;
       }));
     } catch (error) {
       console.error("Error refreshing grading log:", error);
+      // Fall back to full data refresh on error
       await fetchData();
     }
   }, [fetchData]);
 
+  // Fetch data on mount
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
+  // Parse and normalize all grading logs (memoized for performance)
   const processedGradingLogs = useMemo<ProcessedGradingLog[]>(
     () => {
       return gradingLogs.map((logEntry) => {
@@ -175,7 +201,7 @@ const useDashboardData = () => {
     [gradingLogs, stateVersion]
   );
 
-
+  // Filter referrals requiring manual review (memoized)
   const manualReferrals = useMemo(
     () =>
       processedGradingLogs.filter(
@@ -184,6 +210,7 @@ const useDashboardData = () => {
     [processedGradingLogs]
   );
 
+  // Calculate analytics: eligibility/priority distributions and rates (memoized)
   const gradingAnalytics = useMemo(() => {
     const eligibilityCounts = {
       Accept: 0,
@@ -199,6 +226,7 @@ const useDashboardData = () => {
       Other: 0,
     };
 
+    // Count eligibility and priority occurrences
     processedGradingLogs.forEach((referralEntry) => {
       let eligibilityKey: keyof typeof eligibilityCounts;
       switch (referralEntry.normalizedEligibility) {
@@ -231,6 +259,7 @@ const useDashboardData = () => {
 
     const total = processedGradingLogs.length;
     const manualEntries = manualReferrals;
+    // Calculate percentage rates
     const acceptanceRate =
       total > 0 ? eligibilityCounts.Accept / total : 0;
     const manualReviewRate =

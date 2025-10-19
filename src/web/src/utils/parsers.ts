@@ -1,3 +1,4 @@
+// Structured grading result parsed from AI output
 interface ParsedGradingResult {
   eligibility_grade: string;
   priority_grade: string;
@@ -7,21 +8,28 @@ interface ParsedGradingResult {
   missing_information?: string | object;
 }
 
+/**
+ * Parse AI grading output string into structured result.
+ * Handles multiple formats: JSON markdown blocks, plain JSON, regex extraction, and fallback patterns.
+ */
 const parseGradingResult = (output: string): ParsedGradingResult | null => {
   if (!output || output.trim().length === 0) {
     return null;
   }
 
   try {
+    // Try parsing JSON markdown code block (```json {...} ```)
     const jsonMatch = output.match(/```json\s*(\{[\s\S]*?\})\s*```/);
     if (jsonMatch) {
       return JSON.parse(jsonMatch[1]);
     }
 
+    // Try parsing as plain JSON object
     if (output.trim().startsWith("{") && output.trim().endsWith("}")) {
       return JSON.parse(output);
     }
 
+    // Try finding JSON object embedded in text
     const jsonObjectMatch = output.match(
       /\{[\s\S]*?"eligibility_grade"[\s\S]*?"priority_grade"[\s\S]*?"reasoning"[\s\S]*?\}/
     );
@@ -29,6 +37,7 @@ const parseGradingResult = (output: string): ParsedGradingResult | null => {
       return JSON.parse(jsonObjectMatch[0]);
     }
 
+    // Fallback: Extract fields using regex patterns
     const eligibilityMatch =
       output.match(/"eligibility_grade"\s*:\s*"([^"]+)"/i) ||
       output.match(/eligibility_grade["\s]*:?\s*["\s]*([^,\n}]+)/i);
@@ -51,6 +60,7 @@ const parseGradingResult = (output: string): ParsedGradingResult | null => {
       };
     }
 
+    // Last resort: Search for keywords in unstructured text
     const acceptMatch = /accept/i.test(output) ? "Accept" : null;
     const declineMatch = /decline/i.test(output) ? "Decline" : null;
     const manualMatch = /manual/i.test(output) ? "Manual Review" : null;

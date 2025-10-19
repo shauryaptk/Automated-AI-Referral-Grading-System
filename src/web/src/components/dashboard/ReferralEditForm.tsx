@@ -9,12 +9,17 @@ interface ReferralEditFormProps {
   isSubmitting?: boolean;
 }
 
+/**
+ * Form component for editing referral eligibility, priority, and clinical reasoning.
+ * Includes real-time validation and tracks changes for audit purposes.
+ */
 const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
   referral,
   onSave,
   onCancel,
   isSubmitting = false
 }) => {
+  // Form data state with all editable fields
   const [formData, setFormData] = useState<EditFormData>({
     eligibility_grade: '',
     priority_grade: '',
@@ -23,9 +28,12 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
     change_reason: ''
   });
 
+  // Track validation errors for each field
   const [errors, setErrors] = useState<Partial<Record<keyof EditFormData, string>>>({});
 
+  // Initialize form with current referral data
   useEffect(() => {
+    // Convert short priority codes to full labels (P1 → P1 - Urgent)
     const mapPriorityToFullLabel = (priority: string) => {
       switch (priority) {
         case 'P1': return 'P1 - Urgent';
@@ -36,6 +44,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
       }
     };
     
+    // Populate form with referral data, converting Manual Review to Accept
     const initialFormData = {
       eligibility_grade: referral.normalizedEligibility === "Manual Review" ? "Accept" : referral.normalizedEligibility,
       priority_grade: mapPriorityToFullLabel(referral.parsed?.priority_grade || referral.normalizedPriority),
@@ -46,7 +55,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
     
     setFormData(initialFormData);
     
-    // Validate initial form state to set error states correctly
+    // Validate initial form state to display any errors immediately
     const initialErrors: Partial<Record<keyof EditFormData, string>> = {};
     
     if (!initialFormData.eligibility_grade) {
@@ -67,6 +76,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
     setErrors(initialErrors);
   }, [referral]);
 
+  // Validate all form fields before submission
   const validateForm = (): boolean => {
     const newErrors: Partial<Record<keyof EditFormData, string>> = {};
 
@@ -94,6 +104,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
     return Object.keys(newErrors).length === 0;
   };
 
+  // Handle form submission with validation
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -104,6 +115,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
     await onSave(formData);
   };
 
+  // Validate individual field in real-time as user types
   const validateField = (field: keyof EditFormData, value: string) => {
     const newErrors = { ...errors };
     
@@ -147,6 +159,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
     setErrors(newErrors);
   };
 
+  // Handle field changes with automatic priority adjustment rules
   const handleFieldChange = <K extends keyof EditFormData>(
     field: K,
     value: EditFormData[K]
@@ -169,15 +182,18 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
     }
   };
 
+  // Return color class based on character count vs minimum requirement
   const getCharacterCountColor = (text: string, minLength: number) => {
     if (text.length === 0) return 'text-gray-500';
     if (text.length < minLength) return 'text-red-500';
     return 'text-green-600';
   };
 
+  // Check if any field has been modified from original values
   const hasChanges = () => {
     const currentEligibility = referral.normalizedEligibility === "Manual Review" ? "Accept" : referral.normalizedEligibility;
     
+    // Convert priority to full label for comparison
     const mapPriorityToFullLabel = (priority: string) => {
       switch (priority) {
         case 'P1': return 'P1 - Urgent';
@@ -192,6 +208,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
     const currentReasoning = referral.parsed?.reasoning || '';
     const currentDescription = referral.parsed?.description || '';
 
+    // Compare all fields to detect changes
     return (
       formData.eligibility_grade !== currentEligibility ||
       formData.priority_grade !== currentPriority ||
@@ -203,12 +220,13 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
   return (
     <div className="px-6 py-6">
       <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Eligibility Selection */}
+      {/* Eligibility Selection - Accept/Decline buttons */}
       <div>
         <label className="block text-sm font-semibold text-gray-900 mb-3">
           Eligibility Decision *
         </label>
         <div className="grid grid-cols-2 gap-3">
+          {/* Accept button with green styling when selected */}
           <button
             type="button"
             onClick={() => handleFieldChange('eligibility_grade', 'Accept')}
@@ -221,6 +239,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
             <CheckCircle className="w-5 h-5" />
             Accept
           </button>
+          {/* Decline button with red styling when selected */}
           <button
             type="button"
             onClick={() => handleFieldChange('eligibility_grade', 'Decline')}
@@ -239,7 +258,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
         )}
       </div>
 
-      {/* Priority Selection */}
+      {/* Priority Selection - Dropdown disabled when Decline is selected */}
       <div>
         <label htmlFor="priority" className="block text-sm font-semibold text-gray-900 mb-2">
           Priority Level *
@@ -256,6 +275,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
           <option value="P3 - Routine">P3 - Routine</option>
           <option value="N/A">N/A</option>
         </select>
+        {/* Show helper text when priority is auto-set to N/A for declined referrals */}
         {formData.eligibility_grade === 'Decline' && (
           <p className="mt-2 text-xs text-gray-500">
             Priority is automatically set to N/A for declined referrals
@@ -266,7 +286,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
         )}
       </div>
 
-      {/* Description Field */}
+      {/* Description Field - Optional */}
       <div>
         <label htmlFor="description" className="block text-sm font-semibold text-gray-900 mb-2">
           Description
@@ -284,7 +304,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
         </p>
       </div>
 
-      {/* Reasoning Textarea */}
+      {/* Reasoning Textarea - Required with minimum 10 characters */}
       <div>
         <label htmlFor="reasoning" className="block text-sm font-semibold text-gray-900 mb-2">
           Clinical Reasoning *
@@ -297,6 +317,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
           rows={8}
           className="w-full rounded-lg border-2 border-gray-200 px-4 py-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 resize-none"
         />
+        {/* Character count with color coding (gray/red/green) */}
         <p className={`mt-2 text-xs ${getCharacterCountColor(formData.reasoning, 10)}`}>
           {formData.reasoning.length} characters (minimum 10 required)
         </p>
@@ -305,7 +326,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
         )}
       </div>
 
-      {/* Change Reason */}
+      {/* Change Reason - Required for audit trail */}
       <div>
         <label htmlFor="changeReason" className="block text-sm font-semibold text-gray-900 mb-2">
           Reason for Change *
@@ -329,7 +350,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
         </p>
       </div>
 
-      {/* Original AI Reasoning Reference */}
+      {/* Original AI Reasoning Reference - Show for comparison */}
       {referral?.parsed?.reasoning && (
         <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
           <div className="flex items-center gap-2 mb-2">
@@ -343,8 +364,9 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
           </p>
         </div>
       )}
-        {/* Action Buttons */}
+        {/* Action Buttons - Cancel and Save with change indicator */}
         <div className="flex justify-between items-center pt-6 border-t border-gray-200 mt-6">
+        {/* Show unsaved changes indicator */}
         <div className="text-sm text-gray-500">
           {hasChanges() ? (
             <span className="text-amber-600 font-medium">● Unsaved changes</span>
@@ -354,6 +376,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
         </div>
 
         <div className="flex gap-3">
+          {/* Cancel button */}
           <button
             type="button"
             onClick={onCancel}
@@ -362,6 +385,7 @@ const ReferralEditForm: React.FC<ReferralEditFormProps> = ({
           >
             Cancel
           </button>
+          {/* Save button - disabled if no changes, has errors, or is submitting */}
           <button
             type="submit"
             onClick={handleSubmit}

@@ -20,6 +20,10 @@ interface AuthProviderProps {
   children: React.ReactNode
 }
 
+/**
+ * Authentication provider that manages user session, role, and authorization.
+ * Checks email whitelist and sets user role on sign-in.
+ */
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [session, setSession] = useState<AuthSession | null>(null)
@@ -28,6 +32,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isAdmin, setIsAdmin] = useState(false)
   const [isClinician, setIsClinician] = useState(false)
 
+  // Check if user email is authorized and set role
   const checkUserAuthorization = async (user: AuthUser | null) => {
     if (!user?.email) {
       setUserRole(null)
@@ -39,6 +44,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const authResult = await authorizationService.checkEmailAuthorization(user.email)
       
+      // Sign out if user is not authorized
       if (!authResult.isAuthorized) {
         console.warn('User not authorized:', authResult.reason)
         const db = getDatabase()
@@ -51,6 +57,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return false
       }
 
+      // Set user role and role flags
       const role = authResult.user?.role || null
       setUserRole(role)
       setIsAdmin(role === 'admin')
@@ -68,6 +75,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     const db = getDatabase()
     
+    // Get initial session on mount and check authorization
     const getInitialSession = async () => {
       try {
         const { data: { session } } = await db.auth.getSession()
@@ -91,6 +99,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
 
     getInitialSession()
+    
+    // Listen for auth state changes (sign in, sign out, token refresh)
     const { data: { subscription } } = db.auth.onAuthStateChange(
       async (_event, session) => {
         const user = session?.user ?? null
@@ -109,9 +119,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     )
 
+    // Cleanup subscription on unmount
     return () => subscription.unsubscribe()
   }, [])
 
+  // Sign out and clear role state
   const signOut = async () => {
     const db = getDatabase()
     await db.auth.signOut()

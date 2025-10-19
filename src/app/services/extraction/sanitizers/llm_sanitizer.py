@@ -7,7 +7,22 @@ from app.services.extraction.interfaces.ISanitizer import ISanitizer
 from app.prompts.manager import render_prompt
 
 class OllamaSanitizer(ISanitizer):
+    """
+    LLM-based sanitizer that uses Ollama to detect and remove sensitive information from text.
+    
+    This class implements the ISanitizer interface to perform advanced sanitisation of text content
+    using a Large Language Model (LLM) through the Ollama API. It serves as a secondary sanitisation
+    layer that can catch sensitive information that may have been missed by regex-based extraction.
+    
+    The sanitisation process:
+    1. Trims input text to manageable size for efficient inference
+    2. Sends text to Ollama with sanitisation prompt template
+    3. Parses LLM response using streaming API
+    4. Extracts sanitized content from markers or by removing commentary/think blocks
+    5. Falls back to original text if any errors occur
+    """
     def __init__(self, tag: str = "[OllamaSanitizer]"):
+        """Initialize the Ollama sanitizer with API connection and configuration settings."""
         self.tag = tag
         self.ollama_url = settings.ollama_url 
         self.model_name = settings.ollama_model
@@ -21,6 +36,7 @@ class OllamaSanitizer(ISanitizer):
             self.llm_available = False
 
     def split_think(self, text: str) -> Tuple[str, List[str]]:
+        """Extract and remove <think> tags from LLM output, returning cleaned text and think block contents."""
         think_blocks = re.findall(
             r"<\s*think\s*>(.*?)<\s*/\s*think\s*>",
             text,
@@ -37,7 +53,7 @@ class OllamaSanitizer(ISanitizer):
         return no_think.strip(), [b.strip() for b in think_blocks if b.strip()]
 
     def strip_leading_commentary(self, text: str) -> str:
-        """Remove common LLM commentary that precedes the actual sanitized text."""
+        """Remove LLM's explanatory commentary and formatting artifacts from the start of sanitised output."""
         if not text:
             return text
         # Drop code fences
@@ -72,7 +88,7 @@ class OllamaSanitizer(ISanitizer):
         return cleaned or text.strip()
 
     async def sanitize(self, text: str) -> str:
-        """Use LLM to further sanitize any remaining sensitive data using template-based prompts."""
+        """Send text to Ollama LLM for advanced sanitization and process the response to extract cleaned content."""
         try:
             # Trim input to reduce latency on CPU-only inference
             trimmed = text[:6000] if text and len(text) > 6000 else text

@@ -1,14 +1,18 @@
 import { createClient } from '@supabase/supabase-js'
 
+// Load Supabase credentials from environment variables
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
+// Ensure credentials are provided
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing Supabase environment variables')
 }
 
+// Create and export Supabase client instance
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
+// Type definitions for database tables
 export interface Request {
   id: string
   created_at: string

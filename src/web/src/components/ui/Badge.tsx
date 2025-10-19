@@ -5,7 +5,12 @@ interface BadgeProps {
   children: React.ReactNode;
 }
 
+/**
+ * Reusable badge component that displays status with color-coded styling.
+ * Used for eligibility decisions (Accept/Decline/Manual Review).
+ */
 const Badge: React.FC<BadgeProps> = ({ status, children }) => {
+  // Return appropriate color classes based on status type
   const getBadgeClasses = (status: string) => {
     switch (status) {
       case 'Accept':
@@ -20,6 +25,7 @@ const Badge: React.FC<BadgeProps> = ({ status, children }) => {
   };
 
   return (
+    // Render pill-shaped badge with status-based colors
     <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getBadgeClasses(status)}`}>
       {children}
     </span>

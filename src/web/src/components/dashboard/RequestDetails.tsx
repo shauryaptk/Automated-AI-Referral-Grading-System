@@ -29,6 +29,10 @@ interface RequestDetailsProps {
   gradingLogs: GradingLog[];
 }
 
+/**
+ * Detailed view component for a single request showing microservice timeline,
+ * extraction data, and grading results with visual status indicators.
+ */
 const RequestDetails: React.FC<RequestDetailsProps> = ({
   requestId,
   requests,
@@ -36,6 +40,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
   extractionLogs,
   gradingLogs,
 }) => {
+  // Filter logs for the current request
   const requestLogs = microserviceLogs.filter(
     (log) => log.request_id === requestId
   );
@@ -47,19 +52,23 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
   );
   const requestRecord = requests.find((request) => request.id === requestId);
 
+  // Sort logs chronologically by creation time
   const sortedLogs = [...requestLogs].sort((a, b) => {
     const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
     const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
     return timeA - timeB;
   });
 
+  // Determine first and last events for timeline display
   const firstEvent = sortedLogs[0];
   const lastEvent = sortedLogs[sortedLogs.length - 1];
   const currentStatus = lastEvent?.status;
 
+  // Format date/time or return placeholder if null
   const formatDateTime = (value?: string | null) =>
     value ? format(new Date(value), "MMM dd, yyyy HH:mm:ss") : "—";
 
+  // Return color class for status dot indicator
   const statusDotClass = (status: string) => {
     switch (status) {
       case "[ENTERING]":
@@ -73,6 +82,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
     }
   };
 
+  // Return appropriate icon component for status
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "[ENTERING]":
@@ -86,11 +96,13 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
     }
   };
 
+  // Wrap status icon in styled span
   const renderStatusIcon = (status: string) => {
     const icon = getStatusIcon(status);
     return <span className="text-slate-500">{icon}</span>;
   };
 
+  // Return style classes for eligibility badges (Accept/Decline/Manual Review)
   const getEligibilityStyles = (grade?: string) => {
     switch (grade) {
       case "Accept":
@@ -124,6 +136,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
     }
   };
 
+  // Return style classes for priority badges (P1/P2/P3)
   const getPriorityStyles = (grade?: string) => {
     if (!grade) {
       return {
@@ -134,6 +147,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
       };
     }
 
+    // P1 - Urgent (red)
     if (grade.toUpperCase().includes("P1")) {
       return {
         border: "border-red-200",
@@ -143,6 +157,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
       };
     }
 
+    // P2 - Semi-urgent (amber)
     if (grade.toUpperCase().includes("P2")) {
       return {
         border: "border-amber-200",
@@ -152,6 +167,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
       };
     }
 
+    // P3 - Routine (green)
     if (grade.toUpperCase().includes("P3")) {
       return {
         border: "border-green-200",
@@ -171,6 +187,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Header with request ID and current status badge */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-xl font-semibold text-slate-900">
           Request {requestId}
@@ -187,6 +204,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
         )}
       </div>
 
+      {/* Summary statistics: Created, Last update, Events count, Model */}
       <div className={`${PANEL_LAYOUT_CLASS} grid gap-4 sm:grid-cols-2 lg:grid-cols-4`}>
         <div className="flex flex-col gap-1">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -223,6 +241,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left panel: Microservice timeline */}
         <div className="lg:col-span-6">
           <div className={`${PANEL_LAYOUT_CLASS} flex h-full flex-col`}>
             <div className="mb-3 flex items-center justify-between">
@@ -235,14 +254,17 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
             </div>
 
             <div className="flex-1">
+              {/* Empty state for timeline */}
               {sortedLogs.length === 0 ? (
                 <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-sm text-slate-500">
                   No microservice events recorded for this request yet.
                 </div>
               ) : (
+                // Vertical timeline with status indicators
                 <ol className="relative ml-2 h-full overflow-y-auto border-l border-slate-200 pl-4 pr-1">
                   {sortedLogs.map((log) => (
                     <li key={log.id} className="relative pb-4 last:pb-0">
+                      {/* Status dot on timeline */}
                       <span
                         className={`absolute -left-3 top-2 h-2.5 w-2.5 rounded-full ${statusDotClass(
                           log.status
@@ -250,6 +272,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                       />
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-3">
+                          {/* Status icon */}
                           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-50 text-slate-500">
                             {renderStatusIcon(log.status)}
                           </div>
@@ -257,6 +280,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                             <p className="text-sm font-medium text-slate-900">
                               {log.microservice}
                             </p>
+                            {/* Status badge */}
                             <span
                               className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(
                                 log.status
@@ -266,6 +290,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                             </span>
                           </div>
                         </div>
+                        {/* Event timestamp */}
                         <span className="text-xs text-slate-500">
                           {log.created_at ? format(new Date(log.created_at), "MMM dd, HH:mm:ss") : "—"}
                         </span>
@@ -278,6 +303,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
           </div>
         </div>
 
+        {/* Right panel: Extraction data */}
         <div className="lg:col-span-6">
           <div className={`${PANEL_LAYOUT_CLASS}`}>
             <div className="flex items-center justify-between">
@@ -293,6 +319,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
 
             {requestExtraction ? (
               <div className="mt-4 space-y-4 text-sm text-slate-600">
+                {/* Extraction metadata */}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -311,11 +338,13 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                     </p>
                   </div>
                 </div>
+                {/* Extracted text content in monospace font */}
                 <div className="max-h-96 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/80 p-4 text-xs font-mono leading-relaxed text-slate-700 whitespace-pre-wrap">
                   {requestExtraction.clean_data?.trim() || "No extracted content"}
                 </div>
               </div>
             ) : (
+              // Empty state for extraction data
               <div className="mt-4 flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-sm text-slate-500">
                 No extraction data available for this request.
               </div>
@@ -323,6 +352,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
           </div>
         </div>
 
+        {/* Full-width panel: Grading results */}
         <div className="lg:col-span-12">
           <div className={PANEL_LAYOUT_CLASS}>
             <div className="flex items-center justify-between">
@@ -338,10 +368,12 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
 
             {requestGrading ? (
               (() => {
+                // Parse grading output (structured JSON or raw text)
                 const parsedResult = parseGradingResult(
                   requestGrading.output || ""
                 );
 
+                // Show raw output if parsing fails
                 if (!parsedResult) {
                   return (
                     <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-700">
@@ -357,6 +389,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                   );
                 }
 
+                // Get styling for eligibility and priority badges
                 const eligibilityStyles = getEligibilityStyles(
                   parsedResult.eligibility_grade
                 );
@@ -366,6 +399,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
 
                 return (
                   <div className="mt-4 space-y-5 text-sm text-slate-600">
+                    {/* Model and format metadata */}
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -385,6 +419,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                       </div>
                     </div>
 
+                    {/* Eligibility and Priority cards with color coding */}
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div
                         className={`rounded-2xl border ${eligibilityStyles.border} ${eligibilityStyles.bg} p-4 text-center`}
@@ -414,6 +449,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                       </div>
                     </div>
 
+                    {/* Clinical reasoning from AI */}
                     <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-4">
                       <div className="mb-2 flex items-center gap-2 font-medium text-slate-900">
                         <Brain className="h-4 w-4 text-blue-600" />
@@ -424,6 +460,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                       </div>
                     </div>
 
+                    {/* Optional: Criteria analysis section */}
                     {parsedResult.criteria_analysis && (
                       <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
                         <div className="mb-2 flex items-center gap-2 font-medium text-blue-900">
@@ -438,6 +475,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                       </div>
                     )}
 
+                    {/* Optional: Missing information section */}
                     {parsedResult.missing_information && (
                       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
                         <div className="mb-2 flex items-center gap-2 font-medium text-amber-800">
@@ -455,6 +493,7 @@ const RequestDetails: React.FC<RequestDetailsProps> = ({
                 );
               })()
             ) : (
+              // Empty state for grading results
               <p className="mt-4 text-sm text-slate-500">
                 No grading data available for this request.
               </p>

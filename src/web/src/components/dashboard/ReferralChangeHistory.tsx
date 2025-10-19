@@ -24,6 +24,7 @@ interface ReferralChangeHistoryProps {
   className?: string;
 }
 
+// Grouped changes by timestamp and user for cleaner display
 interface ChangeGroup {
   timestamp: string;
   changes: ReferralChangeHistory[];
@@ -32,32 +33,43 @@ interface ChangeGroup {
   changeType: 'edit' | 'revert';
 }
 
+/**
+ * Component that displays the change history for a referral with ability to revert changes.
+ * Shows edits and reverts grouped by timestamp and user.
+ */
 const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
   referralId,
   onRevert,
   className = ''
 }) => {
   const { user } = useAuth();
+  // Track all change history records
   const [history, setHistory] = useState<ReferralChangeHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Track which change groups are expanded
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  // Track which change is being reverted
   const [reverting, setReverting] = useState<string | null>(null);
+  // Confirmation modal state for revert action
   const [showConfirmRevert, setShowConfirmRevert] = useState<{
     isOpen: boolean;
     changeId: string;
     isOriginal: boolean;
   }>({ isOpen: false, changeId: '', isOriginal: false });
+  // Reason input modal state for revert
   const [showReasonModal, setShowReasonModal] = useState<{
     isOpen: boolean;
     changeId: string;
     isOriginal: boolean;
   }>({ isOpen: false, changeId: '', isOriginal: false });
 
+  // Load change history on component mount or referral ID change
   useEffect(() => {
     loadHistory();
   }, [referralId]);
 
+  // Fetch change history from the API
   const loadHistory = async () => {
     try {
       setLoading(true);
@@ -72,6 +84,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     }
   };
 
+  // Show confirmation modal before reverting
   const handleRevert = async (changeId: string, isOriginal = false) => {
     if (!user?.email) {
       return;
@@ -84,6 +97,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     });
   };
 
+  // After confirmation, show reason input modal
   const handleConfirmRevert = () => {
     setShowConfirmRevert({ isOpen: false, changeId: '', isOriginal: false });
     setShowReasonModal({ 
@@ -93,6 +107,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     });
   };
 
+  // Execute revert with user-provided reason
   const handleRevertWithReason = async (reason: string) => {
     try {
       setReverting(showReasonModal.changeId);
@@ -153,6 +168,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     }
   };
 
+  // Toggle expansion of a change group
   const toggleGroupExpansion = (groupKey: string) => {
     const newExpanded = new Set(expandedGroups);
     if (newExpanded.has(groupKey)) {
@@ -163,10 +179,12 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     setExpandedGroups(newExpanded);
   };
 
+  // Group changes by timestamp, user, and change type for organized display
   const groupedChanges = React.useMemo(() => {
     const groupMap = new Map<string, ChangeGroup>();
 
     history.forEach(change => {
+      // Create unique key for grouping changes made at the same time by same user
       const groupKey = `${change.created_at.substring(0, 16)}-${change.changed_by}-${change.change_type}`;
       
       if (!groupMap.has(groupKey)) {
@@ -182,11 +200,13 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
       groupMap.get(groupKey)!.changes.push(change);
     });
 
+    // Sort groups by timestamp (newest first)
     return Array.from(groupMap.values()).sort((a, b) => 
       new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
   }, [history]);
 
+  // Convert technical field names to user-friendly display names
   const getFieldDisplayName = (fieldName: string) => {
     switch (fieldName) {
       case 'eligibility_grade': return 'Eligibility';
@@ -197,6 +217,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     }
   };
 
+  // Return appropriate icon based on change type
   const getChangeTypeIcon = (changeType: 'edit' | 'revert') => {
     if (changeType === 'revert') {
       return <RotateCcw className="w-4 h-4 text-orange-600" />;
@@ -204,6 +225,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     return <FileText className="w-4 h-4 text-blue-600" />;
   };
 
+  // Color code values based on their meaning (Accept/Decline/Priority levels)
   const getValueDisplayColor = (value: string | null, isOld = false) => {
     if (value === null) return 'text-gray-400';
     
@@ -216,6 +238,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     return isOld ? 'text-gray-600' : 'text-gray-900';
   };
 
+  // Loading skeleton state
   if (loading) {
     return (
       <div className={`${className} animate-pulse`}>
@@ -233,6 +256,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     );
   }
 
+  // Error state with retry option
   if (error) {
     return (
       <div className={`${className} text-center py-8`}>
@@ -248,6 +272,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
     );
   }
 
+  // Empty state when no history exists
   if (groupedChanges.length === 0) {
     return (
       <div className={`${className} text-center py-8`}>
@@ -266,6 +291,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
           <h3 className="text-lg font-semibold text-gray-900">Change History</h3>
         </div>
         
+        {/* Button to revert to original AI-generated values */}
         {history.length > 0 && (
           <button
             onClick={() => handleRevert('original', true)}
@@ -289,9 +315,11 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
               key={groupKey}
               className="border border-gray-200 rounded-lg bg-white shadow-sm"
             >
+              {/* Group header with summary info */}
               <div className="px-4 py-3 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
+                    {/* Expand/collapse toggle */}
                     <button
                       onClick={() => toggleGroupExpansion(groupKey)}
                       className="text-gray-500 hover:text-gray-700"
@@ -303,6 +331,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
                       )}
                     </button>
                     
+                    {/* Change type icon (edit or revert) */}
                     {getChangeTypeIcon(group.changeType)}
                     
                     <div>
@@ -310,12 +339,14 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
                         <span className="font-medium text-gray-900">
                           {group.changeType === 'revert' ? 'Reverted' : 'Modified'} {group.changes.length} field{group.changes.length !== 1 ? 's' : ''}
                         </span>
+                        {/* Badge for revert actions */}
                         {group.changeType === 'revert' && (
                           <span className="px-2 py-1 text-xs font-medium bg-orange-100 text-orange-700 rounded-full">
                             REVERT
                           </span>
                         )}
                       </div>
+                      {/* User and timestamp metadata */}
                       <div className="flex items-center gap-4 text-sm text-gray-500 mt-1">
                         <div className="flex items-center gap-1">
                           <User className="w-3 h-3" />
@@ -329,6 +360,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
                     </div>
                   </div>
 
+                  {/* Revert button (not shown for first/original group or existing reverts) */}
                   {groupIndex > 0 && group.changeType !== 'revert' && (
                     <button
                       onClick={() => handleRevert(group.changes[0].id)}
@@ -341,6 +373,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
                   )}
                 </div>
 
+                {/* Display reason for change if provided */}
                 {group.changeReason && (
                   <div className="mt-2 text-sm text-gray-600 italic">
                     "{group.changeReason}"
@@ -348,6 +381,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
                 )}
               </div>
 
+              {/* Expanded view showing individual field changes */}
               {isExpanded && (
                 <div className="px-4 py-3">
                   <div className="space-y-3">
@@ -356,11 +390,13 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
                         key={change.id}
                         className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg"
                       >
+                        {/* Field name label */}
                         <div className="w-24 text-xs font-semibold text-gray-500 uppercase tracking-wide">
                           {getFieldDisplayName(change.field_name)}
                         </div>
                         
                         <div className="flex-1 space-y-2">
+                          {/* Show old value with strikethrough */}
                           {change.old_value !== null && (
                             <div className="flex items-center gap-2">
                               <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
@@ -373,6 +409,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
                             </div>
                           )}
                           
+                          {/* Show new value with checkmark */}
                           {change.new_value !== null && (
                             <div className="flex items-center gap-2">
                               <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />
@@ -395,7 +432,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
         })}
       </div>
       
-      {/* Confirmation Modal */}
+      {/* Confirmation Modal - first step before revert */}
       <ConfirmationModal
         isOpen={showConfirmRevert.isOpen}
         onClose={() => setShowConfirmRevert({ isOpen: false, changeId: '', isOriginal: false })}
@@ -409,7 +446,7 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
         type="warning"
       />
       
-      {/* Reason Input Modal */}
+      {/* Reason Input Modal - second step to capture reason for revert */}
       <TextInputModal
         isOpen={showReasonModal.isOpen}
         onClose={() => setShowReasonModal({ isOpen: false, changeId: '', isOriginal: false })}

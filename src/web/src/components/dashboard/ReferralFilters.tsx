@@ -1,7 +1,10 @@
 import React from "react";
 import { PANEL_LAYOUT_CLASS } from "../../utils/dashboard.utils";
 
-// All Referrals Filter Component
+/**
+ * Filter component for the "All Referrals" view.
+ * Provides search, priority, eligibility, and sort controls.
+ */
 interface AllReferralsFiltersProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
@@ -26,6 +29,7 @@ export const AllReferralsFilters: React.FC<AllReferralsFiltersProps> = ({
   onReset,
 }) => (
   <div className={`${PANEL_LAYOUT_CLASS} space-y-5`}>
+    {/* Search bar with reset button */}
     <div className="flex flex-col sm:flex-row gap-3">
       <div className="flex-1">
         <label
@@ -34,6 +38,7 @@ export const AllReferralsFilters: React.FC<AllReferralsFiltersProps> = ({
         >
           Search referrals
         </label>
+        {/* Search input for request ID, model, ruleset, or reasoning text */}
         <input
           id="grading-search"
           type="search"
@@ -43,6 +48,7 @@ export const AllReferralsFilters: React.FC<AllReferralsFiltersProps> = ({
           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
         />
       </div>
+      {/* Reset button aligned with search input */}
       <div className="sm:w-48">
         <span className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2 invisible">
           Reset filters
@@ -57,7 +63,9 @@ export const AllReferralsFilters: React.FC<AllReferralsFiltersProps> = ({
       </div>
     </div>
 
+    {/* Filter dropdowns: Priority, Eligibility, and Sort Order */}
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {/* Priority filter dropdown */}
       <div>
         <label
           htmlFor="grading-priority-filter"
@@ -79,6 +87,7 @@ export const AllReferralsFilters: React.FC<AllReferralsFiltersProps> = ({
         </select>
       </div>
 
+      {/* Eligibility filter dropdown */}
       <div>
         <label
           htmlFor="grading-eligibility-filter"
@@ -100,6 +109,7 @@ export const AllReferralsFilters: React.FC<AllReferralsFiltersProps> = ({
         </select>
       </div>
 
+      {/* Sort order dropdown */}
       <div>
         <label
           htmlFor="grading-sort-order"
@@ -123,7 +133,10 @@ export const AllReferralsFilters: React.FC<AllReferralsFiltersProps> = ({
   </div>
 );
 
-// Manual Referrals Filter Component
+/**
+ * Filter component for the "Manual Referrals" view.
+ * Simplified filters (no eligibility filter since all are Manual Review).
+ */
 interface ManualReferralsFiltersProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
@@ -144,6 +157,7 @@ export const ManualReferralsFilters: React.FC<ManualReferralsFiltersProps> = ({
   onReset,
 }) => (
   <div className={`${PANEL_LAYOUT_CLASS} space-y-5`}>
+    {/* Search bar with reset button */}
     <div className="flex flex-col sm:flex-row gap-3">
       <div className="flex-1">
         <label
@@ -152,6 +166,7 @@ export const ManualReferralsFilters: React.FC<ManualReferralsFiltersProps> = ({
         >
           Search manual referrals
         </label>
+        {/* Search input for manual review referrals */}
         <input
           id="manual-search"
           type="search"
@@ -161,6 +176,7 @@ export const ManualReferralsFilters: React.FC<ManualReferralsFiltersProps> = ({
           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
         />
       </div>
+      {/* Reset button aligned with search input */}
       <div className="sm:w-48">
         <span className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2 invisible">
           Reset filters
@@ -175,7 +191,9 @@ export const ManualReferralsFilters: React.FC<ManualReferralsFiltersProps> = ({
       </div>
     </div>
 
+    {/* Filter dropdowns: Priority and Sort Order (no eligibility filter needed) */}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {/* Priority filter dropdown */}
       <div>
         <label
           htmlFor="manual-priority-filter"
@@ -197,6 +215,7 @@ export const ManualReferralsFilters: React.FC<ManualReferralsFiltersProps> = ({
         </select>
       </div>
 
+      {/* Sort order dropdown */}
       <div>
         <label
           htmlFor="manual-sort-order"

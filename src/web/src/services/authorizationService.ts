@@ -7,9 +7,14 @@ export interface AuthorizationResult {
   reason?: string;
 }
 
+/**
+ * Service for handling user authorization and role-based access control.
+ * Singleton pattern ensures consistent authorization checks across the application.
+ */
 export class AuthorizationService {
   private static instance: AuthorizationService | null = null;
 
+  // Get or create the singleton instance
   static getInstance(): AuthorizationService {
     if (!AuthorizationService.instance) {
       AuthorizationService.instance = new AuthorizationService();
@@ -19,11 +24,16 @@ export class AuthorizationService {
 
   private constructor() {}
 
+  /**
+   * Check if an email is authorized to access the admin portal.
+   * Validates user existence, active status, and account status.
+   */
   async checkEmailAuthorization(email: string): Promise<AuthorizationResult> {
     try {
       const db = getDatabase();
       const user = await db.whitelist.getUserWhitelist(email);
 
+      // User must exist in whitelist
       if (!user) {
         return {
           isAuthorized: false,
@@ -31,6 +41,7 @@ export class AuthorizationService {
         };
       }
 
+      // User account must be active
       if (!user.is_active) {
         return {
           isAuthorized: false,
@@ -39,6 +50,7 @@ export class AuthorizationService {
         };
       }
 
+      // User status must be "active"
       if (user.status?.toLowerCase() !== 'active') {
         return {
           isAuthorized: false,
@@ -47,6 +59,7 @@ export class AuthorizationService {
         };
       }
 
+      // All checks passed
       return {
         isAuthorized: true,
         user
@@ -60,6 +73,9 @@ export class AuthorizationService {
     }
   }
 
+  /**
+   * Get the role assigned to a user by email.
+   */
   async getUserRole(email: string): Promise<string | null> {
     try {
       const db = getDatabase();
@@ -70,22 +86,35 @@ export class AuthorizationService {
     }
   }
 
+  /**
+   * Check if a user has a specific role.
+   */
   async userHasRole(email: string, role: string): Promise<boolean> {
     const userRole = await this.getUserRole(email);
     return userRole === role;
   }
 
+  /**
+   * Check if a user has admin role.
+   */
   async isAdmin(email: string): Promise<boolean> {
     return await this.userHasRole(email, 'admin');
   }
 
+  /**
+   * Check if a user has clinician role.
+   */
   async isClinician(email: string): Promise<boolean> {
     return await this.userHasRole(email, 'clinician');
   }
 
+  /**
+   * Get all whitelisted users (admin-only operation).
+   */
   async getAllWhitelistedUsers(requestingUserEmail: string): Promise<UserWhitelist[]> {
     const isAdmin = await this.isAdmin(requestingUserEmail);
     
+    // Only admins can retrieve all users
     if (!isAdmin) {
       throw new Error('Access denied: Admin role required');
     }
@@ -99,9 +128,13 @@ export class AuthorizationService {
     }
   }
 
+  /**
+   * Validate OTP sign-in attempt by checking email authorization.
+   */
   async validateOtpSigninAttempt(email: string): Promise<AuthorizationResult> {
     return await this.checkEmailAuthorization(email);
   }
 }
 
+// Export singleton instance for application-wide use
 export const authorizationService = AuthorizationService.getInstance();
