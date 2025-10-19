@@ -1,5 +1,9 @@
 """
 Unified LLM service that can switch between local and cloud providers.
+
+This module provides a unified interface for interacting with both local (Ollama) and
+cloud-based (OpenAI) Large Language Models. It abstracts provider-specific details and
+enables seamless switching between providers based on availability and configuration.
 """
 
 import os
@@ -54,6 +58,7 @@ class OllamaClient(BaseLLMClient):
     async def initialize(self):
         """Initialize the Ollama client."""
         try:
+            # Create async client connected to Ollama server
             self.client = ollama.AsyncClient(host=self.host)
             self._available = True
             print(f"Local LLM initialized: {self.model} at {self.host}")
@@ -71,9 +76,11 @@ class OllamaClient(BaseLLMClient):
             raise RuntimeError("Local LLM is not available")
 
         try:
+            # Call Ollama chat API with messages and options
             response = await self.client.chat(
                 model=self.model, messages=messages, options=kwargs.get("options", {})
             )
+            # Extract and return the response content
             return response["message"]["content"].strip()
         except Exception as e:
             raise RuntimeError(f"Error generating response from local LLM: {e}")
@@ -95,6 +102,7 @@ class OpenAIClient(BaseLLMClient):
             return
 
         try:
+            # Create OpenAI client with API key
             self.client = OpenAI(api_key=self.api_key)
             self._available = True
             print(f"Cloud LLM initialized: {self.model}")
@@ -116,19 +124,19 @@ class OpenAIClient(BaseLLMClient):
                 f"[DEBUG] OpenAI prompt length: {len(messages[0].get('content', ''))} characters"
             )
 
-            # Debug: Log the first part of the prompt
+            # Log prompt preview for debugging
             prompt_preview = messages[0].get("content", "")[:500].replace("\n", "\\n")
             print(
                 f"[DEBUG] Prompt preview (first 500 chars): {prompt_preview}...",
                 flush=True,
             )
 
-            # Generate response with timeout and debugging
+            # Track API call timing
             import time
 
             start_time = time.time()
 
-            # Make the API call
+            # Call OpenAI chat completion API
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
@@ -140,7 +148,7 @@ class OpenAIClient(BaseLLMClient):
             end_time = time.time()
             print(f"[DEBUG] OpenAI API call took: {end_time - start_time:.2f} seconds")
 
-            # Extract text from response
+            # Extract response text from API response structure
             if response.choices and len(response.choices) > 0:
                 choice = response.choices[0]
                 if hasattr(choice, "message") and choice.message:
@@ -168,7 +176,7 @@ class UnifiedLLMService:
 
     async def initialize(self):
         """Initialize all available LLM clients."""
-        # Initialize local client
+        # Initialize local Ollama client with environment config
         local_model = os.getenv("DEEPSEEK_MODEL", "qwen2.5:3b")
         local_host = os.getenv("OLLAMA_URL", "http://ollama:11434")
         self.local_client = OllamaClient(host=local_host, model=local_model)
@@ -210,6 +218,7 @@ class UnifiedLLMService:
             provider: Optional provider to use for this call
             **kwargs: Additional options for the LLM call
         """
+        # Get current client or override with specified provider
         client = self.get_current_client()
         if provider:
             if provider == LLMProvider.CLOUD and self.cloud_client:
@@ -217,6 +226,7 @@ class UnifiedLLMService:
             elif provider == LLMProvider.LOCAL and self.local_client:
                 client = self.local_client
 
+        # Validate client availability before generating
         if not client:
             raise RuntimeError(
                 f"No {provider.value if provider else self.current_provider.value} LLM client available"
@@ -235,6 +245,7 @@ class UnifiedLLMService:
         self, provider: Optional[LLMProvider] = None
     ) -> Optional[str]:
         """Get the model name for the specified provider or current provider."""
+        # Get client based on provider or use current
         client = self.get_current_client()
         if provider:
             if provider == LLMProvider.CLOUD and self.cloud_client:
@@ -245,6 +256,7 @@ class UnifiedLLMService:
         if not client:
             return None
 
+        # Extract model name from client instance
         return getattr(client, "model", None)
 
 
@@ -255,6 +267,7 @@ _llm_service = None
 async def get_llm_service() -> UnifiedLLMService:
     """Get the global LLM service instance."""
     global _llm_service
+    # Lazy initialization: create service on first access
     if _llm_service is None:
         _llm_service = UnifiedLLMService()
         await _llm_service.initialize()
@@ -263,18 +276,20 @@ async def get_llm_service() -> UnifiedLLMService:
 
 def split_think(text: str) -> Tuple[str, List[str]]:
     """Extract think blocks from LLM response."""
+    # Find all content within <think> tags
     think_blocks = re.findall(
         r"<\s*think\s*>(.*?)<\s*/\s*think\s*>",
         text,
         flags=re.DOTALL | re.IGNORECASE,
     )
+    # Remove think tags and their content from text
     no_think = re.sub(
         r"<\s*think\s*>.*?<\s*/\s*think\s*>",
         "",
         text,
         flags=re.DOTALL | re.IGNORECASE,
     )
-    # Remove any stray/self-closing tags
+    # Clean up any stray or self-closing think tags
     no_think = re.sub(r"<\s*/?\s*think\s*/?\s*>", "", no_think, flags=re.IGNORECASE)
     return no_think.strip(), [b.strip() for b in think_blocks if b.strip()]
 
@@ -284,10 +299,10 @@ def strip_leading_commentary(text: str) -> str:
     if not text:
         return text
 
-    # Drop code fences
+    # Remove markdown code fences
     text = re.sub(r"```[a-zA-Z]*\n?|```", "", text).strip()
 
-    # Remove leading paragraphs that look like instructions/analysis
+    # Define patterns that indicate commentary/meta-text
     commentary_patterns = [
         r"\bPII\b",
         r"\bsensitive (information|data)\b",
@@ -302,6 +317,7 @@ def strip_leading_commentary(text: str) -> str:
 
     lines = text.splitlines()
     idx = 0
+    # Skip lines that match commentary patterns
     while idx < len(lines) and lines[idx].strip():
         line = lines[idx].strip()
         if any(re.search(p, line, flags=re.IGNORECASE) for p in commentary_patterns):
@@ -309,10 +325,11 @@ def strip_leading_commentary(text: str) -> str:
             continue
         break
 
-    # If we skipped some commentary lines, also skip following blank line
+    # Skip blank lines after commentary
     if idx > 0:
         while idx < len(lines) and not lines[idx].strip():
             idx += 1
 
+    # Return cleaned text or original if no commentary found
     cleaned = "\n".join(lines[idx:]).strip()
     return cleaned or text.strip()
