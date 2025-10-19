@@ -17,6 +17,10 @@ import type {
 } from '../../types/dashboard.types';
 import type { Request, GradingLog, UserWhitelist } from '../../types';
 
+/**
+ * Supabase implementation of authentication provider.
+ * Handles session management, auth state changes, and OTP sign-in.
+ */
 class SupabaseAuthProvider implements IAuthProvider {
   private client: SupabaseClient;
   
@@ -30,6 +34,7 @@ class SupabaseAuthProvider implements IAuthProvider {
       throw new DatabaseError(`Failed to get session: ${error.message}`, error);
     }
     
+    // Transform Supabase session to our interface format
     return {
       data: {
         session: data.session ? this.transformSession(data.session) : null
@@ -38,6 +43,7 @@ class SupabaseAuthProvider implements IAuthProvider {
   }
 
   onAuthStateChange(callback: AuthStateChangeCallback) {
+    // Listen for auth state changes and transform session before callback
     const { data } = this.client.auth.onAuthStateChange(
       (event, session) => {
         callback(event, session ? this.transformSession(session) : null);
@@ -67,6 +73,7 @@ class SupabaseAuthProvider implements IAuthProvider {
     }
   }
 
+  // Transform Supabase session to our AuthSession interface
   private transformSession(session: any): AuthSession {
     return {
       user: this.transformUser(session.user),
@@ -76,6 +83,7 @@ class SupabaseAuthProvider implements IAuthProvider {
     };
   }
 
+  // Transform Supabase user to our AuthUser interface
   private transformUser(user: any): AuthUser {
     return {
       id: user.id,
@@ -85,6 +93,10 @@ class SupabaseAuthProvider implements IAuthProvider {
   }
 }
 
+/**
+ * Supabase implementation of requests provider.
+ * Fetches request data and counts from the requests table.
+ */
 class SupabaseRequestsProvider implements IRequestsProvider {
   private client: SupabaseClient;
   
@@ -93,6 +105,7 @@ class SupabaseRequestsProvider implements IRequestsProvider {
   }
 
   async fetchRequests(): Promise<Request[]> {
+    // Fetch latest 100 requests ordered by creation date
     const { data, error } = await this.client
       .from('requests')
       .select('*')
@@ -107,6 +120,7 @@ class SupabaseRequestsProvider implements IRequestsProvider {
   }
 
   async getTotalRequestsCount(): Promise<number> {
+    // Get total count without fetching data (head: true)
     const { count, error } = await this.client
       .from('requests')
       .select('*', { count: 'exact', head: true });
@@ -119,6 +133,10 @@ class SupabaseRequestsProvider implements IRequestsProvider {
   }
 }
 
+/**
+ * Supabase implementation of microservices provider.
+ * Fetches microservice log data for pipeline tracking.
+ */
 class SupabaseMicroservicesProvider implements IMicroservicesProvider {
   private client: SupabaseClient;
   
@@ -139,6 +157,10 @@ class SupabaseMicroservicesProvider implements IMicroservicesProvider {
   }
 }
 
+/**
+ * Supabase implementation of grading provider.
+ * Handles CRUD operations for grading logs (referral decisions).
+ */
 class SupabaseGradingProvider implements IGradingProvider {
   private client: SupabaseClient;
   
@@ -147,6 +169,7 @@ class SupabaseGradingProvider implements IGradingProvider {
   }
 
   async fetchGradingLogs(): Promise<GradingLog[]> {
+    // Fetch latest 100 grading logs ordered by creation date
     const { data, error } = await this.client
       .from('grading')
       .select('*')
@@ -179,6 +202,7 @@ class SupabaseGradingProvider implements IGradingProvider {
       .single();
 
     if (error) {
+      // PGRST116 is Supabase's "no rows returned" error code
       if (error.code === 'PGRST116') {
         throw new NotFoundError(`Grading log with id ${id} not found`, error);
       }
@@ -189,6 +213,10 @@ class SupabaseGradingProvider implements IGradingProvider {
   }
 }
 
+/**
+ * Supabase implementation of referral changes provider.
+ * Tracks edit history and change reasons for audit trail.
+ */
 class SupabaseReferralChangesProvider implements IReferralChangesProvider {
   private client: SupabaseClient;
   
@@ -205,6 +233,7 @@ class SupabaseReferralChangesProvider implements IReferralChangesProvider {
     new_value: string | null;
     change_reason?: string;
   }>): Promise<void> {
+    // Insert change records for audit trail
     const { error } = await this.client
       .from('referral_changes')
       .insert(changes);
@@ -215,6 +244,7 @@ class SupabaseReferralChangesProvider implements IReferralChangesProvider {
   }
 
   async getReferralChangeHistory(referralId: number): Promise<ReferralChangeHistory[]> {
+    // Fetch change history ordered by most recent first
     const { data, error } = await this.client
       .from('referral_change_history')
       .select('*')
@@ -229,6 +259,10 @@ class SupabaseReferralChangesProvider implements IReferralChangesProvider {
   }
 }
 
+/**
+ * Supabase implementation of user whitelist provider.
+ * Manages email authorization and role assignment.
+ */
 class SupabaseUserWhitelistProvider implements IUserWhitelistProvider {
   private client: SupabaseClient;
   
@@ -244,6 +278,7 @@ class SupabaseUserWhitelistProvider implements IUserWhitelistProvider {
       .single();
 
     if (error) {
+      // PGRST116 is Supabase's "no rows returned" error code - user not in whitelist
       if (error.code === 'PGRST116') {
         return null;
       }
@@ -254,6 +289,7 @@ class SupabaseUserWhitelistProvider implements IUserWhitelistProvider {
   }
 
   async isEmailAuthorized(email: string): Promise<boolean> {
+    // Check if user exists, is active, and has active status
     const user = await this.getUserWhitelist(email);
     return user !== null && user.is_active && user.status?.toLowerCase() === 'active';
   }
@@ -264,6 +300,7 @@ class SupabaseUserWhitelistProvider implements IUserWhitelistProvider {
   }
 
   async getAllWhitelistedUsers(): Promise<UserWhitelist[]> {
+    // Fetch all whitelisted users ordered by creation date
     const { data, error } = await this.client
       .from('email_whitelist_management')
       .select('*')
@@ -277,6 +314,10 @@ class SupabaseUserWhitelistProvider implements IUserWhitelistProvider {
   }
 }
 
+/**
+ * Main Supabase database adapter implementing IDatabase interface.
+ * Initializes all provider instances with a single Supabase client.
+ */
 export class SupabaseDatabase implements IDatabase {
   private client: SupabaseClient;
   
@@ -288,8 +329,10 @@ export class SupabaseDatabase implements IDatabase {
   public whitelist: IUserWhitelistProvider;
 
   constructor(url: string, anonKey: string) {
+    // Create Supabase client with provided credentials
     this.client = createClient(url, anonKey);
     
+    // Initialize all provider instances with the client
     this.auth = new SupabaseAuthProvider(this.client);
     this.requests = new SupabaseRequestsProvider(this.client);
     this.microservices = new SupabaseMicroservicesProvider(this.client);
@@ -298,6 +341,7 @@ export class SupabaseDatabase implements IDatabase {
     this.whitelist = new SupabaseUserWhitelistProvider(this.client);
   }
 
+  // Expose raw Supabase client for advanced use cases
   getRawClient(): SupabaseClient {
     return this.client;
   }

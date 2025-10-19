@@ -1,21 +1,32 @@
 import { useState, useEffect, useMemo } from 'react';
 import type { ProcessedGradingLog } from '../types/dashboard.types';
 
+// LocalStorage key for persisting filter state
 const FILTER_STORAGE_KEY = "referral-dashboard:filters";
 
+/**
+ * Hook for managing referral filter state across all tabs (All/Graded/Manual).
+ * Persists filter state to localStorage for preservation across page reloads.
+ */
 const useReferralFilters = () => {
+  // All Referrals tab filters
   const [gradingSearchTerm, setGradingSearchTerm] = useState("");
   const [gradingPriorityFilter, setGradingPriorityFilter] = useState("");
   const [gradingEligibilityFilter, setGradingEligibilityFilter] = useState("");
   const [gradingSortOrder, setGradingSortOrder] = useState<"newest" | "oldest">("newest");
+  
+  // Graded Referrals tab filters (unused currently, kept for future use)
   const [gradedSearchTerm, setGradedSearchTerm] = useState("");
   const [gradedPriorityFilter, setGradedPriorityFilter] = useState("");
   const [gradedDecisionFilter, setGradedDecisionFilter] = useState("");
   const [gradedSortOrder, setGradedSortOrder] = useState<"newest" | "oldest">("newest");
+  
+  // Manual Review tab filters
   const [manualSearchTerm, setManualSearchTerm] = useState("");
   const [manualPriorityFilter, setManualPriorityFilter] = useState("");
   const [manualSortOrder, setManualSortOrder] = useState<"newest" | "oldest">("newest");
 
+  // Load saved filters from localStorage on mount
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
@@ -29,6 +40,7 @@ const useReferralFilters = () => {
 
       const saved = JSON.parse(raw);
 
+      // Restore All Referrals filters
       if (saved.all) {
         if (typeof saved.all.searchTerm === "string") {
           setGradingSearchTerm(saved.all.searchTerm);
@@ -44,6 +56,7 @@ const useReferralFilters = () => {
         }
       }
 
+      // Restore Graded Referrals filters
       if (saved.graded) {
         if (typeof saved.graded.searchTerm === "string") {
           setGradedSearchTerm(saved.graded.searchTerm);
@@ -59,6 +72,7 @@ const useReferralFilters = () => {
         }
       }
 
+      // Restore Manual Review filters
       if (saved.manual) {
         if (typeof saved.manual.searchTerm === "string") {
           setManualSearchTerm(saved.manual.searchTerm);
@@ -75,6 +89,7 @@ const useReferralFilters = () => {
     }
   }, []);
 
+  // Save filter state to localStorage whenever it changes
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
@@ -145,6 +160,10 @@ const useReferralFilters = () => {
   };
 };
 
+/**
+ * Hook that filters and sorts referrals based on search term, priority, eligibility, and sort order.
+ * Memoizes searchable text and filtered results for performance.
+ */
 export const useFilteredReferrals = (
   referrals: ProcessedGradingLog[],
   filters: {
@@ -155,6 +174,7 @@ export const useFilteredReferrals = (
     sortOrder: 'newest' | 'oldest';
   }
 ) => {
+  // Pre-compute searchable text for each referral (memoized)
   const searchableData = useMemo(() => {
     return referrals.map(referralEntry => ({
       entry: referralEntry,
@@ -173,17 +193,21 @@ export const useFilteredReferrals = (
     }));
   }, [referrals]);
 
+  // Filter and sort referrals based on current filter values
   return useMemo(() => {
     const searchQuery = filters.searchTerm.trim().toLowerCase();
 
+    // Apply all active filters
     const filtered = searchableData.filter(({
       entry: { normalizedEligibility, normalizedPriority },
       searchableText
     }) => {
+      // Filter by priority if selected
       if (filters.priorityFilter && normalizedPriority !== filters.priorityFilter) {
         return false;
       }
 
+      // Filter by eligibility if selected
       if (
         filters.eligibilityFilter &&
         normalizedEligibility !== filters.eligibilityFilter
@@ -191,10 +215,12 @@ export const useFilteredReferrals = (
         return false;
       }
 
+      // Filter by decision if selected (alternative to eligibility)
       if (filters.decisionFilter && normalizedEligibility !== filters.decisionFilter) {
         return false;
       }
 
+      // Filter by search query if present
       if (searchQuery && !searchableText.includes(searchQuery)) {
         return false;
       }
@@ -202,6 +228,7 @@ export const useFilteredReferrals = (
       return true;
     }).map(({ entry }) => entry);
 
+    // Sort by date (newest or oldest first)
     const sortedResults = [...filtered].sort((firstEntry, secondEntry) => {
       const firstDate = firstEntry.log?.created_at ? new Date(firstEntry.log.created_at).getTime() : 0;
       const secondDate = secondEntry.log?.created_at ? new Date(secondEntry.log.created_at).getTime() : 0;
@@ -209,6 +236,7 @@ export const useFilteredReferrals = (
       const firstDateInvalid = Number.isNaN(firstDate) || firstDate === 0;
       const secondDateInvalid = Number.isNaN(secondDate) || secondDate === 0;
 
+      // Handle invalid dates - push to end
       if (firstDateInvalid && secondDateInvalid) {
         return 0;
       }
@@ -219,6 +247,7 @@ export const useFilteredReferrals = (
         return -1;
       }
 
+      // Sort by selected order (newest = descending, oldest = ascending)
       return filters.sortOrder === 'newest' ? secondDate - firstDate : firstDate - secondDate;
     });
 
