@@ -118,6 +118,8 @@ export class ReferralChangeService {
     const currentParsed = JSON.parse(currentGrading.output || '{}');
 
     console.log('Current state before revert:', currentParsed);
+    console.log('Target change:', history[targetChangeIndex]);
+    console.log('Full history:', history);
 
     const revertChanges: Array<{
       field_name: 'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description';
@@ -128,38 +130,36 @@ export class ReferralChangeService {
     const fieldsToRevert: Array<'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description'> = 
       ['eligibility_grade', 'priority_grade', 'reasoning', 'description'];
     
-    // Get all changes that occurred AFTER the target change (more recent changes)
-    const changesAfterTarget = history.slice(0, targetChangeIndex);
+    // Get the state that should exist at the target change time
+    // We need to reconstruct what the state was AFTER the target change was applied
+    const targetChangeTime = history[targetChangeIndex];
     
     for (const fieldName of fieldsToRevert) {
       const currentValue = currentParsed[fieldName];
-      let revertValue: string | null = null;
+      let revertValue = currentValue;
       
-      // First, check if the target change itself modified this field
-      const targetFieldChange = history[targetChangeIndex];
-      if (targetFieldChange.field_name === fieldName) {
-        // Revert to the old_value of the target change (what it was before that change)
-        revertValue = targetFieldChange.old_value;
-        console.log(`Field ${fieldName}: reverting target change from ${targetFieldChange.new_value} back to ${targetFieldChange.old_value}`);
-      } else {
-        // Look for the state of this field at the time of the target change
-        // We need to find what the value was just before the target change
-        let valueAtTargetTime = currentValue;
-        
-        // Go through changes after target in reverse chronological order
-        for (const change of changesAfterTarget) {
-          if (change.field_name === fieldName) {
-            // This change happened after target, so we need to undo it
-            valueAtTargetTime = change.old_value;
-            console.log(`Field ${fieldName}: undoing change from ${change.old_value} to ${change.new_value}, setting to ${change.old_value}`);
-            break;
-          }
+      // Find what the value should be by working backwards from current state
+      // to the target change time
+      
+      // Step 1: Start with current value and undo all changes that happened AFTER target
+      const changesAfterTarget = history.slice(0, targetChangeIndex);
+      
+      for (const change of changesAfterTarget) {
+        if (change.field_name === fieldName) {
+          // Undo this change by reverting to its old_value
+          revertValue = change.old_value;
+          console.log(`Field ${fieldName}: Undoing change ${change.id}, setting to ${change.old_value}`);
         }
-        
-        revertValue = valueAtTargetTime;
       }
       
-      console.log(`Field ${fieldName}: current=${currentValue}, revert_to=${revertValue}`);
+      // Step 2: If the target change itself affects this field, 
+      // the final value should be the new_value of the target change
+      if (targetChangeTime.field_name === fieldName) {
+        revertValue = targetChangeTime.new_value;
+        console.log(`Field ${fieldName}: Target change affects this field, final value should be ${targetChangeTime.new_value}`);
+      }
+      
+      console.log(`Field ${fieldName}: current=${currentValue}, should_be=${revertValue}`);
       
       // Only create a revert change if the value actually needs to change
       if (currentValue !== revertValue) {
