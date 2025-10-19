@@ -266,7 +266,3 @@ See individual README files for detailed documentation:
 - [`src/app/README.md`](src/app/README.md) - Backend API and services
 - [`src/app/services/README.md`](src/app/services/README.md) - Processing pipeline
 - [`src/app/common/README.md`](src/app/common/README.md) - Shared utilities
-
-## Acknowledgements
-
-- Team acknowledgements here
