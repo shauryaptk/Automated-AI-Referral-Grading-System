@@ -6,6 +6,10 @@ interface TabProps {
   onClick: () => void;
 }
 
+/**
+ * Individual tab button component.
+ * Highlights active tab with blue color and bottom border.
+ */
 const Tab: React.FC<TabProps> = ({ label, isActive, onClick }) => {
   return (
     <button
@@ -23,9 +27,14 @@ interface TabsProps {
   onTabChange: (tab: string) => void;
 }
 
+/**
+ * Tabs component for switching between different views.
+ * Renders a row of clickable tab buttons with active state highlighting.
+ */
 const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onTabChange }) => {
   return (
     <div className="flex space-x-4 border-b">
+      {/* Render tab buttons from array of tab labels */}
       {tabs.map((tab) => (
         <Tab
           key={tab}
