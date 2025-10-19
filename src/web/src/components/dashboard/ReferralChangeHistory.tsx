@@ -20,7 +20,7 @@ import { ConfirmationModal, TextInputModal } from '../ui';
 
 interface ReferralChangeHistoryProps {
   referralId: number;
-  onRevert?: (changeId: string) => void;
+  onRevert?: (changeId: string, isOriginal: boolean) => Promise<void>; // Make it async
   className?: string;
 }
 
@@ -113,15 +113,26 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
       setReverting(showReasonModal.changeId);
       setShowReasonModal({ isOpen: false, changeId: '', isOriginal: false });
       
-      // Revert to original or to specific change point
+      console.log('Revert operation starting:', {
+        referralId,
+        changeId: showReasonModal.changeId,
+        isOriginal: showReasonModal.isOriginal,
+        userEmail: user?.email,
+        reason
+      });
+
+      let revertResult;
+      
       if (showReasonModal.isOriginal) {
-        await ReferralChangeService.revertToOriginal(
+        console.log('Reverting to original state...');
+        revertResult = await ReferralChangeService.revertToOriginal(
           referralId,
           user?.email || '',
           reason
         );
       } else {
-        await ReferralChangeService.revertReferralChange(
+        console.log('Reverting specific change...');
+        revertResult = await ReferralChangeService.revertReferralChange(
           referralId,
           showReasonModal.changeId,
           user?.email || '',
@@ -129,14 +140,29 @@ const ReferralChangeHistoryComponent: React.FC<ReferralChangeHistoryProps> = ({
         );
       }
 
-      // Reload history to show the revert action
-      await loadHistory();
-      
-      // Notify parent component
-      onRevert?.(showReasonModal.changeId);
+      console.log('Revert operation completed:', revertResult);
+
+      // Force a complete refresh of both history and parent data
+      await Promise.all([
+        loadHistory(),
+        onRevert?.(showReasonModal.changeId, showReasonModal.isOriginal)
+      ]);
+
+      console.log('Data refresh completed after revert');
       
     } catch (err) {
       console.error('Failed to revert changes:', err);
+      
+      // Show user-friendly error message
+      setError(
+        err instanceof Error 
+          ? `Revert failed: ${err.message}` 
+          : 'Failed to revert changes. Please try again.'
+      );
+      
+      // Clear error after a few seconds
+      setTimeout(() => setError(null), 5000);
+      
     } finally {
       setReverting(null);
     }
