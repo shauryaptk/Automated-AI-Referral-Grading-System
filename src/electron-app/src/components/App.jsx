@@ -5,9 +5,14 @@ import UploadSection from './UploadSection.jsx';
 import ProcessingOptions from './ProcessingOptions.jsx';
 import ResultsSection from './ResultsSection.jsx';
 
+/**
+ * Main Electron app component for PDF referral processing.
+ * Manages file selection, processing options, and results display.
+ */
 function App() {
+  // Get all state and actions from processing hook
   const {
-    // State
+    // State - file selection and UI visibility
     selectedFile,
     selectedDemoFile,
     currentResults,
@@ -23,7 +28,7 @@ function App() {
     stepOutputs,
     stepOrder,
 
-    // Actions
+    // Actions - user interactions
     setActiveTab,
     setExtractOnly,
     setSelectedRuleset,
@@ -33,16 +38,18 @@ function App() {
     resetApp,
     exportResults,
 
-    // Computed values
+    // Computed values - timing calculations
     getStepDuration,
     getTotalElapsed,
   } = useProcessing();
 
   return (
     <div className="app-container">
+      {/* App header with logo and title */}
       <Header />
       
       <main className="main-content">
+        {/* File selection section (local or demo files) */}
         <UploadSection 
           demoFiles={demoFiles}
           selectFile={selectFile}
@@ -51,6 +58,7 @@ function App() {
           selectedFile={selectedFile}
         />
 
+        {/* Processing configuration (extract-only mode and ruleset selection) */}
         <ProcessingOptions 
           showOptionsPanel={showOptionsPanel}
           extractOnly={extractOnly}
@@ -62,6 +70,7 @@ function App() {
           processSelectedFile={processSelectedFile}
         />
 
+        {/* Results display with timing and tabbed output views */}
         <ResultsSection 
           showResults={showResults}
           isLoading={isLoading}
