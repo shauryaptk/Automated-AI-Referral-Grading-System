@@ -104,6 +104,8 @@ export class ReferralChangeService {
     userId: string,
     revertReason?: string
   ): Promise<void> {
+    console.log('Service: Starting revertReferralChange', { referralId, targetChangeId, userId });
+    
     const history = await this.getReferralChangeHistory(referralId);
     
     const targetChangeIndex = history.findIndex(change => change.id === targetChangeId);
@@ -113,8 +115,11 @@ export class ReferralChangeService {
 
     const db = getDatabase();
     const currentGrading = await db.grading.getGradingLogById(referralId);
-
     const currentParsed = JSON.parse(currentGrading.output || '{}');
+
+    console.log('Current state before revert:', currentParsed);
+    console.log('Target change:', history[targetChangeIndex]);
+    console.log('Full history:', history);
 
     const revertChanges: Array<{
       field_name: 'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description';
@@ -122,28 +127,42 @@ export class ReferralChangeService {
       new_value: string | null;
     }> = [];
 
-    const fieldsToRevert: Array<'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description'> = ['eligibility_grade', 'priority_grade', 'reasoning', 'description'];
+    const fieldsToRevert: Array<'eligibility_grade' | 'priority_grade' | 'reasoning' | 'description'> = 
+      ['eligibility_grade', 'priority_grade', 'reasoning', 'description'];
+    
+    // Get the state that should exist at the target change time
+    // We need to reconstruct what the state was AFTER the target change was applied
+    const targetChangeTime = history[targetChangeIndex];
     
     for (const fieldName of fieldsToRevert) {
       const currentValue = currentParsed[fieldName];
-      let revertValue: string | null = null;
+      let revertValue = currentValue;
       
-      const targetFieldChange = history
-        .slice(targetChangeIndex)
-        .find(change => change.field_name === fieldName && change.id === targetChangeId);
+      // Find what the value should be by working backwards from current state
+      // to the target change time
       
-      if (targetFieldChange) {
-        revertValue = targetFieldChange.new_value;
-      } else {
-        const changesBeforeTarget = history.slice(targetChangeIndex + 1);
-        const lastChangeForField = changesBeforeTarget.find(change => change.field_name === fieldName);
-        
-        if (lastChangeForField) {
-          revertValue = lastChangeForField.new_value;
+      // Step 1: Start with current value and undo all changes that happened AFTER target
+      const changesAfterTarget = history.slice(0, targetChangeIndex);
+      
+      for (const change of changesAfterTarget) {
+        if (change.field_name === fieldName) {
+          // Undo this change by reverting to its old_value
+          revertValue = change.old_value;
+          console.log(`Field ${fieldName}: Undoing change ${change.id}, setting to ${change.old_value}`);
         }
       }
       
-      if (revertValue !== null && currentValue !== revertValue) {
+      // Step 2: If the target change itself affects this field, 
+      // the final value should be the new_value of the target change
+      if (targetChangeTime.field_name === fieldName) {
+        revertValue = targetChangeTime.new_value;
+        console.log(`Field ${fieldName}: Target change affects this field, final value should be ${targetChangeTime.new_value}`);
+      }
+      
+      console.log(`Field ${fieldName}: current=${currentValue}, should_be=${revertValue}`);
+      
+      // Only create a revert change if the value actually needs to change
+      if (currentValue !== revertValue) {
         revertChanges.push({
           field_name: fieldName,
           old_value: currentValue,
@@ -152,10 +171,14 @@ export class ReferralChangeService {
       }
     }
 
+    console.log('Revert changes to apply:', revertChanges);
+
     if (revertChanges.length === 0) {
+      console.log('No changes needed - already at target state');
       return;
     }
 
+    // Apply the changes to the grading log
     const updatedResult = { ...currentParsed };
     revertChanges.forEach(change => {
       if (change.new_value === null) {
@@ -165,10 +188,13 @@ export class ReferralChangeService {
       }
     });
 
+    console.log('Updated result after revert:', updatedResult);
+
     await db.grading.updateGradingLog(referralId, {
       output: JSON.stringify(updatedResult)
     });
 
+    // Record the revert changes
     const revertRecords = revertChanges.map(change => ({
       referral_id: referralId,
       changed_by: userId,
@@ -180,6 +206,8 @@ export class ReferralChangeService {
     }));
 
     await db.referralChanges.insertChanges(revertRecords);
+    
+    console.log('Service: revertReferralChange completed successfully');
   }
 
   static async revertToOriginal(
@@ -276,6 +304,7 @@ export class ReferralChangeService {
       change_reason: revertReason
     }));
 
+    // This line was missing in your code:
     await db.referralChanges.insertChanges(revertRecords);
   }
 
