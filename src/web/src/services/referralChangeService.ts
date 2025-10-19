@@ -304,6 +304,7 @@ export class ReferralChangeService {
       change_reason: revertReason
     }));
 
+    // This line was missing in your code:
     await db.referralChanges.insertChanges(revertRecords);
   }
 

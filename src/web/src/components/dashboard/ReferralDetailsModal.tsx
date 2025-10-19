@@ -85,18 +85,25 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
     }
   };
 
-  const handleRevert = async () => {
+  const handleRevert = async (changeId: string, isOriginal: boolean) => {
     if (!localReferral || !onReferralUpdate) {
       return;
     }
 
     try {
+      console.log('Modal: Handling revert', { changeId, isOriginal, referralId: localReferral.log.id });
+      
+      // Refresh the referral data from database after revert
       const db = getDatabase();
       const updatedLog = await db.grading.getGradingLogById(
         parseInt(localReferral.log.id)
       );
 
+      console.log('Modal: Updated log from DB:', updatedLog);
+
       const parsedResult = parseGradingResult(updatedLog.output || "");
+      
+      console.log('Modal: Parsed result:', parsedResult);
 
       const updatedReferral: ProcessedGradingLog = {
         log: { ...updatedLog },
@@ -107,10 +114,24 @@ const ReferralDetailsModal: React.FC<ReferralDetailsModalProps> = ({
         normalizedPriority: normalizePriority(parsedResult?.priority_grade),
       };
 
+      console.log('Modal: Updated referral object:', {
+        eligibility: updatedReferral.normalizedEligibility,
+        priority: updatedReferral.normalizedPriority,
+        parsed: updatedReferral.parsed
+      });
+
       setLocalReferral(updatedReferral);
       onReferralUpdate(updatedReferral);
-      setActiveTab("details");
-    } catch {
+      
+      // Force the details tab to refresh by switching away and back
+      setActiveTab("history");
+      setTimeout(() => setActiveTab("details"), 100);
+      
+      console.log('Modal: Revert handling completed');
+      
+    } catch (error) {
+      console.error('Modal: Failed to refresh referral data after revert:', error);
+      // Still switch to details tab even if refresh fails
       setActiveTab("details");
     }
   };
