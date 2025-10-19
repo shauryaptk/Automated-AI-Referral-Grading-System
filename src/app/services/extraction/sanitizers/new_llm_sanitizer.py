@@ -13,7 +13,20 @@ from app.common.llm_service import (
 )
 
 class LLMSanitizer(ISanitizer):
+    """
+    This class implements the ISanitizer interface to perform intelligent sanitisation of text content
+    using Large Language Models. It provides flexible provider selection between cloud-based and local
+    LLMs, with automatic fallback mechanisms for enhanced reliability.
+
+    The sanitisation process:
+    1. Initializes preferred LLM provider based on configuration settings
+    2. Trims input text to manageable size for efficient processing
+    3. Sends text to selected LLM provider with sanitisation prompt
+    4. Extracts sanitized content from markers or by removing commentary/think blocks
+    5. Falls back to alternate provider or regex-only mode on errors
+    """
     def __init__(self, tag: str = "[LLMSanitizer]"):
+        """Initialise the LLM sanitiser with preferred provider configuration and set up the LLM service."""
         self.tag = tag
         self.llm_service = None
         self.llm_available = False
@@ -25,6 +38,7 @@ class LLMSanitizer(ISanitizer):
         asyncio.run(self._initialize_llm_service())
 
     async def _initialize_llm_service(self):
+        """Set up the LLM service and verify availability of the preferred provider."""
         try:
             self.llm_service = await get_llm_service()
             self.llm_available = await self.llm_service.is_provider_available(
@@ -50,6 +64,9 @@ class LLMSanitizer(ISanitizer):
             self.llm_available = False
 
     async def sanitize(self, text: str) -> str:
+        """Send text to preferred LLM provider for sanitization with automatic fallback to local LLM on safety rejections."""
+        
+        # Early return if LLM service is not available - fall back to regex-only mode
         if not self.llm_available or not self.llm_service:
             print(
                 f"{self.tag} LLM not available for sanitization, skipping LLM step",
@@ -61,8 +78,7 @@ class LLMSanitizer(ISanitizer):
 
         start_time = time.time()
 
-        # Use template for sanitization prompt
-        # Trim input to reduce latency on CPU-only inference
+        # Prepare the sanitization prompt using template and trim text for efficiency
         trimmed = text[:6000] if text and len(text) > 6000 else text
         llm_prompt = render_prompt("data_sanitization", text=trimmed)
 
@@ -76,6 +92,7 @@ class LLMSanitizer(ISanitizer):
                 flush=True,
             )
 
+            # Send sanitization request to preferred LLM provider with optimized parameters
             response = await self.llm_service.generate_response(
                 messages=[{"role": "user", "content": llm_prompt}],
                 provider=self.preferred_provider,
@@ -89,16 +106,18 @@ class LLMSanitizer(ISanitizer):
 
             sanitized_text = response.strip()
 
-            # Apply post-processing to clean up LLM response
+            # Extract sanitized content from structured markers or apply text cleaning
             marker_match = re.search(
                 r"<<<SANITIZED>>>\s*(.*?)\s*<<<END>>>",
                 sanitized_text,
                 flags=re.DOTALL | re.IGNORECASE,
             )
             if marker_match:
+                # Use content within markers if present
                 print(f"{self.tag} Marker block detected in sanitize output", flush=True)
                 sanitized_text = marker_match.group(1).strip()
             else:
+                # Remove think tags and commentary if no markers found
                 print(
                     f"{self.tag} No marker block detected, applying think/commentary stripping",
                     flush=True,
@@ -113,6 +132,7 @@ class LLMSanitizer(ISanitizer):
             )
             return sanitized_text
 
+        # Handle HTTP and JSON errors by returning original text
         except requests.RequestException as e:
             print(f"{self.tag} HTTP request error during LLM sanitization: {e}", flush=True)
             return text
@@ -123,7 +143,7 @@ class LLMSanitizer(ISanitizer):
             total_time = time.time() - start_time
             error_msg = str(e)
 
-            # Check if this is a safety rejection from cloud LLM
+            # Detect cloud LLM safety filter rejections and attempt local LLM fallback
             if (
                 "safety filters" in error_msg.lower()
                 and self.preferred_provider == LLMProvider.CLOUD
@@ -133,7 +153,7 @@ class LLMSanitizer(ISanitizer):
                     flush=True,
                 )
 
-                # Try local LLM as fallback
+                # Retry sanitization using local LLM with reduced parameters
                 try:
                     print(
                         f"{self.tag} Attempting sanitization with local LLM as fallback...",
@@ -151,7 +171,7 @@ class LLMSanitizer(ISanitizer):
                     sanitized_text = response.strip()
                     print(f"{self.tag} Local LLM fallback successful", flush=True)
 
-                    # Apply post-processing
+                    # Clean up the fallback response
                     sanitized_text, thinkblocks = split_think(sanitized_text)
                     sanitized_text = strip_leading_commentary(sanitized_text)
 
@@ -162,11 +182,13 @@ class LLMSanitizer(ISanitizer):
                     return sanitized_text
 
                 except Exception as fallback_e:
+                    # If local LLM also fails, return original text
                     print(
                         f"{self.tag} Local LLM fallback also failed: {fallback_e}. Using regex-only sanitization.",
                         flush=True,
                     )
 
+            # For all other errors, log and return original text
             print(
                 f"{self.tag} Error during LLM sanitization with {self.preferred_provider.value} LLM after {total_time:.2f}s: {e}. Falling back to regex-only sanitization.",
                 flush=True,
