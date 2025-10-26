@@ -21,8 +21,8 @@ This project is an **medical referral processing and grading system** that autom
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│                       Electron Desktop App                       │
-│                    (Ingestion Entry Point)                       │
+│                       Electron Desktop App                      │
+│                    (Ingestion Entry Point)                      │
 └────────────────────────────┬────────────────────────────────────┘
                              │ HTTP Upload
                              ▼
